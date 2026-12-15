@@ -1,0 +1,6 @@
+import { Suspense, type ReactNode } from "react";
+import { pagePrincipal } from "@/modules/auth/server/principal";
+import { LoadingState } from "@/components/feedback/loading-state";
+import { AppShell } from "@/components/layouts/app-shell";
+async function AccountFrame({children}:{children:ReactNode}) { const user=await pagePrincipal();return <AppShell role={user.role} name={user.name}>{children}</AppShell>; }
+export default function Layout({children}:{children:ReactNode}) {return <Suspense fallback={<main className="mx-auto w-full max-w-reading p-8"><LoadingState label="Loading your account"/></main>}><AccountFrame>{children}</AccountFrame></Suspense>;}

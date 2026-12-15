@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# Safe configuration template and local verification outputs
+!.env.example
+/playwright-report/
+/test-results/
+/tmp/

@@ -1,0 +1,364 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import { Flag, ChevronLeft, ChevronRight, CheckCircle2, XCircle, MinusCircle } from "lucide-react";
+import type { Option, SignalType } from "@/generated/prisma/client";
+import { apiRequest } from "@/lib/api-client";
+import { Button } from "@/components/ui/button";
+import { AsyncButton } from "@/components/feedback/async-button";
+import { LoadingState } from "@/components/feedback/loading-state";
+import { Notice } from "@/components/feedback/notice";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { AssessmentPrecheck } from "@/modules/assessment/components/AssessmentPrecheck";
+import { BrowserGuard } from "@/modules/assessment/components/BrowserGuard";
+import type { AssessmentAttemptDTO, LeaseStateDTO } from "@/modules/assessment/contracts";
+import type { PracticeReviewDTO } from "@/modules/practice/contracts";
+
+export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
+  const [phase, setPhase] = useState<"precheck" | "active" | "review">("precheck");
+  const [attempt, setAttempt] = useState<AssessmentAttemptDTO | null>(null);
+  const [lease, setLease] = useState<LeaseStateDTO | null>(null);
+  const [review, setReview] = useState<PracticeReviewDTO | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, Option | null>>({});
+  const [flagged, setFlagged] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadReview = useCallback(async () => {
+    const data = await apiRequest<PracticeReviewDTO>(
+      `/api/v1/student/attempts/${attemptId}/review`,
+    );
+    setReview(data);
+    setPhase("review");
+  }, [attemptId]);
+
+  async function handleStart() {
+    setError(null);
+    const ownerInstanceId = `practice-${crypto.randomUUID()}`;
+    const leaseData = await apiRequest<LeaseStateDTO>(
+      `/api/v1/student/attempts/${attemptId}/lease`,
+      { ownerInstanceId },
+    );
+
+    const attemptData = await apiRequest<AssessmentAttemptDTO>(
+      `/api/v1/student/attempts/${attemptId}`,
+    );
+
+    if (attemptData.status !== "ACTIVE") {
+      await loadReview();
+      return;
+    }
+
+    const initialAnswers: Record<string, Option | null> = {};
+    const initialFlagged: Record<string, boolean> = {};
+    for (const item of attemptData.items) {
+      initialAnswers[item.id] = item.selectedOption;
+      initialFlagged[item.id] = item.flagged;
+    }
+
+    setLease(leaseData);
+    setAttempt(attemptData);
+    setAnswers(initialAnswers);
+    setFlagged(initialFlagged);
+    setPhase("active");
+  }
+
+  const handleIncident = useCallback(
+    async (signalType: SignalType) => {
+      if (!lease || phase !== "active") return;
+      try {
+        const res = await fetch(`/api/v1/student/attempts/${attemptId}/incidents`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            leaseToken: lease.leaseToken,
+            incidentId: crypto.randomUUID(),
+            signalType,
+            clientObservedAt: new Date().toISOString(),
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.terminated) {
+            await loadReview();
+          } else {
+            setNotice(`Integrity notice: ${signalType.replaceAll("_", " ").toLowerCase()} recorded.`);
+          }
+        }
+      } catch {
+        // Ignore transient network errors for background incident telemetry
+      }
+    },
+    [attemptId, lease, loadReview, phase],
+  );
+
+  async function saveCurrentProgress(): Promise<boolean> {
+    if (!attempt || !lease) return false;
+    setSaving(true);
+    setError(null);
+    try {
+      const items = attempt.items.map((item) => ({
+        attemptItemId: item.id,
+        selectedOption: answers[item.id] ?? null,
+        flagged: flagged[item.id] ?? false,
+      }));
+      const saved = await apiRequest<{ answerRevision: number }>(
+        `/api/v1/student/attempts/${attemptId}/answers`,
+        {
+          expectedRevision: attempt.answerRevision,
+          leaseToken: lease.leaseToken,
+          items,
+        },
+        "PATCH",
+      );
+      setAttempt((prev) => (prev ? { ...prev, answerRevision: saved.answerRevision } : prev));
+      setNotice("Progress saved.");
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save answers.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSubmit() {
+    if (!attempt || !lease || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const items = attempt.items.map((item) => ({
+        attemptItemId: item.id,
+        selectedOption: answers[item.id] ?? null,
+        flagged: flagged[item.id] ?? false,
+      }));
+      await apiRequest(
+        `/api/v1/student/attempts/${attemptId}/finalize`,
+        {
+          leaseToken: lease.leaseToken,
+          idempotencyKey: `finalize-${attemptId}`,
+          items,
+        },
+      );
+      await loadReview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to submit practice set.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (phase === "precheck") {
+    return (
+      <div className="py-6">
+        <AssessmentPrecheck
+          title="Practice Session"
+          description="Complete this 10-question practice set. Your answers are saved and scored on the server."
+          onStart={handleStart}
+        />
+      </div>
+    );
+  }
+
+  if (phase === "review") {
+    if (!review) return <LoadingState label="Loading practice review" />;
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-6">
+          <div>
+            <h1 className="text-xl font-semibold">Practice Results</h1>
+            <p className="text-sm text-muted-foreground">
+              Score: {review.correctCount} / {review.assignedCount} · Correct: {review.correctCount} · Incorrect: {review.incorrectCount} · Skipped: {review.skippedCount}
+            </p>
+          </div>
+          <Button render={<Link href="/subjects" />} nativeButton={false} variant="outline">
+            Back to Subjects
+          </Button>
+        </div>
+
+        <div className="space-y-4">
+          {review.items.map((item) => (
+            <div key={item.id} className="space-y-3 rounded-xl border bg-card p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium">
+                  Q{item.position}. {item.stem}
+                </p>
+                <StatusBadge>
+                  {item.outcome === "CORRECT" ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-600">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Correct
+                    </span>
+                  ) : item.outcome === "INCORRECT" ? (
+                    <span className="inline-flex items-center gap-1 text-destructive">
+                      <XCircle className="h-3.5 w-3.5" /> Incorrect
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                      <MinusCircle className="h-3.5 w-3.5" /> Skipped
+                    </span>
+                  )}
+                </StatusBadge>
+              </div>
+              <div className="grid gap-2 text-sm sm:grid-cols-2">
+                {(["A", "B", "C", "D"] as const).map((opt) => {
+                  const text = item[`option${opt}`];
+                  const isCorrect = item.correctOption === opt;
+                  const isSelected = item.selectedOption === opt;
+                  return (
+                    <div
+                      key={opt}
+                      className={`rounded-lg border p-2.5 ${
+                        isCorrect
+                          ? "border-emerald-500 bg-emerald-500/10"
+                          : isSelected
+                            ? "border-destructive bg-destructive/10"
+                            : "border-border"
+                      }`}
+                    >
+                      <span className="font-semibold">{opt}.</span> {text}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">Explanation: </span>
+                {item.explanation}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!attempt) {
+    return <Notice tone="error" title="Practice unavailable">Could not load attempt.</Notice>;
+  }
+
+  const currentItem = attempt.items[currentIndex];
+  const selected = answers[currentItem.id] ?? null;
+  const isFlagged = flagged[currentItem.id] ?? false;
+
+  return (
+    <div className="space-y-5">
+      <BrowserGuard active={phase === "active"} onIncident={handleIncident} />
+
+      {notice ? <Notice tone="info" title="Session notice">{notice}</Notice> : null}
+      {error ? <Notice tone="error" title="Error">{error}</Notice> : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap gap-1.5">
+          {attempt.items.map((item, idx) => {
+            const answered = Boolean(answers[item.id]);
+            const isCurrent = idx === currentIndex;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
+                className={`h-8 w-8 rounded-md text-xs font-medium transition ${
+                  isCurrent
+                    ? "bg-primary text-primary-foreground"
+                    : answered
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {idx + 1}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-2">
+          <AsyncButton type="button" variant="outline" pending={saving} onClick={saveCurrentProgress}>
+            Save
+          </AsyncButton>
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-xl border bg-card p-6">
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="text-base font-medium">
+            Question {currentItem.position} of {attempt.assignedCount}
+          </h2>
+          <Button
+            type="button"
+            variant={isFlagged ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setFlagged((prev) => ({ ...prev, [currentItem.id]: !isFlagged }))}
+          >
+            <Flag className="mr-1.5 h-3.5 w-3.5" />
+            {isFlagged ? "Flagged" : "Flag"}
+          </Button>
+        </div>
+
+        <p className="text-base leading-relaxed">{currentItem.stem}</p>
+
+        <div className="space-y-2.5">
+          {(["A", "B", "C", "D"] as const).map((opt) => {
+            const text = currentItem[`option${opt}`];
+            const active = selected === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => {
+                  setAnswers((prev) => ({ ...prev, [currentItem.id]: opt }));
+                  if (currentIndex < attempt.items.length - 1) {
+                    setCurrentIndex((i) => Math.min(attempt.items.length - 1, i + 1));
+                  }
+                }}
+                className={`flex w-full items-start gap-3 rounded-lg border p-3.5 text-left text-sm transition ${
+                  active ? "border-primary bg-primary/5 font-medium" : "border-border hover:bg-muted/40"
+                }`}
+              >
+                <span className="font-semibold">{opt}.</span>
+                <span>{text}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={currentIndex === 0}
+            onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+          >
+            <ChevronLeft className="mr-1 h-4 w-4" />
+            Previous
+          </Button>
+          {currentIndex === attempt.items.length - 1 ? (
+            <div className="flex items-center gap-2">
+              <AsyncButton
+                type="button"
+                variant="outline"
+                pending={saving}
+                onClick={saveCurrentProgress}
+              >
+                Save
+              </AsyncButton>
+              <AsyncButton type="button" pending={submitting} onClick={handleSubmit}>
+                Save &amp; Submit
+              </AsyncButton>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCurrentIndex((i) => Math.min(attempt.items.length - 1, i + 1))}
+            >
+              Next
+              <ChevronRight className="ml-1 h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

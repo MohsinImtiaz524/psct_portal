@@ -1,0 +1,74 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import Link from "next/link";
+import { signIn, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { AccountForm } from "./account-form";
+import { clearAccountCache } from "./cache-boundary";
+import { apiRequest, ApiError } from "@/lib/api-client";
+import { changePasswordSchema, emailRequestSchema, loginSchema, resetSchema, roleHome, signupSchema, studentProfileSchema, adminProfileSchema, verifySchema } from "../contracts";
+import { Notice } from "@/components/feedback/notice";
+import { AsyncButton } from "@/components/feedback/async-button";
+import { useState } from "react";
+
+type Programme = { id: string; name: string; code: string };
+export type ProfileView = { id: string; name: string | null; email: string; role: "STUDENT" | "ADMIN"; profile: { university: string; programmeId: string; semester: number } | null; programmes: Programme[] };
+const passwordFields = [{ name: "password" as const, label: "New password", type: "password" as const, autoComplete: "new-password", description: "At least 12 characters, up to 72 UTF-8 bytes." }, { name: "confirmPassword" as const, label: "Confirm password", type: "password" as const, autoComplete: "new-password" }];
+
+export function LoginForm() {
+  const router = useRouter(); const query = useQueryClient();
+  return <AccountForm schema={loginSchema} defaults={{ email: "", password: "" }} submitLabel="Sign in" pendingLabel="Signing in..."
+    fields={[{ name: "email", label: "Email address", type: "email", autoComplete: "username" }, { name: "password", label: "Password", type: "password", autoComplete: "current-password" }]}
+    onSubmit={async (values) => {
+      await clearAccountCache(query);
+      const result = await signIn("credentials", { ...values, redirect: false, redirectTo: "/dashboard" });
+      if (result.error) throw new ApiError(result.code === "rate_limited" ? "Too many sign-in attempts. Please try again later." : "Email or password is incorrect, or the account is unavailable. Check that your email is verified.", "SIGNIN_FAILED");
+      const profile = await apiRequest<ProfileView>("/api/v1/me");
+      await clearAccountCache(query); router.replace(roleHome(profile.role)); router.refresh();
+    }} />;
+}
+export function SignupForm({ enabled }: { enabled: boolean }) {
+  return <AccountForm schema={signupSchema} disabled={!enabled} hideOnSuccess defaults={{ name: "", email: "", password: "", confirmPassword: "" }} submitLabel="Create student account" pendingLabel="Creating account..."
+    fields={[{ name: "name", label: "Full name", autoComplete: "name" }, { name: "email", label: "Email address", type: "email", autoComplete: "email" }, ...passwordFields]}
+    onSubmit={(values) => apiRequest("/api/v1/auth/signup", values)} />;
+}
+export function RequestEmailForm({ purpose, enabled }: { purpose: "recovery" | "resend-verification"; enabled: boolean }) {
+  return <AccountForm schema={emailRequestSchema} disabled={!enabled} defaults={{ email: "" }} submitLabel="Request a link" pendingLabel="Requesting link..." hideOnSuccess
+    fields={[{ name: "email", label: "Email address", type: "email", autoComplete: "email" }]}
+    onSubmit={(values) => apiRequest(`/api/v1/auth/${purpose}`, values)} />;
+}
+const subscribeHash = (callback: () => void) => { window.addEventListener("hashchange", callback); return () => window.removeEventListener("hashchange", callback); };
+const readToken = () => new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
+export function TokenForm({ purpose }: { purpose: "verify" | "reset" }) {
+  const query = useQueryClient();
+  const token = useSyncExternalStore(subscribeHash, readToken, () => "");
+  const [message, setMessage] = useState<string>(); const [failure, setFailure] = useState<string>(); const [pending, setPending] = useState(false);
+  if (message) return <div className="space-y-5"><Notice tone="success" title="Account updated">{message}</Notice><Link className="text-sm underline underline-offset-4" href="/login">Return to sign in</Link></div>;
+  if (!token) return <Notice title="Open your email link">Use the link from your email. If it has expired, request a new link below.</Notice>;
+  if (purpose === "reset") return <AccountForm schema={resetSchema} defaults={{ token, password: "", confirmPassword: "" }} fields={passwordFields} submitLabel="Reset password" pendingLabel="Updating password..." hideOnSuccess
+    onSubmit={async (values) => { const result = await apiRequest<{message:string}>("/api/v1/auth/reset-password", values); await clearAccountCache(query, true); history.replaceState(null, "", location.pathname); setMessage(result.message); }} />;
+  return <div className="space-y-5">{failure && <Notice tone="error" title="Could not verify email">{failure}</Notice>}
+    <AsyncButton className="w-full" pending={pending} pendingLabel="Verifying..." onClick={async () => {
+      setPending(true); setFailure(undefined);
+      try { const parsed = verifySchema.safeParse({token}); if (!parsed.success) throw new ApiError("This link is invalid or expired. Request a new one.", "INVALID_LINK");
+        const result = await apiRequest<{message:string}>("/api/v1/auth/verify-email", parsed.data); history.replaceState(null, "", location.pathname); setMessage(result.message);
+      } catch (error) { setFailure(error instanceof ApiError ? error.message : "Could not connect. Please try again."); } finally { setPending(false); }
+    }}>Verify email address</AsyncButton></div>;
+}
+export function ProfileForm({ data }: { data: ProfileView }) {
+  const query = useQueryClient();
+  if (data.role === "ADMIN") return <AccountForm schema={adminProfileSchema} defaults={{name:data.name || ""}} fields={[{name:"name",label:"Full name",autoComplete:"name"}]} submitLabel="Save profile" pendingLabel="Saving..." onSubmit={(values)=>apiRequest("/api/v1/me", values,"PATCH")} />;
+  return <AccountForm schema={studentProfileSchema} defaults={{name:data.name || "", university:data.profile?.university || "",programmeId:data.profile?.programmeId || "",semester:data.profile?.semester || 1}}
+    fields={[{name:"name",label:"Full name",autoComplete:"name"},{name:"university",label:"University",autoComplete:"organization"},{name:"programmeId",label:"Programme",options:data.programmes},{name:"semester",label:"Semester",type:"number"}]}
+    submitLabel="Save profile" pendingLabel="Saving..." onSubmit={async(values)=>{const result=await apiRequest<{message:string}>("/api/v1/me",values,"PATCH");await query.cancelQueries({queryKey:["student-dashboard",data.id]});await query.invalidateQueries({queryKey:["student-dashboard",data.id]});return result;}} />;
+}
+export function PasswordForm() {
+  const router=useRouter();const query=useQueryClient();
+  return <AccountForm schema={changePasswordSchema} defaults={{currentPassword:"",password:"",confirmPassword:""}} fields={[{name:"currentPassword",label:"Current password",type:"password",autoComplete:"current-password"},...passwordFields]}
+    submitLabel="Update password" pendingLabel="Updating..." onSubmit={async(values)=>{await apiRequest("/api/v1/me/password",values);await signOut({redirect:false});await clearAccountCache(query,true);router.replace("/login?updated=1");router.refresh();}} />;
+}
+export function SignOutButton() {
+  const router=useRouter();const query=useQueryClient();const [pending,setPending]=useState(false);const [error,setError]=useState(false);
+  return <div>{error && <p role="alert" className="text-sm text-destructive">Sign out failed. Try again.</p>}<AsyncButton type="button" variant="ghost" pending={pending} pendingLabel="Signing out..." onClick={async()=>{setPending(true);setError(false);try{await signOut({redirect:false});await clearAccountCache(query,true);router.replace("/login");router.refresh();}catch{setError(true);}finally{setPending(false);}}}>Sign out</AsyncButton></div>;
+}

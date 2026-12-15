@@ -1,0 +1,876 @@
+// Domain foundation. SQL migration adds CHECKs, partial indexes and immutable-history guards.
+// Never expose raw model objects to the browser. See prisma/README.md.
+generator client {
+  provider            = "prisma-client"
+  importFileExtension = "ts"
+  output              = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum Lifecycle {
+  ACTIVE
+  ARCHIVED
+}
+
+enum SubjectKind {
+  CORE
+  DOMAIN
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Visibility {
+  PRACTICE
+  MOCK_ONLY
+}
+
+enum Option {
+  A
+  B
+  C
+  D
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ReviewStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+
+enum MockLifecycle {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EligibilityMode {
+  ALL
+  RESTRICTED
+}
+
+enum DraftSetStatus {
+  STAGING
+  READY
+  RETIRED
+}
+
+enum AttemptKind {
+  PRACTICE
+  MOCK
+}
+
+enum AttemptStatus {
+  ACTIVE
+  SUBMITTED
+  EXPIRED
+  ABANDONED
+  INTEGRITY_ENDED
+}
+
+enum PracticeMode {
+  SEQUENTIAL
+  RANDOM
+  REVISION
+}
+
+enum Outcome {
+  CORRECT
+  INCORRECT
+  SKIPPED
+}
+
+enum TokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+enum Dataset {
+  PRACTICE_QUESTIONS
+  MOCK_PAPER
+  STUDENT_REPORT
+  COHORT_REPORT
+}
+
+enum FileFormat {
+  EXCEL
+  JSON
+}
+
+enum JobStatus {
+  PREVIEW
+  READY
+  COMMITTING
+  COMPLETED
+  PARTIAL
+  FAILED
+  CANCELLED
+}
+
+enum ImportPolicy {
+  REJECT
+  SKIP
+  VERSION_UPDATE
+  PARTIAL_VALID
+}
+
+enum RowStatus {
+  VALID
+  INVALID
+  DUPLICATE
+  PENDING
+  COMMITTED
+  SKIPPED
+  FAILED
+}
+
+enum SignalType {
+  HIDDEN
+  FULLSCREEN_EXIT
+  FOCUS_LOSS
+  PAGE_HIDE
+}
+
+enum IncidentOutcome {
+  RECORDED
+  DISMISSED
+  TERMINATED
+}
+
+model User {
+  id                              String                    @id @default(uuid()) @db.Uuid
+  name                            String?
+  email                           String                    @unique
+  emailVerified                   DateTime?                 @map("email_verified") @db.Timestamptz(3)
+  image                           String?
+  passwordHash                    String?                   @map("password_hash")
+  role                            Role                      @default(STUDENT)
+  status                          AccountStatus             @default(ACTIVE)
+  authVersion                     Int                       @default(0) @map("auth_version")
+  createdAt                       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                       DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  account_user                    Account[]                 @relation("Account_user")
+  session_user                    Session[]                 @relation("Session_user")
+  authToken_user                  AuthToken[]               @relation("AuthToken_user")
+  studentProfile_user             StudentProfile[]          @relation("StudentProfile_user")
+  question_creator                Question[]                @relation("Question_creator")
+  questionVersion_creator         QuestionVersion[]         @relation("QuestionVersion_creator")
+  mockTest_creator                MockTest[]                @relation("MockTest_creator")
+  mockTestVersion_publisher       MockTestVersion[]         @relation("MockTestVersion_publisher")
+  mockStudentCounter_student      MockStudentCounter[]      @relation("MockStudentCounter_student")
+  attempt_student                 Attempt[]                 @relation("Attempt_student")
+  studentQuestionProgress_student StudentQuestionProgress[] @relation("StudentQuestionProgress_student")
+  bookmark_student                Bookmark[]                @relation("Bookmark_student")
+  assessmentLease_student         AssessmentLease[]         @relation("AssessmentLease_student")
+  idempotencyRecord_actor         IdempotencyRecord[]       @relation("IdempotencyRecord_actor")
+  importJob_actor                 ImportJob[]               @relation("ImportJob_actor")
+  exportJob_actor                 ExportJob[]               @relation("ExportJob_actor")
+  auditLog_actor                  AuditLog[]                @relation("AuditLog_actor")
+  appSetting_editor               AppSetting[]              @relation("AppSetting_editor")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @map("user_id") @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation("Account_user", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime @db.Timestamptz(3)
+  user         User     @relation("Session_user", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime @db.Timestamptz(3)
+
+  @@id([identifier, token])
+  @@map("verification_tokens")
+}
+
+model AuthToken {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  tokenHash  String       @unique @map("token_hash")
+  purpose    TokenPurpose
+  expiresAt  DateTime     @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime?    @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       User         @relation("AuthToken_user", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("auth_tokens")
+}
+
+model Programme {
+  id                             String                 @id @default(uuid()) @db.Uuid
+  code                           String                 @unique
+  name                           String
+  lifecycle                      Lifecycle              @default(ACTIVE)
+  createdAt                      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                      DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  studentProfile_programme       StudentProfile[]       @relation("StudentProfile_programme")
+  programmeSubject_programme     ProgrammeSubject[]     @relation("ProgrammeSubject_programme")
+  mockDraftProgramme_programme   MockDraftProgramme[]   @relation("MockDraftProgramme_programme")
+  mockVersionProgramme_programme MockVersionProgramme[] @relation("MockVersionProgramme_programme")
+  attempt_programmeAtStart       Attempt[]              @relation("Attempt_programmeAtStart")
+
+  @@map("programmes")
+}
+
+model StudentProfile {
+  userId      String    @id @map("user_id") @db.Uuid
+  university  String
+  programmeId String    @map("programme_id") @db.Uuid
+  semester    Int
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User      @relation("StudentProfile_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  programme   Programme @relation("StudentProfile_programme", fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([programmeId, userId])
+  @@map("student_profiles")
+}
+
+model Subject {
+  id                              String                    @id @default(uuid()) @db.Uuid
+  code                            String                    @unique
+  name                            String
+  description                     String?
+  lifecycle                       Lifecycle                 @default(ACTIVE)
+  practiceEnabled                 Boolean                   @default(false) @map("practice_enabled")
+  configRevision                  Int                       @default(0) @map("config_revision")
+  nextSequence                    Int                       @default(1) @map("next_sequence")
+  archivedAt                      DateTime?                 @map("archived_at") @db.Timestamptz(3)
+  createdAt                       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                       DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  programmeSubject_subject        ProgrammeSubject[]        @relation("ProgrammeSubject_subject")
+  topic_subject                   Topic[]                   @relation("Topic_subject")
+  question_subject                Question[]                @relation("Question_subject")
+  attempt_practiceSubject         Attempt[]                 @relation("Attempt_practiceSubject")
+  attemptItem_subjectAtStart      AttemptItem[]             @relation("AttemptItem_subjectAtStart")
+  studentQuestionProgress_subject StudentQuestionProgress[] @relation("StudentQuestionProgress_subject")
+  importJob_targetSubject         ImportJob[]               @relation("ImportJob_targetSubject")
+
+  @@map("subjects")
+}
+
+model ProgrammeSubject {
+  programmeId  String      @map("programme_id") @db.Uuid
+  subjectId    String      @map("subject_id") @db.Uuid
+  kind         SubjectKind
+  displayOrder Int         @default(0) @map("display_order")
+  programme    Programme   @relation("ProgrammeSubject_programme", fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subject      Subject     @relation("ProgrammeSubject_subject", fields: [subjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([programmeId, subjectId])
+  @@index([subjectId])
+  @@map("programme_subjects")
+}
+
+model Topic {
+  id                       String        @id @default(uuid()) @db.Uuid
+  subjectId                String        @map("subject_id") @db.Uuid
+  code                     String
+  name                     String
+  lifecycle                Lifecycle     @default(ACTIVE)
+  createdAt                DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  subject                  Subject       @relation("Topic_subject", fields: [subjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  question_topic           Question[]    @relation("Question_topic")
+  attempt_topic            Attempt[]     @relation("Attempt_topic")
+  attemptItem_topicAtStart AttemptItem[] @relation("AttemptItem_topicAtStart")
+
+  @@unique([subjectId, code])
+  @@unique([id, subjectId])
+  @@map("topics")
+}
+
+model Question {
+  id                               String                    @id @default(uuid()) @db.Uuid
+  subjectId                        String                    @map("subject_id") @db.Uuid
+  topicId                          String?                   @map("topic_id") @db.Uuid
+  sourceNamespace                  String                    @map("source_namespace")
+  externalId                       String?                   @map("external_id")
+  practiceSequence                 Int?                      @map("practice_sequence")
+  visibility                       Visibility                @default(PRACTICE)
+  status                           ContentStatus             @default(DRAFT)
+  currentPublishedVersionId        String?                   @unique @map("current_published_version_id") @db.Uuid
+  createdBy                        String                    @map("created_by") @db.Uuid
+  createdAt                        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                        DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  subject                          Subject                   @relation("Question_subject", fields: [subjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  topic                            Topic?                    @relation("Question_topic", fields: [topicId, subjectId], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "questions_topic_subject_fk")
+  creator                          User                      @relation("Question_creator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  questionVersion_question         QuestionVersion[]         @relation("QuestionVersion_question")
+  currentPublishedVersion          QuestionVersion?          @relation("Question_currentPublishedVersion", fields: [currentPublishedVersionId, id], references: [id, questionId], onDelete: Restrict, onUpdate: Restrict, map: "questions_current_version_parent_fk")
+  mockDraftItem_question           MockDraftItem[]           @relation("MockDraftItem_question")
+  mockVersionQuestion_question     MockVersionQuestion[]     @relation("MockVersionQuestion_question")
+  attemptItem_question             AttemptItem[]             @relation("AttemptItem_question")
+  studentQuestionProgress_question StudentQuestionProgress[] @relation("StudentQuestionProgress_question")
+  bookmark_question                Bookmark[]                @relation("Bookmark_question")
+
+  @@unique([sourceNamespace, externalId])
+  @@unique([subjectId, practiceSequence])
+  @@unique([id, subjectId])
+  @@index([subjectId, status, visibility, id])
+  @@index([topicId])
+  @@index([createdBy])
+  @@map("questions")
+}
+
+model QuestionVersion {
+  id                                  String                @id @default(uuid()) @db.Uuid
+  questionId                          String                @map("question_id") @db.Uuid
+  versionNo                           Int                   @map("version_no")
+  stem                                String
+  optionA                             String                @map("option_a")
+  optionB                             String                @map("option_b")
+  optionC                             String                @map("option_c")
+  optionD                             String                @map("option_d")
+  correctOption                       Option                @map("correct_option")
+  explanation                         String
+  rationaleA                          String?               @map("rationale_a")
+  rationaleB                          String?               @map("rationale_b")
+  rationaleC                          String?               @map("rationale_c")
+  rationaleD                          String?               @map("rationale_d")
+  difficulty                          Difficulty
+  cognitiveLevel                      String?               @map("cognitive_level")
+  graduateAttribute                   String?               @map("graduate_attribute")
+  competency                          String?
+  sourceLabel                         String                @map("source_label")
+  codeLanguage                        String?               @map("code_language")
+  codeText                            String?               @map("code_text")
+  contentHash                         String                @map("content_hash")
+  reviewStatus                        ReviewStatus          @default(DRAFT) @map("review_status")
+  createdBy                           String                @map("created_by") @db.Uuid
+  createdAt                           DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  question                            Question              @relation("QuestionVersion_question", fields: [questionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  creator                             User                  @relation("QuestionVersion_creator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  question_currentPublishedVersion    Question[]            @relation("Question_currentPublishedVersion")
+  mockDraftItem_questionVersion       MockDraftItem[]       @relation("MockDraftItem_questionVersion")
+  mockVersionQuestion_questionVersion MockVersionQuestion[] @relation("MockVersionQuestion_questionVersion")
+  attemptItem_questionVersion         AttemptItem[]         @relation("AttemptItem_questionVersion")
+  importRow_targetQuestionVersion     ImportRow[]           @relation("ImportRow_targetQuestionVersion")
+
+  @@unique([questionId, versionNo])
+  @@unique([id, questionId])
+  @@index([createdBy])
+  @@map("question_versions")
+}
+
+model MockTest {
+  id                          String               @id @default(uuid()) @db.Uuid
+  code                        String               @unique
+  title                       String
+  lifecycle                   MockLifecycle        @default(DRAFT)
+  enabled                     Boolean              @default(false)
+  openAt                      DateTime?            @map("open_at") @db.Timestamptz(3)
+  closeAt                     DateTime?            @map("close_at") @db.Timestamptz(3)
+  currentPublishedVersionId   String?              @unique @map("current_published_version_id") @db.Uuid
+  scoreRelease                Boolean              @default(true) @map("score_release")
+  answerRelease               Boolean              @default(false) @map("answer_release")
+  configRevision              Int                  @default(0) @map("config_revision")
+  archivedAt                  DateTime?            @map("archived_at") @db.Timestamptz(3)
+  createdBy                   String               @map("created_by") @db.Uuid
+  createdAt                   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  creator                     User                 @relation("MockTest_creator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mockDraft_mockTest          MockDraft[]          @relation("MockDraft_mockTest")
+  mockTestVersion_mockTest    MockTestVersion[]    @relation("MockTestVersion_mockTest")
+  currentPublishedVersion     MockTestVersion?     @relation("MockTest_currentPublishedVersion", fields: [currentPublishedVersionId, id], references: [id, mockTestId], onDelete: Restrict, onUpdate: Restrict, map: "mock_tests_current_version_parent_fk")
+  mockStudentCounter_mockTest MockStudentCounter[] @relation("MockStudentCounter_mockTest")
+  attempt_mockTest            Attempt[]            @relation("Attempt_mockTest")
+
+  @@index([lifecycle, enabled, openAt])
+  @@index([createdBy])
+  @@map("mock_tests")
+}
+
+model MockDraft {
+  id                        String               @id @default(uuid()) @db.Uuid
+  mockTestId                String               @unique @map("mock_test_id") @db.Uuid
+  revision                  Int                  @default(0)
+  title                     String
+  description               String?
+  instructions              String
+  durationSeconds           Int                  @map("duration_seconds")
+  attemptLimit              Int                  @default(1) @map("attempt_limit")
+  shuffleQuestions          Boolean              @default(false) @map("shuffle_questions")
+  shuffleOptions            Boolean              @default(false) @map("shuffle_options")
+  eligibilityMode           EligibilityMode      @default(ALL) @map("eligibility_mode")
+  blueprintLabel            String               @default("CUSTOM") @map("blueprint_label")
+  integrityPolicyVersion    String               @map("integrity_policy_version")
+  integrityPolicy           Json                 @map("integrity_policy")
+  activeDraftSetId          String?              @unique @map("active_draft_set_id") @db.Uuid
+  updatedAt                 DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  mockTest                  MockTest             @relation("MockDraft_mockTest", fields: [mockTestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mockDraftSet_draft        MockDraftSet[]       @relation("MockDraftSet_draft")
+  activeDraftSet            MockDraftSet?        @relation("MockDraft_activeDraftSet", fields: [activeDraftSetId, id], references: [id, draftId], onDelete: Restrict, onUpdate: Restrict, map: "mock_drafts_active_set_parent_fk")
+  mockDraftProgramme_draft  MockDraftProgramme[] @relation("MockDraftProgramme_draft")
+  importJob_targetMockDraft ImportJob[]          @relation("ImportJob_targetMockDraft")
+
+  @@map("mock_drafts")
+}
+
+model MockDraftSet {
+  id                       String          @id @default(uuid()) @db.Uuid
+  draftId                  String          @map("draft_id") @db.Uuid
+  importJobId              String?         @unique @map("import_job_id") @db.Uuid
+  status                   DraftSetStatus  @default(STAGING)
+  expectedCount            Int             @map("expected_count")
+  createdAt                DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  draft                    MockDraft       @relation("MockDraftSet_draft", fields: [draftId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mockDraft_activeDraftSet MockDraft[]     @relation("MockDraft_activeDraftSet")
+  mockDraftItem_draftSet   MockDraftItem[] @relation("MockDraftItem_draftSet")
+  importJob                ImportJob?      @relation("MockDraftSet_importJob", fields: [importJobId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([id, draftId])
+  @@index([draftId, status])
+  @@map("mock_draft_sets")
+}
+
+model MockDraftItem {
+  draftSetId        String          @map("draft_set_id") @db.Uuid
+  position          Int
+  questionVersionId String          @map("question_version_id") @db.Uuid
+  questionId        String          @map("question_id") @db.Uuid
+  draftSet          MockDraftSet    @relation("MockDraftItem_draftSet", fields: [draftSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  questionVersion   QuestionVersion @relation("MockDraftItem_questionVersion", fields: [questionVersionId, questionId], references: [id, questionId], onDelete: Restrict, onUpdate: Restrict, map: "mock_draft_items_version_identity_fk")
+  question          Question        @relation("MockDraftItem_question", fields: [questionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([draftSetId, position])
+  @@unique([draftSetId, questionId])
+  @@index([questionVersionId])
+  @@index([questionId])
+  @@map("mock_draft_items")
+}
+
+model MockDraftProgramme {
+  draftId     String    @map("draft_id") @db.Uuid
+  programmeId String    @map("programme_id") @db.Uuid
+  draft       MockDraft @relation("MockDraftProgramme_draft", fields: [draftId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  programme   Programme @relation("MockDraftProgramme_programme", fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([draftId, programmeId])
+  @@index([programmeId])
+  @@map("mock_draft_programmes")
+}
+
+model MockTestVersion {
+  id                               String                 @id @default(uuid()) @db.Uuid
+  mockTestId                       String                 @map("mock_test_id") @db.Uuid
+  versionNo                        Int                    @map("version_no")
+  title                            String
+  description                      String?
+  instructions                     String
+  durationSeconds                  Int                    @map("duration_seconds")
+  attemptLimit                     Int                    @default(1) @map("attempt_limit")
+  shuffleQuestions                 Boolean                @default(false) @map("shuffle_questions")
+  shuffleOptions                   Boolean                @default(false) @map("shuffle_options")
+  eligibilityMode                  EligibilityMode        @default(ALL) @map("eligibility_mode")
+  blueprintLabel                   String                 @default("CUSTOM") @map("blueprint_label")
+  integrityPolicyVersion           String                 @map("integrity_policy_version")
+  integrityPolicy                  Json                   @map("integrity_policy")
+  questionCount                    Int                    @map("question_count")
+  publishedAt                      DateTime               @default(now()) @map("published_at") @db.Timestamptz(3)
+  publishedBy                      String                 @map("published_by") @db.Uuid
+  mockTest                         MockTest               @relation("MockTestVersion_mockTest", fields: [mockTestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  publisher                        User                   @relation("MockTestVersion_publisher", fields: [publishedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mockTest_currentPublishedVersion MockTest[]             @relation("MockTest_currentPublishedVersion")
+  mockVersionProgramme_mockVersion MockVersionProgramme[] @relation("MockVersionProgramme_mockVersion")
+  mockVersionQuestion_mockVersion  MockVersionQuestion[]  @relation("MockVersionQuestion_mockVersion")
+  attempt_mockVersion              Attempt[]              @relation("Attempt_mockVersion")
+
+  @@unique([mockTestId, versionNo])
+  @@unique([id, mockTestId])
+  @@index([publishedBy])
+  @@map("mock_test_versions")
+}
+
+model MockVersionProgramme {
+  mockVersionId String          @map("mock_version_id") @db.Uuid
+  programmeId   String          @map("programme_id") @db.Uuid
+  mockVersion   MockTestVersion @relation("MockVersionProgramme_mockVersion", fields: [mockVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  programme     Programme       @relation("MockVersionProgramme_programme", fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([mockVersionId, programmeId])
+  @@index([programmeId])
+  @@map("mock_version_programmes")
+}
+
+model MockVersionQuestion {
+  mockVersionId     String          @map("mock_version_id") @db.Uuid
+  position          Int
+  questionVersionId String          @map("question_version_id") @db.Uuid
+  questionId        String          @map("question_id") @db.Uuid
+  mockVersion       MockTestVersion @relation("MockVersionQuestion_mockVersion", fields: [mockVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  questionVersion   QuestionVersion @relation("MockVersionQuestion_questionVersion", fields: [questionVersionId, questionId], references: [id, questionId], onDelete: Restrict, onUpdate: Restrict, map: "mock_version_questions_identity_fk")
+  question          Question        @relation("MockVersionQuestion_question", fields: [questionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([mockVersionId, position])
+  @@unique([mockVersionId, questionId])
+  @@index([questionVersionId])
+  @@index([questionId])
+  @@map("mock_version_questions")
+}
+
+model MockStudentCounter {
+  studentId     String   @map("student_id") @db.Uuid
+  mockTestId    String   @map("mock_test_id") @db.Uuid
+  startsCount   Int      @default(0) @map("starts_count")
+  extraAttempts Int      @default(0) @map("extra_attempts")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  student       User     @relation("MockStudentCounter_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mockTest      MockTest @relation("MockStudentCounter_mockTest", fields: [mockTestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([studentId, mockTestId])
+  @@index([mockTestId])
+  @@map("mock_student_counters")
+}
+
+model Attempt {
+  id                                          String                    @id @default(uuid()) @db.Uuid
+  studentId                                   String                    @map("student_id") @db.Uuid
+  kind                                        AttemptKind
+  status                                      AttemptStatus             @default(ACTIVE)
+  practiceSubjectId                           String?                   @map("practice_subject_id") @db.Uuid
+  topicId                                     String?                   @map("topic_id") @db.Uuid
+  mode                                        PracticeMode?
+  mockTestId                                  String?                   @map("mock_test_id") @db.Uuid
+  mockVersionId                               String?                   @map("mock_version_id") @db.Uuid
+  programmeIdAtStart                          String                    @map("programme_id_at_start") @db.Uuid
+  universityAtStart                           String                    @map("university_at_start")
+  semesterAtStart                             Int                       @map("semester_at_start")
+  startedAt                                   DateTime                  @default(now()) @map("started_at") @db.Timestamptz(3)
+  expiresAt                                   DateTime?                 @map("expires_at") @db.Timestamptz(3)
+  finalizedAt                                 DateTime?                 @map("finalized_at") @db.Timestamptz(3)
+  answerRevision                              Int                       @default(0) @map("answer_revision")
+  assignedCount                               Int                       @map("assigned_count")
+  policyVersion                               String                    @map("policy_version")
+  policySnapshot                              Json                      @map("policy_snapshot")
+  terminationReason                           String?                   @map("termination_reason")
+  lastActivityAt                              DateTime                  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  student                                     User                      @relation("Attempt_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  practiceSubject                             Subject?                  @relation("Attempt_practiceSubject", fields: [practiceSubjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  topic                                       Topic?                    @relation("Attempt_topic", fields: [topicId, practiceSubjectId], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "attempts_topic_subject_fk")
+  mockTest                                    MockTest?                 @relation("Attempt_mockTest", fields: [mockTestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mockVersion                                 MockTestVersion?          @relation("Attempt_mockVersion", fields: [mockVersionId, mockTestId], references: [id, mockTestId], onDelete: Restrict, onUpdate: Restrict, map: "attempts_mock_version_parent_fk")
+  programmeAtStart                            Programme                 @relation("Attempt_programmeAtStart", fields: [programmeIdAtStart], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attemptItem_attempt                         AttemptItem[]             @relation("AttemptItem_attempt")
+  attemptResult_attempt                       AttemptResult[]           @relation("AttemptResult_attempt")
+  studentQuestionProgress_lastPracticeAttempt StudentQuestionProgress[] @relation("StudentQuestionProgress_lastPracticeAttempt")
+  assessmentLease_attempt                     AssessmentLease[]         @relation("AssessmentLease_attempt")
+  integrityEvent_attempt                      IntegrityEvent[]          @relation("IntegrityEvent_attempt")
+
+  @@unique([id, studentId])
+  @@index([studentId, startedAt(sort: Desc), id(sort: Desc)])
+  @@index([mockTestId, status, startedAt, id])
+  @@index([mockVersionId])
+  @@index([practiceSubjectId])
+  @@index([topicId])
+  @@index([programmeIdAtStart, finalizedAt, id])
+  @@index([finalizedAt, id])
+  @@map("attempts")
+}
+
+model AttemptItem {
+  id                            String              @id @default(uuid()) @db.Uuid
+  attemptId                     String              @map("attempt_id") @db.Uuid
+  position                      Int
+  questionVersionId             String              @map("question_version_id") @db.Uuid
+  questionId                    String              @map("question_id") @db.Uuid
+  subjectIdAtStart              String              @map("subject_id_at_start") @db.Uuid
+  topicIdAtStart                String?             @map("topic_id_at_start") @db.Uuid
+  optionOrder                   Option[]            @default([A, B, C, D]) @map("option_order")
+  selectedOption                Option?             @map("selected_option")
+  answerUpdatedAt               DateTime?           @map("answer_updated_at") @db.Timestamptz(3)
+  flagged                       Boolean             @default(false)
+  attempt                       Attempt             @relation("AttemptItem_attempt", fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  questionVersion               QuestionVersion     @relation("AttemptItem_questionVersion", fields: [questionVersionId, questionId], references: [id, questionId], onDelete: Restrict, onUpdate: Restrict, map: "attempt_items_version_identity_fk")
+  question                      Question            @relation("AttemptItem_question", fields: [questionId, subjectIdAtStart], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "attempt_items_question_subject_fk")
+  subjectAtStart                Subject             @relation("AttemptItem_subjectAtStart", fields: [subjectIdAtStart], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  topicAtStart                  Topic?              @relation("AttemptItem_topicAtStart", fields: [topicIdAtStart, subjectIdAtStart], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "attempt_items_topic_subject_fk")
+  attemptItemResult_attemptItem AttemptItemResult[] @relation("AttemptItemResult_attemptItem")
+
+  @@unique([attemptId, position])
+  @@unique([attemptId, questionId])
+  @@index([questionVersionId, attemptId])
+  @@index([questionId])
+  @@index([subjectIdAtStart])
+  @@index([topicIdAtStart])
+  @@map("attempt_items")
+}
+
+model AttemptResult {
+  attemptId       String        @id @map("attempt_id") @db.Uuid
+  correctCount    Int           @map("correct_count")
+  incorrectCount  Int           @map("incorrect_count")
+  skippedCount    Int           @map("skipped_count")
+  assignedCount   Int           @map("assigned_count")
+  finalizedAt     DateTime      @map("finalized_at") @db.Timestamptz(3)
+  reason          AttemptStatus
+  durationSeconds Int           @map("duration_seconds")
+  attempt         Attempt       @relation("AttemptResult_attempt", fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("attempt_results")
+}
+
+model AttemptItemResult {
+  attemptItemId          String      @id @map("attempt_item_id") @db.Uuid
+  outcome                Outcome
+  selectedOptionSnapshot Option?     @map("selected_option_snapshot")
+  awardedMarks           Int         @map("awarded_marks")
+  attemptItem            AttemptItem @relation("AttemptItemResult_attemptItem", fields: [attemptItemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("attempt_item_results")
+}
+
+model StudentQuestionProgress {
+  studentId             String   @map("student_id") @db.Uuid
+  questionId            String   @map("question_id") @db.Uuid
+  subjectId             String   @map("subject_id") @db.Uuid
+  covered               Boolean  @default(false)
+  lastPracticeAttemptId String   @map("last_practice_attempt_id") @db.Uuid
+  lastOutcome           Outcome  @map("last_outcome")
+  timesAnswered         Int      @default(0) @map("times_answered")
+  timesCorrect          Int      @default(0) @map("times_correct")
+  lastFinalizedAt       DateTime @map("last_finalized_at") @db.Timestamptz(3)
+  student               User     @relation("StudentQuestionProgress_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  question              Question @relation("StudentQuestionProgress_question", fields: [questionId, subjectId], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "progress_question_subject_fk")
+  subject               Subject  @relation("StudentQuestionProgress_subject", fields: [subjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lastPracticeAttempt   Attempt  @relation("StudentQuestionProgress_lastPracticeAttempt", fields: [lastPracticeAttemptId, studentId], references: [id, studentId], onDelete: Restrict, onUpdate: Restrict, map: "progress_attempt_owner_fk")
+
+  @@id([studentId, questionId])
+  @@index([studentId, subjectId, lastOutcome, lastFinalizedAt, questionId])
+  @@index([questionId])
+  @@index([subjectId])
+  @@index([lastPracticeAttemptId])
+  @@map("student_question_progress")
+}
+
+model Bookmark {
+  studentId  String   @map("student_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  student    User     @relation("Bookmark_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  question   Question @relation("Bookmark_question", fields: [questionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([studentId, questionId])
+  @@index([questionId])
+  @@map("bookmarks")
+}
+
+model AssessmentLease {
+  attemptId          String    @id @map("attempt_id") @db.Uuid
+  studentId          String    @map("student_id") @db.Uuid
+  tokenHash          String    @map("token_hash")
+  generation         Int       @default(1)
+  ownerInstanceId    String    @map("owner_instance_id")
+  sessionBindingHash String    @map("session_binding_hash")
+  expiresAt          DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastSeenAt         DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(3)
+  attempt            Attempt   @relation("AssessmentLease_attempt", fields: [attemptId, studentId], references: [id, studentId], onDelete: Restrict, onUpdate: Restrict, map: "leases_attempt_owner_fk")
+  student            User      @relation("AssessmentLease_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([studentId])
+  @@map("assessment_leases")
+}
+
+model IntegrityEvent {
+  id               String          @id @default(uuid()) @db.Uuid
+  attemptId        String          @map("attempt_id") @db.Uuid
+  leaseGeneration  Int             @map("lease_generation")
+  incidentId       String          @map("incident_id")
+  signalType       SignalType      @map("signal_type")
+  clientObservedAt DateTime?       @map("client_observed_at") @db.Timestamptz(3)
+  serverReceivedAt DateTime        @default(now()) @map("server_received_at") @db.Timestamptz(3)
+  outcome          IncidentOutcome
+  metadata         Json            @default("{}")
+  attempt          Attempt         @relation("IntegrityEvent_attempt", fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([attemptId, leaseGeneration, incidentId])
+  @@index([attemptId, serverReceivedAt, id])
+  @@map("integrity_events")
+}
+
+model IdempotencyRecord {
+  id               String   @id @default(uuid()) @db.Uuid
+  actorId          String   @map("actor_id") @db.Uuid
+  operation        String
+  scopeId          String   @map("scope_id")
+  idempotencyKey   String   @map("idempotency_key")
+  requestHash      String   @map("request_hash")
+  outcomeReference String   @map("outcome_reference")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt        DateTime @map("expires_at") @db.Timestamptz(3)
+  actor            User     @relation("IdempotencyRecord_actor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([actorId, operation, scopeId, idempotencyKey])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}
+
+model ImportJob {
+  id                     String         @id @default(uuid()) @db.Uuid
+  actorId                String         @map("actor_id") @db.Uuid
+  dataset                Dataset
+  targetSubjectId        String?        @map("target_subject_id") @db.Uuid
+  targetMockDraftId      String?        @map("target_mock_draft_id") @db.Uuid
+  targetRevision         Int?           @map("target_revision")
+  fileFormat             FileFormat     @map("file_format")
+  schemaVersion          Int            @default(1) @map("schema_version")
+  contentDigest          String         @map("content_digest")
+  policy                 ImportPolicy   @default(REJECT)
+  status                 JobStatus      @default(PREVIEW)
+  totalCount             Int            @default(0) @map("total_count")
+  validCount             Int            @default(0) @map("valid_count")
+  invalidCount           Int            @default(0) @map("invalid_count")
+  committedCount         Int            @default(0) @map("committed_count")
+  skippedCount           Int            @default(0) @map("skipped_count")
+  failedCount            Int            @default(0) @map("failed_count")
+  expiresAt              DateTime?      @map("expires_at") @db.Timestamptz(3)
+  leaseOwner             String?        @map("lease_owner")
+  leaseUntil             DateTime?      @map("lease_until") @db.Timestamptz(3)
+  createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  actor                  User           @relation("ImportJob_actor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targetSubject          Subject?       @relation("ImportJob_targetSubject", fields: [targetSubjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targetMockDraft        MockDraft?     @relation("ImportJob_targetMockDraft", fields: [targetMockDraftId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mockDraftSet_importJob MockDraftSet[] @relation("MockDraftSet_importJob")
+  importRow_job          ImportRow[]    @relation("ImportRow_job")
+
+  @@index([status, leaseUntil, id])
+  @@index([actorId, createdAt, id])
+  @@index([targetSubjectId])
+  @@index([targetMockDraftId])
+  @@map("import_jobs")
+}
+
+model ImportRow {
+  jobId                   String           @map("job_id") @db.Uuid
+  rowNo                   Int              @map("row_no")
+  canonicalJson           Json             @map("canonical_json")
+  normalizedHash          String           @map("normalized_hash")
+  state                   RowStatus
+  errorsJson              Json             @default("[]") @map("errors_json")
+  targetQuestionVersionId String?          @map("target_question_version_id") @db.Uuid
+  updatedAt               DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  job                     ImportJob        @relation("ImportRow_job", fields: [jobId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targetQuestionVersion   QuestionVersion? @relation("ImportRow_targetQuestionVersion", fields: [targetQuestionVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([jobId, rowNo])
+  @@index([jobId, state, rowNo])
+  @@index([targetQuestionVersionId])
+  @@map("import_rows")
+}
+
+model ExportJob {
+  id               String     @id @default(uuid()) @db.Uuid
+  actorId          String     @map("actor_id") @db.Uuid
+  dataset          Dataset
+  fileFormat       FileFormat @map("file_format")
+  canonicalFilters Json       @map("canonical_filters")
+  status           JobStatus  @default(READY)
+  processedCount   Int        @default(0) @map("processed_count")
+  cursor           String?
+  privateObjectKey String?    @map("private_object_key")
+  leaseOwner       String?    @map("lease_owner")
+  leaseUntil       DateTime?  @map("lease_until") @db.Timestamptz(3)
+  expiresAt        DateTime   @map("expires_at") @db.Timestamptz(3)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  actor            User       @relation("ExportJob_actor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([status, leaseUntil, id])
+  @@index([actorId, createdAt, id])
+  @@map("export_jobs")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  outcome    String
+  requestId  String   @map("request_id")
+  metadata   Json     @default("{}")
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actor      User?    @relation("AuditLog_actor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([occurredAt(sort: Desc), id])
+  @@index([actorId, occurredAt])
+  @@index([entityType, entityId, occurredAt])
+  @@map("audit_logs")
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  revision  Int      @default(0)
+  updatedBy String   @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editor    User     @relation("AppSetting_editor", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([updatedBy])
+  @@map("app_settings")
+}
+
+// Durable fixed-window abuse limits. Keys are HMACs, never plaintext emails/IPs.
+model RateLimitBucket {
+  key         String   @id @db.Char(64)
+  windowStart DateTime @default(now()) @map("window_start") @db.Timestamptz(3)
+  hits        Int      @default(1)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("rate_limit_buckets")
+}

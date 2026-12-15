@@ -1,0 +1,285 @@
+{
+  "questionCount": 500,
+  "subjectCount": 39,
+  "answerDistribution": {
+    "A": 125,
+    "B": 125,
+    "C": 125,
+    "D": 125
+  },
+  "files": [
+    {
+      "subjectCode": "PROGRAMMING_FUNDAMENTALS",
+      "targetSubject": "Programming Fundamentals",
+      "questionCount": 13,
+      "topicCount": 13,
+      "file": "upload-by-subject/programming-fundamentals-13.json"
+    },
+    {
+      "subjectCode": "OBJECT_ORIENTED_PROGRAMMING",
+      "targetSubject": "Object Oriented Programming",
+      "questionCount": 13,
+      "topicCount": 12,
+      "file": "upload-by-subject/object-oriented-programming-13.json"
+    },
+    {
+      "subjectCode": "DATABASE_SYSTEMS",
+      "targetSubject": "Database Systems",
+      "questionCount": 13,
+      "topicCount": 13,
+      "file": "upload-by-subject/database-systems-13.json"
+    },
+    {
+      "subjectCode": "DATA_STRUCTURES",
+      "targetSubject": "Data Structures",
+      "questionCount": 13,
+      "topicCount": 12,
+      "file": "upload-by-subject/data-structures-13.json"
+    },
+    {
+      "subjectCode": "INFORMATION_SECURITY",
+      "targetSubject": "Information Security",
+      "questionCount": 13,
+      "topicCount": 9,
+      "file": "upload-by-subject/information-security-13.json"
+    },
+    {
+      "subjectCode": "ARTIFICIAL_INTELLIGENCE",
+      "targetSubject": "Artificial Intelligence",
+      "questionCount": 13,
+      "topicCount": 10,
+      "file": "upload-by-subject/artificial-intelligence-13.json"
+    },
+    {
+      "subjectCode": "COMPUTER_NETWORKS",
+      "targetSubject": "Computer Networks",
+      "questionCount": 13,
+      "topicCount": 13,
+      "file": "upload-by-subject/computer-networks-13.json"
+    },
+    {
+      "subjectCode": "SOFTWARE_ENGINEERING",
+      "targetSubject": "Software Engineering",
+      "questionCount": 13,
+      "topicCount": 13,
+      "file": "upload-by-subject/software-engineering-13.json"
+    },
+    {
+      "subjectCode": "OPERATING_SYSTEMS",
+      "targetSubject": "Operating Systems",
+      "questionCount": 13,
+      "topicCount": 11,
+      "file": "upload-by-subject/operating-systems-13.json"
+    },
+    {
+      "subjectCode": "ANALYSIS_OF_ALGORITHMS",
+      "targetSubject": "Analysis of Algorithms",
+      "questionCount": 13,
+      "topicCount": 11,
+      "file": "upload-by-subject/analysis-of-algorithms-13.json"
+    },
+    {
+      "subjectCode": "MACHINE_LEARNING",
+      "targetSubject": "Machine Learning",
+      "questionCount": 13,
+      "topicCount": 13,
+      "file": "upload-by-subject/machine-learning-13.json"
+    },
+    {
+      "subjectCode": "NEURAL_NETWORKS_DEEP_LEARNING",
+      "targetSubject": "Artificial Neural Networks & Deep Learning",
+      "questionCount": 13,
+      "topicCount": 13,
+      "file": "upload-by-subject/neural-networks-deep-learning-13.json"
+    },
+    {
+      "subjectCode": "NATURAL_LANGUAGE_PROCESSING",
+      "targetSubject": "Natural Language Processing",
+      "questionCount": 13,
+      "topicCount": 12,
+      "file": "upload-by-subject/natural-language-processing-13.json"
+    },
+    {
+      "subjectCode": "DATA_MINING",
+      "targetSubject": "Data Mining",
+      "questionCount": 13,
+      "topicCount": 10,
+      "file": "upload-by-subject/data-mining-13.json"
+    },
+    {
+      "subjectCode": "DATA_VISUALIZATION",
+      "targetSubject": "Data Visualization",
+      "questionCount": 13,
+      "topicCount": 11,
+      "file": "upload-by-subject/data-visualization-13.json"
+    },
+    {
+      "subjectCode": "BIG_DATA_ANALYTICS",
+      "targetSubject": "Big Data Analytics",
+      "questionCount": 13,
+      "topicCount": 10,
+      "file": "upload-by-subject/big-data-analytics-13.json"
+    },
+    {
+      "subjectCode": "NETWORK_SECURITY",
+      "targetSubject": "Network Security",
+      "questionCount": 13,
+      "topicCount": 12,
+      "file": "upload-by-subject/network-security-13.json"
+    },
+    {
+      "subjectCode": "SECURE_SOFTWARE_DESIGN_DEV",
+      "targetSubject": "Secure Software Design and Development",
+      "questionCount": 13,
+      "topicCount": 12,
+      "file": "upload-by-subject/secure-software-design-dev-13.json"
+    },
+    {
+      "subjectCode": "DIGITAL_FORENSICS",
+      "targetSubject": "Digital Forensics",
+      "questionCount": 13,
+      "topicCount": 11,
+      "file": "upload-by-subject/digital-forensics-13.json"
+    },
+    {
+      "subjectCode": "AUTOMATA_FORMAL_LANGUAGES",
+      "targetSubject": "Theory of Automata & Formal Languages",
+      "questionCount": 13,
+      "topicCount": 9,
+      "file": "upload-by-subject/automata-formal-languages-13.json"
+    },
+    {
+      "subjectCode": "COMPUTER_ARCHITECTURE",
+      "targetSubject": "Computer Architecture",
+      "questionCount": 13,
+      "topicCount": 11,
+      "file": "upload-by-subject/computer-architecture-13.json"
+    },
+    {
+      "subjectCode": "PARALLEL_DISTRIBUTED_COMPUTING",
+      "targetSubject": "Parallel & Distributed Computing",
+      "questionCount": 13,
+      "topicCount": 12,
+      "file": "upload-by-subject/parallel-distributed-computing-13.json"
+    },
+    {
+      "subjectCode": "SOFTWARE_CONSTRUCTION_DEV",
+      "targetSubject": "Software Construction & Development",
+      "questionCount": 13,
+      "topicCount": 10,
+      "file": "upload-by-subject/software-construction-dev-13.json"
+    },
+    {
+      "subjectCode": "SOFTWARE_QUALITY_ENGINEERING",
+      "targetSubject": "Software Quality Engineering",
+      "questionCount": 13,
+      "topicCount": 11,
+      "file": "upload-by-subject/software-quality-engineering-13.json"
+    },
+    {
+      "subjectCode": "SOFTWARE_REQUIREMENT_ENGINEERING",
+      "targetSubject": "Software Requirement Engineering",
+      "questionCount": 13,
+      "topicCount": 11,
+      "file": "upload-by-subject/software-requirement-engineering-13.json"
+    },
+    {
+      "subjectCode": "EVOLUTIONARY_BIOLOGY",
+      "targetSubject": "Evolutionary Biology",
+      "questionCount": 13,
+      "topicCount": 8,
+      "file": "upload-by-subject/evolutionary-biology-13.json"
+    },
+    {
+      "subjectCode": "BIOINFORMATICS_COMP_BIOLOGY",
+      "targetSubject": "Intro to Bioinformatics & Computational Biology",
+      "questionCount": 13,
+      "topicCount": 10,
+      "file": "upload-by-subject/bioinformatics-comp-biology-13.json"
+    },
+    {
+      "subjectCode": "FUNDAMENTALS_OF_GENETICS",
+      "targetSubject": "Fundamentals of Genetics",
+      "questionCount": 13,
+      "topicCount": 8,
+      "file": "upload-by-subject/fundamentals-of-genetics-13.json"
+    },
+    {
+      "subjectCode": "SYSTEM_ANALYSIS",
+      "targetSubject": "System Analysis",
+      "questionCount": 13,
+      "topicCount": 9,
+      "file": "upload-by-subject/system-analysis-13.json"
+    },
+    {
+      "subjectCode": "ERP_SYSTEMS",
+      "targetSubject": "Enterprise Resource Planning Systems",
+      "questionCount": 13,
+      "topicCount": 10,
+      "file": "upload-by-subject/erp-systems-13.json"
+    },
+    {
+      "subjectCode": "MANAGEMENT_INFORMATION_SYSTEMS",
+      "targetSubject": "Management of Information Systems",
+      "questionCount": 13,
+      "topicCount": 10,
+      "file": "upload-by-subject/management-information-systems-13.json"
+    },
+    {
+      "subjectCode": "MOBILE_MULTIMEDIA",
+      "targetSubject": "Mobile Multimedia",
+      "questionCount": 13,
+      "topicCount": 9,
+      "file": "upload-by-subject/mobile-multimedia-13.json"
+    },
+    {
+      "subjectCode": "GAME_DESIGN_DEVELOPMENT",
+      "targetSubject": "Game Design and Development",
+      "questionCount": 12,
+      "topicCount": 10,
+      "file": "upload-by-subject/game-design-development-12.json"
+    },
+    {
+      "subjectCode": "VIDEO_PRODUCTION_TECHNIQUES",
+      "targetSubject": "Video Production Techniques",
+      "questionCount": 12,
+      "topicCount": 10,
+      "file": "upload-by-subject/video-production-techniques-12.json"
+    },
+    {
+      "subjectCode": "WEB_TECHNOLOGIES",
+      "targetSubject": "Web Technologies",
+      "questionCount": 12,
+      "topicCount": 11,
+      "file": "upload-by-subject/web-technologies-12.json"
+    },
+    {
+      "subjectCode": "DB_ADMINISTRATION_MANAGEMENT",
+      "targetSubject": "DB Administration & Management",
+      "questionCount": 12,
+      "topicCount": 11,
+      "file": "upload-by-subject/db-administration-management-12.json"
+    },
+    {
+      "subjectCode": "SYSTEM_NETWORK_ADMINISTRATION",
+      "targetSubject": "System & Network Administration",
+      "questionCount": 12,
+      "topicCount": 11,
+      "file": "upload-by-subject/system-network-administration-12.json"
+    },
+    {
+      "subjectCode": "DIGITAL_LOGIC_DESIGN",
+      "targetSubject": "Digital Logic Design",
+      "questionCount": 12,
+      "topicCount": 10,
+      "file": "upload-by-subject/digital-logic-design-12.json"
+    },
+    {
+      "subjectCode": "SIGNALS_SYSTEMS",
+      "targetSubject": "Signals & Systems",
+      "questionCount": 12,
+      "topicCount": 8,
+      "file": "upload-by-subject/signals-systems-12.json"
+    }
+  ]
+}

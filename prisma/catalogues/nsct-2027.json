@@ -1,0 +1,2641 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "fileName": "Annex II - NSCT 2027 -  Framework, Design and Specification.pdf",
+    "sha256": "1e1b16c62bba3c35f9b7ce76dfb619ef432c4a91f6d4080a90ae224cdc5fbe2b",
+    "appendixPages": [
+      26,
+      76
+    ],
+    "note": "Programme/course names and mappings from appendices A–K. Topic titles are application groupings derived from course outlines, not a separately numbered official topic taxonomy. Codes are application identifiers. The framework does not define university departments."
+  },
+  "programmes": [
+    {
+      "code": "AI",
+      "name": "BS Artificial Intelligence",
+      "appendix": "B",
+      "page": 37,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "MACHINE_LEARNING",
+        "NEURAL_NETWORKS_DEEP_LEARNING",
+        "NATURAL_LANGUAGE_PROCESSING"
+      ]
+    },
+    {
+      "code": "DS",
+      "name": "BS Data Science",
+      "appendix": "C",
+      "page": 41,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "DATA_MINING",
+        "DATA_VISUALIZATION",
+        "BIG_DATA_ANALYTICS"
+      ]
+    },
+    {
+      "code": "CY",
+      "name": "BS Cyber Security",
+      "appendix": "D",
+      "page": 45,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "NETWORK_SECURITY",
+        "SECURE_SOFTWARE_DESIGN_DEV",
+        "DIGITAL_FORENSICS"
+      ]
+    },
+    {
+      "code": "CS",
+      "name": "BS Computer Science",
+      "appendix": "E",
+      "page": 49,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "AUTOMATA_FORMAL_LANGUAGES",
+        "COMPUTER_ARCHITECTURE",
+        "PARALLEL_DISTRIBUTED_COMPUTING"
+      ]
+    },
+    {
+      "code": "SE",
+      "name": "BS Software Engineering",
+      "appendix": "F",
+      "page": 53,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "SOFTWARE_CONSTRUCTION_DEV",
+        "SOFTWARE_QUALITY_ENGINEERING",
+        "SOFTWARE_REQUIREMENT_ENGINEERING"
+      ]
+    },
+    {
+      "code": "BI",
+      "name": "BS Bioinformatics",
+      "appendix": "G",
+      "page": 57,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "EVOLUTIONARY_BIOLOGY",
+        "BIOINFORMATICS_COMP_BIOLOGY",
+        "FUNDAMENTALS_OF_GENETICS"
+      ]
+    },
+    {
+      "code": "ISY",
+      "name": "BS Information Systems",
+      "appendix": "H",
+      "page": 61,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "SYSTEM_ANALYSIS",
+        "ERP_SYSTEMS",
+        "MANAGEMENT_INFORMATION_SYSTEMS"
+      ]
+    },
+    {
+      "code": "MG",
+      "name": "BS Multimedia & Gaming",
+      "appendix": "I",
+      "page": 65,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "MOBILE_MULTIMEDIA",
+        "GAME_DESIGN_DEVELOPMENT",
+        "VIDEO_PRODUCTION_TECHNIQUES"
+      ]
+    },
+    {
+      "code": "IT",
+      "name": "BS Information Technology",
+      "appendix": "J",
+      "page": 69,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "WEB_TECHNOLOGIES",
+        "DB_ADMINISTRATION_MANAGEMENT",
+        "SYSTEM_NETWORK_ADMINISTRATION"
+      ]
+    },
+    {
+      "code": "CE",
+      "name": "BS Computer Engineering",
+      "appendix": "K",
+      "page": 73,
+      "core": [
+        "PROGRAMMING_FUNDAMENTALS",
+        "OBJECT_ORIENTED_PROGRAMMING",
+        "DATABASE_SYSTEMS",
+        "DATA_STRUCTURES",
+        "INFORMATION_SECURITY",
+        "ARTIFICIAL_INTELLIGENCE",
+        "COMPUTER_NETWORKS",
+        "SOFTWARE_ENGINEERING",
+        "OPERATING_SYSTEMS",
+        "ANALYSIS_OF_ALGORITHMS"
+      ],
+      "domain": [
+        "DIGITAL_LOGIC_DESIGN",
+        "COMPUTER_ARCHITECTURE",
+        "SIGNALS_SYSTEMS"
+      ]
+    }
+  ],
+  "subjects": [
+    {
+      "code": "PROGRAMMING_FUNDAMENTALS",
+      "name": "Programming Fundamentals",
+      "sourcePages": [
+        27
+      ],
+      "outline": "Introduction to problem solving, a brief review of Von-Neumann architecture, Introduction to programming, role of compiler and linker, introduction to algorithms, basic data types and variables, input/output constructs, arithmetic, comparison and logical operators, conditional statements and execution flow for conditional statements, repetitive statements and execution flow for repetitive statements, lists and their memory organization, multi-dimensional lists, introduction to modular programming, function definition and calling, stack rolling and unrolling, string and string operations, pointers/references, static and dynamic memory allocation, File I/O operations.",
+      "topics": [
+        {
+          "code": "PROBLEM_SOLVING_AND_ALGORITHMS",
+          "name": "Problem solving and algorithms"
+        },
+        {
+          "code": "VON_NEUMANN_ARCHITECTURE",
+          "name": "Von-Neumann architecture"
+        },
+        {
+          "code": "COMPILERS_AND_LINKERS",
+          "name": "Compilers and linkers"
+        },
+        {
+          "code": "DATA_TYPES_VARIABLES_AND_OPERATO",
+          "name": "Data types, variables and operators"
+        },
+        {
+          "code": "INPUT_AND_OUTPUT",
+          "name": "Input and output"
+        },
+        {
+          "code": "CONDITIONAL_STATEMENTS_AND_CONTR",
+          "name": "Conditional statements and control flow"
+        },
+        {
+          "code": "REPETITIVE_STATEMENTS",
+          "name": "Repetitive statements"
+        },
+        {
+          "code": "LISTS_AND_MULTIDIMENSIONAL_LISTS",
+          "name": "Lists and multidimensional lists"
+        },
+        {
+          "code": "MODULAR_PROGRAMMING_AND_FUNCTION",
+          "name": "Modular programming and functions"
+        },
+        {
+          "code": "STACK_ROLLING_AND_UNROLLING",
+          "name": "Stack rolling and unrolling"
+        },
+        {
+          "code": "STRINGS_AND_STRING_OPERATIONS",
+          "name": "Strings and string operations"
+        },
+        {
+          "code": "POINTERS_AND_REFERENCES",
+          "name": "Pointers and references"
+        },
+        {
+          "code": "STATIC_AND_DYNAMIC_MEMORY_ALLOCA",
+          "name": "Static and dynamic memory allocation"
+        },
+        {
+          "code": "FILE_I_O_OPERATIONS",
+          "name": "File I/O operations"
+        }
+      ]
+    },
+    {
+      "code": "OBJECT_ORIENTED_PROGRAMMING",
+      "name": "Object Oriented Programming",
+      "sourcePages": [
+        28
+      ],
+      "outline": "Introduction to object oriented design, history and advantages of object oriented design, introduction to object oriented programming concepts, classes, objects, data encapsulation, constructors, destructors, access modifiers, const vs non-const functions, static data members & functions, function overloading, operator overloading, identification of classes and their relationships, composition, aggregation, inheritance, multiple inheritance, polymorphism, abstract classes and interfaces, generic programming concepts, function & class templates, standard template library, object streams, data and object serialization using object streams, exception handling.",
+      "topics": [
+        {
+          "code": "OBJECT_ORIENTED_DESIGN_AND_CONCE",
+          "name": "Object oriented design and concepts"
+        },
+        {
+          "code": "CLASSES_AND_OBJECTS",
+          "name": "Classes and objects"
+        },
+        {
+          "code": "DATA_ENCAPSULATION_AND_ACCESS_MO",
+          "name": "Data encapsulation and access modifiers"
+        },
+        {
+          "code": "CONSTRUCTORS_AND_DESTRUCTORS",
+          "name": "Constructors and destructors"
+        },
+        {
+          "code": "CONST_AND_NON_CONST_FUNCTIONS",
+          "name": "Const and non-const functions"
+        },
+        {
+          "code": "STATIC_MEMBERS_AND_FUNCTIONS",
+          "name": "Static members and functions"
+        },
+        {
+          "code": "FUNCTION_AND_OPERATOR_OVERLOADIN",
+          "name": "Function and operator overloading"
+        },
+        {
+          "code": "CLASS_RELATIONSHIPS_COMPOSITION_",
+          "name": "Class relationships, composition and aggregation"
+        },
+        {
+          "code": "INHERITANCE_AND_MULTIPLE_INHERIT",
+          "name": "Inheritance and multiple inheritance"
+        },
+        {
+          "code": "POLYMORPHISM_ABSTRACT_CLASSES_AN",
+          "name": "Polymorphism, abstract classes and interfaces"
+        },
+        {
+          "code": "GENERIC_PROGRAMMING_AND_TEMPLATE",
+          "name": "Generic programming and templates"
+        },
+        {
+          "code": "STANDARD_TEMPLATE_LIBRARY",
+          "name": "Standard template library"
+        },
+        {
+          "code": "OBJECT_STREAMS_AND_SERIALIZATION",
+          "name": "Object streams and serialization"
+        },
+        {
+          "code": "EXCEPTION_HANDLING",
+          "name": "Exception handling"
+        }
+      ]
+    },
+    {
+      "code": "DATABASE_SYSTEMS",
+      "name": "Database Systems",
+      "sourcePages": [
+        29
+      ],
+      "outline": "Basic database concepts, Database approach vs. file based system, database architecture, three level schema architecture, data independence, relational data model, attributes, schemas, tuples, domains, relation instances, keys of relations, integrity constraints, relational algebra, selection, projection, Cartesian product, types of joins, normalization, functional dependencies, normal forms, entity relationship model, entity sets, attributes, relationship, entity-relationship diagrams, Structured Query Language (SQL), Joins and sub-queries in SQL, Grouping and aggregation in SQL, concurrency control, database backup and recovery, indexes, NoSQL systems.",
+      "topics": [
+        {
+          "code": "DATABASE_CONCEPTS_AND_ARCHITECTU",
+          "name": "Database concepts and architecture"
+        },
+        {
+          "code": "DATABASE_VERSUS_FILE_BASED_SYSTE",
+          "name": "Database versus file-based systems"
+        },
+        {
+          "code": "THREE_LEVEL_SCHEMAS_AND_DATA_IND",
+          "name": "Three-level schemas and data independence"
+        },
+        {
+          "code": "RELATIONAL_DATA_MODEL_AND_KEYS",
+          "name": "Relational data model and keys"
+        },
+        {
+          "code": "INTEGRITY_CONSTRAINTS",
+          "name": "Integrity constraints"
+        },
+        {
+          "code": "RELATIONAL_ALGEBRA_AND_JOINS",
+          "name": "Relational algebra and joins"
+        },
+        {
+          "code": "FUNCTIONAL_DEPENDENCIES_AND_NORM",
+          "name": "Functional dependencies and normalization"
+        },
+        {
+          "code": "ENTITY_RELATIONSHIP_MODELING",
+          "name": "Entity relationship modeling"
+        },
+        {
+          "code": "SQL_DEFINITIONS_AND_MANIPULATION",
+          "name": "SQL definitions and manipulation"
+        },
+        {
+          "code": "SQL_JOINS_AND_SUBQUERIES",
+          "name": "SQL joins and subqueries"
+        },
+        {
+          "code": "SQL_GROUPING_AND_AGGREGATION",
+          "name": "SQL grouping and aggregation"
+        },
+        {
+          "code": "CONCURRENCY_CONTROL",
+          "name": "Concurrency control"
+        },
+        {
+          "code": "DATABASE_BACKUP_AND_RECOVERY",
+          "name": "Database backup and recovery"
+        },
+        {
+          "code": "INDEXES",
+          "name": "Indexes"
+        },
+        {
+          "code": "NOSQL_SYSTEMS",
+          "name": "NoSQL systems"
+        }
+      ]
+    },
+    {
+      "code": "DATA_STRUCTURES",
+      "name": "Data Structures",
+      "sourcePages": [
+        30
+      ],
+      "outline": "Abstract data types, complexity analysis, Big Oh notation, Stacks (linked lists and array implementations), Recursion and analyzing recursive algorithms, divide and conquer algorithms, Sorting algorithms (selection, insertion, merge, quick, bubble, heap, shell, radix, bucket), queue, dequeuer, priority queues (linked and array implementations of queues), linked list & its various types, sorted linked list, searching an unsorted array, binary search for sorted arrays, hashing and indexing, open addressing and chaining, trees and tree traversals, binary search trees, heaps, M-way tress, balanced trees, graphs, breadth-first and depth-first traversal, topological order, shortest path, adjacency matrix and adjacency list implementations, memory management and garbage collection.",
+      "topics": [
+        {
+          "code": "ABSTRACT_DATA_TYPES_AND_COMPLEXI",
+          "name": "Abstract data types and complexity analysis"
+        },
+        {
+          "code": "RECURSION_AND_DIVIDE_AND_CONQUER",
+          "name": "Recursion and divide-and-conquer"
+        },
+        {
+          "code": "SORTING_ALGORITHMS",
+          "name": "Sorting algorithms"
+        },
+        {
+          "code": "STACKS_AND_QUEUES",
+          "name": "Stacks and queues"
+        },
+        {
+          "code": "DEQUES_AND_PRIORITY_QUEUES",
+          "name": "Deques and priority queues"
+        },
+        {
+          "code": "LINKED_LISTS",
+          "name": "Linked lists"
+        },
+        {
+          "code": "SEARCHING_AND_BINARY_SEARCH",
+          "name": "Searching and binary search"
+        },
+        {
+          "code": "HASHING_INDEXING_AND_COLLISION_H",
+          "name": "Hashing, indexing and collision handling"
+        },
+        {
+          "code": "TREES_AND_TRAVERSALS",
+          "name": "Trees and traversals"
+        },
+        {
+          "code": "BINARY_SEARCH_TREES_AND_BALANCED",
+          "name": "Binary search trees and balanced trees"
+        },
+        {
+          "code": "HEAPS_AND_M_WAY_TREES",
+          "name": "Heaps and M-way trees"
+        },
+        {
+          "code": "GRAPHS_AND_REPRESENTATIONS",
+          "name": "Graphs and representations"
+        },
+        {
+          "code": "BREADTH_FIRST_AND_DEPTH_FIRST_TR",
+          "name": "Breadth-first and depth-first traversal"
+        },
+        {
+          "code": "TOPOLOGICAL_ORDER_AND_SHORTEST_P",
+          "name": "Topological order and shortest paths"
+        },
+        {
+          "code": "MEMORY_MANAGEMENT_AND_GARBAGE_CO",
+          "name": "Memory management and garbage collection"
+        }
+      ]
+    },
+    {
+      "code": "INFORMATION_SECURITY",
+      "name": "Information Security",
+      "sourcePages": [
+        31
+      ],
+      "outline": "Information security foundations, security design principles; security mechanisms, symmetric and asymmetric cryptography, encryption, hash functions, digital signatures, key management, authentication and access control; software security, vulnerabilities and protections, malware, database security; network security, firewalls, intrusion detection; security policies, policy formation and enforcement, risk assessment, cybercrime, law and ethics in information security, privacy and anonymity of data.",
+      "topics": [
+        {
+          "code": "INFORMATION_SECURITY_FOUNDATIONS",
+          "name": "Information security foundations and design principles"
+        },
+        {
+          "code": "SYMMETRIC_AND_ASYMMETRIC_CRYPTOG",
+          "name": "Symmetric and asymmetric cryptography"
+        },
+        {
+          "code": "ENCRYPTION_HASHING_AND_DIGITAL_S",
+          "name": "Encryption, hashing and digital signatures"
+        },
+        {
+          "code": "KEY_MANAGEMENT",
+          "name": "Key management"
+        },
+        {
+          "code": "AUTHENTICATION_AND_ACCESS_CONTRO",
+          "name": "Authentication and access control"
+        },
+        {
+          "code": "SOFTWARE_VULNERABILITIES_AND_PRO",
+          "name": "Software vulnerabilities and protections"
+        },
+        {
+          "code": "MALWARE_AND_DATABASE_SECURITY",
+          "name": "Malware and database security"
+        },
+        {
+          "code": "NETWORK_SECURITY_FIREWALLS_AND_I",
+          "name": "Network security, firewalls and intrusion detection"
+        },
+        {
+          "code": "SECURITY_POLICY_FORMATION_AND_EN",
+          "name": "Security policy formation and enforcement"
+        },
+        {
+          "code": "RISK_ASSESSMENT",
+          "name": "Risk assessment"
+        },
+        {
+          "code": "CYBERCRIME_LAW_AND_ETHICS",
+          "name": "Cybercrime, law and ethics"
+        },
+        {
+          "code": "DATA_PRIVACY_AND_ANONYMITY",
+          "name": "Data privacy and anonymity"
+        }
+      ]
+    },
+    {
+      "code": "ARTIFICIAL_INTELLIGENCE",
+      "name": "Artificial Intelligence",
+      "sourcePages": [
+        32
+      ],
+      "outline": "An Introduction to Artificial Intelligence and its applications towards Knowledge Based Systems; Introduction to Reasoning and Knowledge Representation, Problem Solving by Searching (Informed searching, Uninformed searching, Heuristics, Local searching, Min-max algorithm, Alpha beta pruning, Game-playing); Case Studies: General Problem Solver, Eliza, Student, Macsyma; Learning from examples; ANN and Natural Language Processing; Recent trends in AI and applications of AI algorithms. Python programming language will be used to explore and illustrate various issues and techniques in Artificial Intelligence.",
+      "topics": [
+        {
+          "code": "ARTIFICIAL_INTELLIGENCE_AND_KNOW",
+          "name": "Artificial intelligence and knowledge-based systems"
+        },
+        {
+          "code": "REASONING_AND_KNOWLEDGE_REPRESEN",
+          "name": "Reasoning and knowledge representation"
+        },
+        {
+          "code": "INFORMED_AND_UNINFORMED_SEARCH",
+          "name": "Informed and uninformed search"
+        },
+        {
+          "code": "HEURISTICS_AND_LOCAL_SEARCH",
+          "name": "Heuristics and local search"
+        },
+        {
+          "code": "MIN_MAX_AND_ALPHA_BETA_PRUNING",
+          "name": "Min-max and alpha-beta pruning"
+        },
+        {
+          "code": "GAME_PLAYING",
+          "name": "Game playing"
+        },
+        {
+          "code": "AI_CASE_STUDIES",
+          "name": "AI case studies"
+        },
+        {
+          "code": "LEARNING_FROM_EXAMPLES",
+          "name": "Learning from examples"
+        },
+        {
+          "code": "ARTIFICIAL_NEURAL_NETWORKS",
+          "name": "Artificial neural networks"
+        },
+        {
+          "code": "NATURAL_LANGUAGE_PROCESSING",
+          "name": "Natural language processing"
+        },
+        {
+          "code": "RECENT_AI_TRENDS_AND_APPLICATION",
+          "name": "Recent AI trends and applications"
+        },
+        {
+          "code": "PYTHON_PROGRAMMING_FOR_ARTIFICIA",
+          "name": "Python programming for artificial intelligence"
+        }
+      ]
+    },
+    {
+      "code": "COMPUTER_NETWORKS",
+      "name": "Computer Networks",
+      "sourcePages": [
+        33
+      ],
+      "outline": "Introduction and protocols architecture, basic concepts of networking, network topologies, layered architecture, physical layer functionality, data link layer functionality, multiple access techniques, circuit switching and packet switching, LAN technologies, wireless networks, MAC addressing, networking devices, network layer protocols, IPv4 and IPv6, IP addressing, sub netting, CIDR, routing protocols, transport layer protocols, ports and sockets, connection establishment, flow and congestion control, application layer protocols, latest trends in computer networks.",
+      "topics": [
+        {
+          "code": "NETWORK_CONCEPTS_TOPOLOGIES_AND_",
+          "name": "Network concepts, topologies and protocol architecture"
+        },
+        {
+          "code": "PHYSICAL_AND_DATA_LINK_LAYERS",
+          "name": "Physical and data link layers"
+        },
+        {
+          "code": "MULTIPLE_ACCESS_TECHNIQUES",
+          "name": "Multiple access techniques"
+        },
+        {
+          "code": "CIRCUIT_AND_PACKET_SWITCHING",
+          "name": "Circuit and packet switching"
+        },
+        {
+          "code": "LAN_AND_WIRELESS_TECHNOLOGIES",
+          "name": "LAN and wireless technologies"
+        },
+        {
+          "code": "MAC_ADDRESSING_AND_NETWORKING_DE",
+          "name": "MAC addressing and networking devices"
+        },
+        {
+          "code": "NETWORK_LAYER_PROTOCOLS",
+          "name": "Network layer protocols"
+        },
+        {
+          "code": "IPV4_AND_IPV6",
+          "name": "IPv4 and IPv6"
+        },
+        {
+          "code": "IP_ADDRESSING_SUBNETTING_AND_CID",
+          "name": "IP addressing, subnetting and CIDR"
+        },
+        {
+          "code": "ROUTING_PROTOCOLS",
+          "name": "Routing protocols"
+        },
+        {
+          "code": "TRANSPORT_PROTOCOLS_PORTS_AND_SO",
+          "name": "Transport protocols, ports and sockets"
+        },
+        {
+          "code": "CONNECTION_ESTABLISHMENT",
+          "name": "Connection establishment"
+        },
+        {
+          "code": "FLOW_AND_CONGESTION_CONTROL",
+          "name": "Flow and congestion control"
+        },
+        {
+          "code": "APPLICATION_LAYER_PROTOCOLS",
+          "name": "Application layer protocols"
+        },
+        {
+          "code": "LATEST_TRENDS_IN_COMPUTER_NETWOR",
+          "name": "Latest trends in computer networks"
+        }
+      ]
+    },
+    {
+      "code": "SOFTWARE_ENGINEERING",
+      "name": "Software Engineering",
+      "sourcePages": [
+        34
+      ],
+      "outline": "Nature of Software, Overview of Software Engineering, Professional software development, Software engineering practice, Software process structure, Software process models, Agile software Development, Agile process models, Agile development techniques, Requirements engineering process, Functional and non-functional requirements, Context models, Interaction models, Structural models, behavioral models, model driven engineering, Architectural design, Design and implementation, UML diagrams, Design patterns, Software testing and quality assurance, Software evolution, Project management and project planning, configuration management, Software Process improvement",
+      "topics": [
+        {
+          "code": "NATURE_OF_SOFTWARE_AND_PROFESSIO",
+          "name": "Nature of software and professional development"
+        },
+        {
+          "code": "SOFTWARE_ENGINEERING_PRACTICE",
+          "name": "Software engineering practice"
+        },
+        {
+          "code": "SOFTWARE_PROCESS_STRUCTURE_AND_M",
+          "name": "Software process structure and models"
+        },
+        {
+          "code": "AGILE_DEVELOPMENT_AND_TECHNIQUES",
+          "name": "Agile development and techniques"
+        },
+        {
+          "code": "REQUIREMENTS_ENGINEERING",
+          "name": "Requirements engineering"
+        },
+        {
+          "code": "FUNCTIONAL_AND_NON_FUNCTIONAL_RE",
+          "name": "Functional and non-functional requirements"
+        },
+        {
+          "code": "CONTEXT_INTERACTION_STRUCTURAL_A",
+          "name": "Context, interaction, structural and behavioral models"
+        },
+        {
+          "code": "MODEL_DRIVEN_ENGINEERING",
+          "name": "Model-driven engineering"
+        },
+        {
+          "code": "ARCHITECTURAL_DESIGN",
+          "name": "Architectural design"
+        },
+        {
+          "code": "DESIGN_AND_IMPLEMENTATION",
+          "name": "Design and implementation"
+        },
+        {
+          "code": "UML_DIAGRAMS_AND_DESIGN_PATTERNS",
+          "name": "UML diagrams and design patterns"
+        },
+        {
+          "code": "SOFTWARE_TESTING_AND_QUALITY_ASS",
+          "name": "Software testing and quality assurance"
+        },
+        {
+          "code": "SOFTWARE_EVOLUTION",
+          "name": "Software evolution"
+        },
+        {
+          "code": "PROJECT_MANAGEMENT_AND_PLANNING",
+          "name": "Project management and planning"
+        },
+        {
+          "code": "CONFIGURATION_MANAGEMENT_AND_PRO",
+          "name": "Configuration management and process improvement"
+        }
+      ]
+    },
+    {
+      "code": "OPERATING_SYSTEMS",
+      "name": "Operating Systems",
+      "sourcePages": [
+        35
+      ],
+      "outline": "Operating systems basics, system calls, process concept and scheduling, inter-process communication, multithreaded programming, multithreading models, threading issues, process scheduling algorithms, thread scheduling, multiple-processor scheduling, synchronization, critical section, synchronization hardware, synchronization problems, deadlocks, detecting and recovering from deadlocks, memory management, swapping, contiguous memory allocation, segmentation & paging, virtual memory management, demand paging, thrashing, memory-mapped files, file systems, file concept, directory and disk structure, directory implementation, free space management, disk structure and scheduling, swap space management, system protection, virtual machines, operating system security",
+      "topics": [
+        {
+          "code": "OPERATING_SYSTEM_BASICS_AND_SYST",
+          "name": "Operating system basics and system calls"
+        },
+        {
+          "code": "PROCESSES_AND_INTER_PROCESS_COMM",
+          "name": "Processes and inter-process communication"
+        },
+        {
+          "code": "MULTITHREADED_PROGRAMMING_AND_MO",
+          "name": "Multithreaded programming and models"
+        },
+        {
+          "code": "PROCESS_AND_THREAD_SCHEDULING",
+          "name": "Process and thread scheduling"
+        },
+        {
+          "code": "MULTIPROCESSOR_SCHEDULING",
+          "name": "Multiprocessor scheduling"
+        },
+        {
+          "code": "SYNCHRONIZATION_AND_CRITICAL_SEC",
+          "name": "Synchronization and critical sections"
+        },
+        {
+          "code": "DEADLOCKS_DETECTION_AND_RECOVERY",
+          "name": "Deadlocks, detection and recovery"
+        },
+        {
+          "code": "MEMORY_ALLOCATION_SWAPPING_AND_S",
+          "name": "Memory allocation, swapping and segmentation"
+        },
+        {
+          "code": "PAGING_AND_VIRTUAL_MEMORY",
+          "name": "Paging and virtual memory"
+        },
+        {
+          "code": "DEMAND_PAGING_AND_THRASHING",
+          "name": "Demand paging and thrashing"
+        },
+        {
+          "code": "MEMORY_MAPPED_FILES",
+          "name": "Memory-mapped files"
+        },
+        {
+          "code": "FILE_SYSTEMS_AND_DIRECTORIES",
+          "name": "File systems and directories"
+        },
+        {
+          "code": "DISK_STRUCTURE_AND_SCHEDULING",
+          "name": "Disk structure and scheduling"
+        },
+        {
+          "code": "FREE_SPACE_AND_SWAP_SPACE_MANAGE",
+          "name": "Free space and swap space management"
+        },
+        {
+          "code": "PROTECTION_VIRTUAL_MACHINES_AND_",
+          "name": "Protection, virtual machines and security"
+        }
+      ]
+    },
+    {
+      "code": "ANALYSIS_OF_ALGORITHMS",
+      "name": "Analysis of Algorithms",
+      "sourcePages": [
+        36
+      ],
+      "outline": "Introduction; role of algorithms in computing, Analysis on nature of input and size of input Asymptotic notations; Big- -o, little- recurrence relations; Algorithm Design Techniques, Brute Force Approach, Divide-and-conquer approach; Merge, Quick Sort, Greedy approach; Dynamic programming; Elements of Dynamic Programming, Search trees; Heaps; Hashing; Graph algorithms, shortest paths, sparse graphs, String matching; Introduction to complexity classes.",
+      "topics": [
+        {
+          "code": "ROLE_OF_ALGORITHMS_AND_INPUT_ANA",
+          "name": "Role of algorithms and input analysis"
+        },
+        {
+          "code": "ASYMPTOTIC_NOTATION",
+          "name": "Asymptotic notation"
+        },
+        {
+          "code": "RECURRENCE_RELATIONS",
+          "name": "Recurrence relations"
+        },
+        {
+          "code": "BRUTE_FORCE_DESIGN",
+          "name": "Brute force design"
+        },
+        {
+          "code": "DIVIDE_AND_CONQUER_DESIGN",
+          "name": "Divide-and-conquer design"
+        },
+        {
+          "code": "MERGE_SORT_AND_QUICK_SORT",
+          "name": "Merge sort and quick sort"
+        },
+        {
+          "code": "GREEDY_ALGORITHMS",
+          "name": "Greedy algorithms"
+        },
+        {
+          "code": "DYNAMIC_PROGRAMMING",
+          "name": "Dynamic programming"
+        },
+        {
+          "code": "SEARCH_TREES_HEAPS_AND_HASHING",
+          "name": "Search trees, heaps and hashing"
+        },
+        {
+          "code": "GRAPH_ALGORITHMS_AND_SHORTEST_PA",
+          "name": "Graph algorithms and shortest paths"
+        },
+        {
+          "code": "SPARSE_GRAPHS",
+          "name": "Sparse graphs"
+        },
+        {
+          "code": "STRING_MATCHING",
+          "name": "String matching"
+        },
+        {
+          "code": "COMPLEXITY_CLASSES",
+          "name": "Complexity classes"
+        }
+      ]
+    },
+    {
+      "code": "MACHINE_LEARNING",
+      "name": "Machine Learning",
+      "sourcePages": [
+        38
+      ],
+      "outline": "Introduction to machine learning; concept learning: General-to-specific ordering of hypotheses, Version spaces Algorithm, Candidate elimination algorithm; Supervised Learning: decision trees, Naive Bayes, Artificial Neural Networks, Support Vector Machines, Overfitting, noisy data, and pruning, Measuring Classifier Accuracy; Linear and Logistic regression; Unsupervised Learning: Hierarchical Agglomerative Clustering, k-means partitional clustering; Self-Organizing Maps (SOM), k-Nearest-neighbor algorithm; Semi-supervised learning with EM using labeled and unlabeled data; Reinforcement Learning: Hidden Markov models, Monte Carlo inference, Exploration vs. Exploitation Trade-off, Markov Decision Processes; Ensemble Learning: Using committees of multiple hypotheses, Bagging, boosting.",
+      "topics": [
+        {
+          "code": "MACHINE_LEARNING",
+          "name": "Introduction to machine learning"
+        },
+        {
+          "code": "CONCEPT_LEARNING_AND_HYPOTHESIS_",
+          "name": "Concept learning and hypothesis ordering"
+        },
+        {
+          "code": "VERSION_SPACES_AND_CANDIDATE_ELI",
+          "name": "Version spaces and candidate elimination"
+        },
+        {
+          "code": "DECISION_TREES",
+          "name": "Decision trees"
+        },
+        {
+          "code": "NAIVE_BAYES",
+          "name": "Naive Bayes"
+        },
+        {
+          "code": "ARTIFICIAL_NEURAL_NETWORKS",
+          "name": "Artificial neural networks"
+        },
+        {
+          "code": "SUPPORT_VECTOR_MACHINES",
+          "name": "Support vector machines"
+        },
+        {
+          "code": "OVERFITTING_NOISY_DATA_AND_PRUNI",
+          "name": "Overfitting, noisy data and pruning"
+        },
+        {
+          "code": "MEASURING_CLASSIFIER_ACCURACY",
+          "name": "Measuring classifier accuracy"
+        },
+        {
+          "code": "LINEAR_AND_LOGISTIC_REGRESSION",
+          "name": "Linear and logistic regression"
+        },
+        {
+          "code": "HIERARCHICAL_AND_K_MEANS_CLUSTER",
+          "name": "Hierarchical and k-means clustering"
+        },
+        {
+          "code": "SELF_ORGANIZING_MAPS",
+          "name": "Self-organizing maps"
+        },
+        {
+          "code": "K_NEAREST_NEIGHBOR_ALGORITHM",
+          "name": "k-nearest-neighbor algorithm"
+        },
+        {
+          "code": "SEMI_SUPERVISED_LEARNING_AND_EM",
+          "name": "Semi-supervised learning and EM"
+        },
+        {
+          "code": "REINFORCEMENT_LEARNING",
+          "name": "Reinforcement learning"
+        },
+        {
+          "code": "HIDDEN_MARKOV_MODELS_AND_MONTE_C",
+          "name": "Hidden Markov models and Monte Carlo inference"
+        },
+        {
+          "code": "EXPLORATION_VERSUS_EXPLOITATION",
+          "name": "Exploration versus exploitation"
+        },
+        {
+          "code": "MARKOV_DECISION_PROCESSES",
+          "name": "Markov decision processes"
+        },
+        {
+          "code": "ENSEMBLE_LEARNING_BAGGING_AND_BO",
+          "name": "Ensemble learning, bagging and boosting"
+        }
+      ]
+    },
+    {
+      "code": "NEURAL_NETWORKS_DEEP_LEARNING",
+      "name": "Artificial Neural Networks & Deep Learning",
+      "sourcePages": [
+        39
+      ],
+      "outline": "Introduction and history of neural networks, Basic architecture of neural networks, Perceptron and Adaline (Minimum Error Learning) for classification. Basics of deep learning, learning networks, Shallow vs. Deep learning etc.; Machine learning theory training and test sets, evaluation, etc. Selected topics from: Gradient descent (Delta) rule, Hebbian, Neo-Hebbian and Differential Hebbian Learning, Drive Reinforcement Theory, Kohonen Self Organizing Maps, Associative memory, Bi-directional associative memory (BAM), Energy surfaces, The Boltzmann machines, Backpropagation Networks, Feedforward Networks; Theory of Generalization; Multi-layer perceptrons, error back-propagation; Deep convolutional networks, Computational complexity of feed forward and deep convolutional neural networks; Unsupervised deep learning including auto-encoders; Deep belief networks; Restricted Boltzman Machines; Deep Recurrent Neural Networks (BPTT, LSTM, etc.); GPU programming for deep learning CuDNN; Generative adversarial networks (GANs); Sparse coding and auto-encoders; Data augmentation, elastic distortions, data normalization; Mitigating overfitting with dropout, batch normalization, dropconnect; Novel architectures, ResNet, GoogleNet, etc",
+      "topics": [
+        {
+          "code": "NEURAL_NETWORK_HISTORY_AND_ARCHI",
+          "name": "Neural network history and architecture"
+        },
+        {
+          "code": "PERCEPTRON_AND_ADALINE",
+          "name": "Perceptron and Adaline"
+        },
+        {
+          "code": "SHALLOW_VERSUS_DEEP_LEARNING",
+          "name": "Shallow versus deep learning"
+        },
+        {
+          "code": "TRAINING_TEST_SETS_AND_EVALUATIO",
+          "name": "Training, test sets and evaluation"
+        },
+        {
+          "code": "GRADIENT_DESCENT_AND_LEARNING_RU",
+          "name": "Gradient descent and learning rules"
+        },
+        {
+          "code": "SELF_ORGANIZING_MAPS_AND_ASSOCIA",
+          "name": "Self-organizing maps and associative memory"
+        },
+        {
+          "code": "BOLTZMANN_MACHINES",
+          "name": "Boltzmann machines"
+        },
+        {
+          "code": "BACKPROPAGATION_AND_FEEDFORWARD_",
+          "name": "Backpropagation and feedforward networks"
+        },
+        {
+          "code": "GENERALIZATION_AND_MULTILAYER_PE",
+          "name": "Generalization and multilayer perceptrons"
+        },
+        {
+          "code": "DEEP_CONVOLUTIONAL_NETWORKS",
+          "name": "Deep convolutional networks"
+        },
+        {
+          "code": "AUTO_ENCODERS_AND_UNSUPERVISED_D",
+          "name": "Auto-encoders and unsupervised deep learning"
+        },
+        {
+          "code": "DEEP_BELIEF_NETWORKS_AND_RESTRIC",
+          "name": "Deep belief networks and restricted Boltzmann machines"
+        },
+        {
+          "code": "RECURRENT_NETWORKS_BPTT_AND_LSTM",
+          "name": "Recurrent networks, BPTT and LSTM"
+        },
+        {
+          "code": "GPU_PROGRAMMING_AND_CUDNN",
+          "name": "GPU programming and CuDNN"
+        },
+        {
+          "code": "GENERATIVE_ADVERSARIAL_NETWORKS",
+          "name": "Generative adversarial networks"
+        },
+        {
+          "code": "SPARSE_CODING_AND_DATA_AUGMENTAT",
+          "name": "Sparse coding and data augmentation"
+        },
+        {
+          "code": "DROPOUT_BATCH_NORMALIZATION_AND_",
+          "name": "Dropout, batch normalization and dropconnect"
+        },
+        {
+          "code": "RESNET_AND_GOOGLENET",
+          "name": "ResNet and GoogleNet"
+        }
+      ]
+    },
+    {
+      "code": "NATURAL_LANGUAGE_PROCESSING",
+      "name": "Natural Language Processing",
+      "sourcePages": [
+        40
+      ],
+      "outline": "Introduction & History of NLP, Parsing algorithms, Basic Text Processing, Minimum Edit Distance, Language Modeling, Spelling Correction, Text Classification, Deterministic and stochastic grammars, CFGs, Representing meaning /Semantics, Semantic roles, Semantics and Vector models, Sentiment Analysis, Temporal representations, Corpus-based methods, N-grams and HMMs, Smoothing and backoff, POS tagging and morphology, Information retrieval, Vector space model, Precision and recall, Information extraction, Relation Extraction (dependency, constituency grammar), Language translation, Text classification, categorization, Bag of words model, Question and Answering, Text Summarization",
+      "topics": [
+        {
+          "code": "NLP_HISTORY_AND_BASIC_TEXT_PROCE",
+          "name": "NLP history and basic text processing"
+        },
+        {
+          "code": "PARSING_ALGORITHMS_AND_CONTEXT_F",
+          "name": "Parsing algorithms and context-free grammars"
+        },
+        {
+          "code": "MINIMUM_EDIT_DISTANCE_AND_SPELLI",
+          "name": "Minimum edit distance and spelling correction"
+        },
+        {
+          "code": "LANGUAGE_MODELING",
+          "name": "Language modeling"
+        },
+        {
+          "code": "TEXT_CLASSIFICATION_AND_CATEGORI",
+          "name": "Text classification and categorization"
+        },
+        {
+          "code": "DETERMINISTIC_AND_STOCHASTIC_GRA",
+          "name": "Deterministic and stochastic grammars"
+        },
+        {
+          "code": "MEANING_SEMANTICS_AND_SEMANTIC_R",
+          "name": "Meaning, semantics and semantic roles"
+        },
+        {
+          "code": "VECTOR_MODELS_AND_SENTIMENT_ANAL",
+          "name": "Vector models and sentiment analysis"
+        },
+        {
+          "code": "TEMPORAL_REPRESENTATIONS_AND_COR",
+          "name": "Temporal representations and corpus methods"
+        },
+        {
+          "code": "N_GRAMS_HMMS_SMOOTHING_AND_BACKO",
+          "name": "N-grams, HMMs, smoothing and backoff"
+        },
+        {
+          "code": "POS_TAGGING_AND_MORPHOLOGY",
+          "name": "POS tagging and morphology"
+        },
+        {
+          "code": "INFORMATION_RETRIEVAL_AND_VECTOR",
+          "name": "Information retrieval and vector spaces"
+        },
+        {
+          "code": "PRECISION_AND_RECALL",
+          "name": "Precision and recall"
+        },
+        {
+          "code": "INFORMATION_AND_RELATION_EXTRACT",
+          "name": "Information and relation extraction"
+        },
+        {
+          "code": "LANGUAGE_TRANSLATION",
+          "name": "Language translation"
+        },
+        {
+          "code": "BAG_OF_WORDS",
+          "name": "Bag of words"
+        },
+        {
+          "code": "QUESTION_ANSWERING_AND_TEXT_SUMM",
+          "name": "Question answering and text summarization"
+        }
+      ]
+    },
+    {
+      "code": "DATA_MINING",
+      "name": "Data Mining",
+      "sourcePages": [
+        42
+      ],
+      "outline": "Introduction to data mining and basic concepts, Pre-Processing Techniques & Summary Statistics, Association Rule mining using Apriori Algorithm and Frequent Pattern Trees, Introduction to Classification Types, Supervised Classification (Decision trees, Na�ve Bayes Classification, K-Nearest Neighbors, Support Vector Machines etc.), Unsupervised Classification (K Means, K Median, Hierarchical and Divisive Clustering, Kohonen Self Organizing maps), outlier & anomaly detection, Web and Social Network Mining, Data Mining Trends and Research Frontiers. Implementing concepts using Python",
+      "topics": [
+        {
+          "code": "DATA_MINING_CONCEPTS",
+          "name": "Data mining concepts"
+        },
+        {
+          "code": "PREPROCESSING_AND_SUMMARY_STATIS",
+          "name": "Preprocessing and summary statistics"
+        },
+        {
+          "code": "ASSOCIATION_RULES_APRIORI_AND_FR",
+          "name": "Association rules, Apriori and frequent pattern trees"
+        },
+        {
+          "code": "SUPERVISED_CLASSIFICATION",
+          "name": "Supervised classification"
+        },
+        {
+          "code": "DECISION_TREES_NAIVE_BAYES_KNN_A",
+          "name": "Decision trees, Naive Bayes, KNN and SVM"
+        },
+        {
+          "code": "UNSUPERVISED_CLASSIFICATION_AND_",
+          "name": "Unsupervised classification and clustering"
+        },
+        {
+          "code": "KOHONEN_SELF_ORGANIZING_MAPS",
+          "name": "Kohonen self-organizing maps"
+        },
+        {
+          "code": "OUTLIER_AND_ANOMALY_DETECTION",
+          "name": "Outlier and anomaly detection"
+        },
+        {
+          "code": "WEB_AND_SOCIAL_NETWORK_MINING",
+          "name": "Web and social network mining"
+        },
+        {
+          "code": "DATA_MINING_TRENDS_AND_RESEARCH_",
+          "name": "Data mining trends and research frontiers"
+        },
+        {
+          "code": "PYTHON_IMPLEMENTATION",
+          "name": "Python implementation"
+        }
+      ]
+    },
+    {
+      "code": "DATA_VISUALIZATION",
+      "name": "Data Visualization",
+      "sourcePages": [
+        43
+      ],
+      "outline": "Introduction of Exploratory Data Analysis and Visualization, Building Blocks and Basic Operations; Types of Exploratory Graphs, single and multi-dimensional summaries, five number summary, box plots, histogram, bar plot and others; Distributions, their representation using histograms, outliers, variance; Probability Mass Functions and their visualization; Cumulative distribution functions, percentile-based statistics, random numbers; Modelling distributions, exponential, normal, lognormal, pareto; Probability density functions, kernel density estimation; Relationship between variables, scatter plots, correlation, covariance; Estimation and Hypothesis Testing; Clustering using K-means and Hierarchical; Time series and survival analysis; Implementing concepts with R (or similar language)",
+      "topics": [
+        {
+          "code": "EXPLORATORY_DATA_ANALYSIS_AND_VI",
+          "name": "Exploratory data analysis and visualization"
+        },
+        {
+          "code": "BUILDING_BLOCKS_AND_BASIC_OPERAT",
+          "name": "Building blocks and basic operations"
+        },
+        {
+          "code": "SINGLE_AND_MULTIDIMENSIONAL_SUMM",
+          "name": "Single and multidimensional summaries"
+        },
+        {
+          "code": "FIVE_NUMBER_SUMMARIES_AND_BOX_PL",
+          "name": "Five-number summaries and box plots"
+        },
+        {
+          "code": "HISTOGRAMS_AND_BAR_PLOTS",
+          "name": "Histograms and bar plots"
+        },
+        {
+          "code": "DISTRIBUTIONS_OUTLIERS_AND_VARIA",
+          "name": "Distributions, outliers and variance"
+        },
+        {
+          "code": "PROBABILITY_MASS_FUNCTIONS",
+          "name": "Probability mass functions"
+        },
+        {
+          "code": "CUMULATIVE_DISTRIBUTIONS_AND_PER",
+          "name": "Cumulative distributions and percentiles"
+        },
+        {
+          "code": "EXPONENTIAL_NORMAL_LOGNORMAL_AND",
+          "name": "Exponential, normal, lognormal and Pareto distributions"
+        },
+        {
+          "code": "PROBABILITY_DENSITY_AND_KERNEL_D",
+          "name": "Probability density and kernel density estimation"
+        },
+        {
+          "code": "SCATTER_PLOTS_CORRELATION_AND_CO",
+          "name": "Scatter plots, correlation and covariance"
+        },
+        {
+          "code": "ESTIMATION_AND_HYPOTHESIS_TESTIN",
+          "name": "Estimation and hypothesis testing"
+        },
+        {
+          "code": "K_MEANS_AND_HIERARCHICAL_CLUSTER",
+          "name": "K-means and hierarchical clustering"
+        },
+        {
+          "code": "TIME_SERIES_AND_SURVIVAL_ANALYSI",
+          "name": "Time series and survival analysis"
+        },
+        {
+          "code": "R_IMPLEMENTATION",
+          "name": "R implementation"
+        }
+      ]
+    },
+    {
+      "code": "BIG_DATA_ANALYTICS",
+      "name": "Big Data Analytics",
+      "sourcePages": [
+        44
+      ],
+      "outline": "Introduction and Overview of Big Data Systems; Platforms for Big Data, Hadoop as a Platform, Hadoop Distributed File Systems (HDFS), MapReduce Framework, Resource Management in the cluster (YARN), Apache Scala Basic, Apache Scala Advances, Resilient Distributed Datasets (RDD), Apache Spark, Apache Spark SQL, Data analytics on Hadoop / Spark, Machine learning on Hadoop / Spark, Spark Streaming, Other Components of Hadoop Ecosystem",
+      "topics": [
+        {
+          "code": "BIG_DATA_SYSTEMS_AND_PLATFORMS",
+          "name": "Big data systems and platforms"
+        },
+        {
+          "code": "HADOOP_AND_HDFS",
+          "name": "Hadoop and HDFS"
+        },
+        {
+          "code": "MAPREDUCE",
+          "name": "MapReduce"
+        },
+        {
+          "code": "YARN_RESOURCE_MANAGEMENT",
+          "name": "YARN resource management"
+        },
+        {
+          "code": "SCALA_BASICS_AND_ADVANCED_CONCEP",
+          "name": "Scala basics and advanced concepts"
+        },
+        {
+          "code": "RESILIENT_DISTRIBUTED_DATASETS",
+          "name": "Resilient distributed datasets"
+        },
+        {
+          "code": "APACHE_SPARK",
+          "name": "Apache Spark"
+        },
+        {
+          "code": "SPARK_SQL",
+          "name": "Spark SQL"
+        },
+        {
+          "code": "DATA_ANALYTICS_ON_HADOOP_AND_SPA",
+          "name": "Data analytics on Hadoop and Spark"
+        },
+        {
+          "code": "MACHINE_LEARNING_ON_HADOOP_AND_S",
+          "name": "Machine learning on Hadoop and Spark"
+        },
+        {
+          "code": "SPARK_STREAMING",
+          "name": "Spark Streaming"
+        },
+        {
+          "code": "HADOOP_ECOSYSTEM_COMPONENTS",
+          "name": "Hadoop ecosystem components"
+        }
+      ]
+    },
+    {
+      "code": "NETWORK_SECURITY",
+      "name": "Network Security",
+      "sourcePages": [
+        46
+      ],
+      "outline": "Introduction to network security, Networking Concepts and Protocols, Network Threats and Vulnerabilities, Network Security Planning and Policy, Access Control, Defense against Network Attacks, DOS and DDOS detection and prevention, Firewalls, Intrusion Detection and Prevention Systems, Antivirus Filtering, Naming and DNS Security, DNSSEC, IP security, Secure Sockets Layer, VPN, Packet Sniffing and spoofing, Honeypot, Ethernet Security, Wireless Security, Wireless Attacks, Wireless LAN Security with 802.11i, Wireless Security Protocols, Wireless Intrusion Detection, Physical access and Security, Tor Network, Network Forensics. Defense against Network Attacks.",
+      "topics": [
+        {
+          "code": "NETWORK_THREATS_AND_VULNERABILIT",
+          "name": "Network threats and vulnerabilities"
+        },
+        {
+          "code": "SECURITY_PLANNING_POLICIES_AND_A",
+          "name": "Security planning, policies and access control"
+        },
+        {
+          "code": "DEFENSE_AGAINST_NETWORK_ATTACKS",
+          "name": "Defense against network attacks"
+        },
+        {
+          "code": "DOS_AND_DDOS_DETECTION_AND_PREVE",
+          "name": "DoS and DDoS detection and prevention"
+        },
+        {
+          "code": "FIREWALLS_AND_INTRUSION_DETECTIO",
+          "name": "Firewalls and intrusion detection/prevention"
+        },
+        {
+          "code": "ANTIVIRUS_FILTERING",
+          "name": "Antivirus filtering"
+        },
+        {
+          "code": "DNS_SECURITY_AND_DNSSEC",
+          "name": "DNS security and DNSSEC"
+        },
+        {
+          "code": "IP_SECURITY_SSL_AND_VPN",
+          "name": "IP security, SSL and VPN"
+        },
+        {
+          "code": "PACKET_SNIFFING_AND_SPOOFING",
+          "name": "Packet sniffing and spoofing"
+        },
+        {
+          "code": "HONEYPOTS",
+          "name": "Honeypots"
+        },
+        {
+          "code": "ETHERNET_AND_WIRELESS_SECURITY",
+          "name": "Ethernet and wireless security"
+        },
+        {
+          "code": "802_11I_AND_WIRELESS_PROTOCOLS",
+          "name": "802.11i and wireless protocols"
+        },
+        {
+          "code": "WIRELESS_INTRUSION_DETECTION",
+          "name": "Wireless intrusion detection"
+        },
+        {
+          "code": "PHYSICAL_ACCESS_AND_TOR_NETWORKS",
+          "name": "Physical access and Tor networks"
+        },
+        {
+          "code": "NETWORK_FORENSICS",
+          "name": "Network forensics"
+        }
+      ]
+    },
+    {
+      "code": "SECURE_SOFTWARE_DESIGN_DEV",
+      "name": "Secure Software Design and Development",
+      "sourcePages": [
+        47
+      ],
+      "outline": "Secure software concepts; System issues; System properties; Software Project Time Management; Software Project Costing; Software Quality Assurance; Security Concepts in the SDLC; Risk management; Security standards (e.g., coding standards, NIST standards, Federal Information Processing Standards); Best practices (e.g., OWASP development guide, OWASP code review guide, OWASP testing guide); Security methodologies (e.g., Socratic Methodology, Operationally Critical Threat, Asset, and Vulnerability Evaluation, STRIDE and DREAD, Open Source Security Testing Methodology Manual); Security frameworks (e.g., Zachman Framework, Control Objectives for Information and Related Technology, Sherwood Applied Business Security Architecture (SABSA)); Regulations-Privacy and Compliance; Security Models (e.g., BLP Confidentiality Model, Clark and Wilson Model (Access Triple Model)); Trusted Computing; Secure Software Requirements (Sources for Security Requirements, Types of Security Requirements); Secure Software Design (Design consideration, Information Technology Security Principles and Secure Design, Designing Secure Design Principles); Design Processes; Secure Software Implementation/Coding; Software Development Methodologies; Common Software Vulnerabilities and Controls; Defensive Coding Practices Concepts and Techniques; Code Vulnerabilities and Avoiding Polymorphic Malware Attacks: Buffer overflow, Format string bug, Code vulnerabilities SQL Injection, Cross-site Scripting, Cross-site Request Forgery, Session management, Replication of vulnerabilities and exploitation; Secure Software Testing; Security Testing Methodologies; Software Security Testing; Software Acceptance; Legal Protection Mechanisms; Software Deployment- Operations- Maintenance and Disposal.",
+      "topics": [
+        {
+          "code": "SECURE_SOFTWARE_CONCEPTS_AND_SYS",
+          "name": "Secure software concepts and system properties"
+        },
+        {
+          "code": "PROJECT_TIME_COSTING_AND_QUALITY",
+          "name": "Project time, costing and quality assurance"
+        },
+        {
+          "code": "SECURITY_IN_THE_SDLC_AND_RISK_MA",
+          "name": "Security in the SDLC and risk management"
+        },
+        {
+          "code": "SECURITY_STANDARDS_AND_BEST_PRAC",
+          "name": "Security standards and best practices"
+        },
+        {
+          "code": "SECURITY_METHODOLOGIES_AND_FRAME",
+          "name": "Security methodologies and frameworks"
+        },
+        {
+          "code": "PRIVACY_REGULATIONS_AND_COMPLIAN",
+          "name": "Privacy regulations and compliance"
+        },
+        {
+          "code": "SECURITY_MODELS_AND_TRUSTED_COMP",
+          "name": "Security models and trusted computing"
+        },
+        {
+          "code": "SECURE_SOFTWARE_REQUIREMENTS",
+          "name": "Secure software requirements"
+        },
+        {
+          "code": "SECURE_SOFTWARE_DESIGN_PRINCIPLE",
+          "name": "Secure software design principles"
+        },
+        {
+          "code": "SECURE_IMPLEMENTATION_AND_DEFENS",
+          "name": "Secure implementation and defensive coding"
+        },
+        {
+          "code": "BUFFER_OVERFLOW_AND_FORMAT_STRIN",
+          "name": "Buffer overflow and format string vulnerabilities"
+        },
+        {
+          "code": "SQL_INJECTION_XSS_AND_CSRF",
+          "name": "SQL injection, XSS and CSRF"
+        },
+        {
+          "code": "SESSION_MANAGEMENT",
+          "name": "Session management"
+        },
+        {
+          "code": "MALWARE_AND_VULNERABILITY_EXPLOI",
+          "name": "Malware and vulnerability exploitation"
+        },
+        {
+          "code": "SECURE_TESTING_AND_ACCEPTANCE",
+          "name": "Secure testing and acceptance"
+        },
+        {
+          "code": "LEGAL_PROTECTION_MECHANISMS",
+          "name": "Legal protection mechanisms"
+        },
+        {
+          "code": "DEPLOYMENT_OPERATIONS_MAINTENANC",
+          "name": "Deployment, operations, maintenance and disposal"
+        }
+      ]
+    },
+    {
+      "code": "DIGITAL_FORENSICS",
+      "name": "Digital Forensics",
+      "sourcePages": [
+        48
+      ],
+      "outline": "An introduction to Digital Forensics; use of digital forensics; Key technical concepts; Challenges in Digital Forensics; The Difference between Computer Experts and Digital Forensics Experts; Investigative Process Methodologies; Education, Training, and Awareness; Laws, Standards, and Regulations; Ethics and Professional Conduct; Digital Evidence Management; Collecting evidence; Antiforensics; Network forensics; Mobile and Embedded Forensics; Cloud forensics; Internet Forensics; social media forensics; Investigation Methods for Collecting Digital Evidence; Digital Forensic Readiness; Digital forensics tools; Discovery of Computers and Storage Media; Discovery of Audio/ Video Evidence; Data Visualization; Data Sources; Graphing and Charting; Analyzing Data; Data Distributions; Analysis Scenarios; Data Visualization Tools.",
+      "topics": [
+        {
+          "code": "DIGITAL_FORENSICS_CONCEPTS_AND_C",
+          "name": "Digital forensics concepts and challenges"
+        },
+        {
+          "code": "INVESTIGATIVE_PROCESS_METHODOLOG",
+          "name": "Investigative process methodologies"
+        },
+        {
+          "code": "FORENSIC_EDUCATION_AND_AWARENESS",
+          "name": "Forensic education and awareness"
+        },
+        {
+          "code": "LAWS_STANDARDS_ETHICS_AND_PROFES",
+          "name": "Laws, standards, ethics and professional conduct"
+        },
+        {
+          "code": "DIGITAL_EVIDENCE_MANAGEMENT_AND_",
+          "name": "Digital evidence management and collection"
+        },
+        {
+          "code": "ANTIFORENSICS",
+          "name": "Antiforensics"
+        },
+        {
+          "code": "NETWORK_FORENSICS",
+          "name": "Network forensics"
+        },
+        {
+          "code": "MOBILE_AND_EMBEDDED_FORENSICS",
+          "name": "Mobile and embedded forensics"
+        },
+        {
+          "code": "CLOUD_AND_INTERNET_FORENSICS",
+          "name": "Cloud and internet forensics"
+        },
+        {
+          "code": "SOCIAL_MEDIA_FORENSICS",
+          "name": "Social media forensics"
+        },
+        {
+          "code": "DIGITAL_FORENSIC_READINESS_AND_T",
+          "name": "Digital forensic readiness and tools"
+        },
+        {
+          "code": "COMPUTER_AND_STORAGE_MEDIA_DISCO",
+          "name": "Computer and storage media discovery"
+        },
+        {
+          "code": "AUDIO_AND_VIDEO_EVIDENCE_DISCOVE",
+          "name": "Audio and video evidence discovery"
+        },
+        {
+          "code": "DATA_VISUALIZATION_AND_ANALYSIS_",
+          "name": "Data visualization and analysis scenarios"
+        }
+      ]
+    },
+    {
+      "code": "AUTOMATA_FORMAL_LANGUAGES",
+      "name": "Theory of Automata & Formal Languages",
+      "sourcePages": [
+        50
+      ],
+      "outline": "Finite State Models: Language definitions preliminaries, Regular expressions/Regular languages, Finite automata Pumping lemma and non-regular language. Grammars and PDA: CFGs, Derivations, derivation trees and ambiguity, Simplifying CFLs, Normal form grammars and parsing, Decidability, Context sensitive languages, Turing machines, Post machine, Variations on TM, TM encoding, Universal Turing Machine, Defining Computers by TMs.",
+      "topics": [
+        {
+          "code": "LANGUAGE_DEFINITIONS_AND_FORMAL_",
+          "name": "Language definitions and formal proofs"
+        },
+        {
+          "code": "REGULAR_EXPRESSIONS_AND_REGULAR_",
+          "name": "Regular expressions and regular languages"
+        },
+        {
+          "code": "FINITE_AUTOMATA",
+          "name": "Finite automata"
+        },
+        {
+          "code": "PUMPING_LEMMA_AND_NON_REGULAR_LA",
+          "name": "Pumping lemma and non-regular languages"
+        },
+        {
+          "code": "CONTEXT_FREE_GRAMMARS_AND_PUSHDO",
+          "name": "Context-free grammars and pushdown automata"
+        },
+        {
+          "code": "DERIVATIONS_TREES_AND_AMBIGUITY",
+          "name": "Derivations, trees and ambiguity"
+        },
+        {
+          "code": "SIMPLIFYING_CONTEXT_FREE_LANGUAG",
+          "name": "Simplifying context-free languages"
+        },
+        {
+          "code": "NORMAL_FORM_GRAMMARS_AND_PARSING",
+          "name": "Normal form grammars and parsing"
+        },
+        {
+          "code": "DECIDABILITY",
+          "name": "Decidability"
+        },
+        {
+          "code": "CONTEXT_SENSITIVE_LANGUAGES",
+          "name": "Context-sensitive languages"
+        },
+        {
+          "code": "TURING_AND_POST_MACHINES",
+          "name": "Turing and Post machines"
+        },
+        {
+          "code": "TURING_MACHINE_VARIANTS_AND_ENCO",
+          "name": "Turing machine variants and encoding"
+        },
+        {
+          "code": "UNIVERSAL_TURING_MACHINES",
+          "name": "Universal Turing machines"
+        }
+      ]
+    },
+    {
+      "code": "COMPUTER_ARCHITECTURE",
+      "name": "Computer Architecture",
+      "sourcePages": [
+        51,
+        75
+      ],
+      "outline": "energy; instruction set architecture (RISC-V or MIPS), instruction formats and addressing modes, RISC vs CISC; computer arithmetic, integer and IEEE 754 floating-point units; single-cycle and multi-cycle datapath and control; pipelining, structural, data and control hazards, forwarding, stalls and branch prediction; memory hierarchy, cache organization (direct-mapped and set-associative), replacement and write policies, cache performance; virtual memory, page tables and TLBs; instruction-level parallelism, superscalar and out-of-order execution; data-level parallelism, vector, SIMD and GPU architectures; thread- level parallelism, multicore processors and cache coherence; I/O, buses and storage. Lab work using a hardware description language (Verilog/VHDL) or an architecture simulator.",
+      "topics": [
+        {
+          "code": "PROCESSOR_PERFORMANCE_CPI_AND_CL",
+          "name": "Processor performance, CPI and clock rate"
+        },
+        {
+          "code": "INSTRUCTION_SET_ARCHITECTURES_AN",
+          "name": "Instruction set architectures and addressing modes"
+        },
+        {
+          "code": "RISC_VERSUS_CISC",
+          "name": "RISC versus CISC"
+        },
+        {
+          "code": "INTEGER_AND_IEEE_754_ARITHMETIC",
+          "name": "Integer and IEEE 754 arithmetic"
+        },
+        {
+          "code": "SINGLE_CYCLE_AND_MULTI_CYCLE_DAT",
+          "name": "Single-cycle and multi-cycle datapaths"
+        },
+        {
+          "code": "PIPELINING_AND_HAZARDS",
+          "name": "Pipelining and hazards"
+        },
+        {
+          "code": "FORWARDING_STALLS_AND_BRANCH_PRE",
+          "name": "Forwarding, stalls and branch prediction"
+        },
+        {
+          "code": "CACHE_ORGANIZATION_AND_POLICIES",
+          "name": "Cache organization and policies"
+        },
+        {
+          "code": "VIRTUAL_MEMORY_PAGE_TABLES_AND_T",
+          "name": "Virtual memory, page tables and TLBs"
+        },
+        {
+          "code": "INSTRUCTION_LEVEL_PARALLELISM",
+          "name": "Instruction-level parallelism"
+        },
+        {
+          "code": "SUPERSCALAR_AND_OUT_OF_ORDER_EXE",
+          "name": "Superscalar and out-of-order execution"
+        },
+        {
+          "code": "VECTOR_SIMD_AND_GPU_ARCHITECTURE",
+          "name": "Vector, SIMD and GPU architectures"
+        },
+        {
+          "code": "MULTICORE_PROCESSORS_AND_CACHE_C",
+          "name": "Multicore processors and cache coherence"
+        },
+        {
+          "code": "I_O_BUSES_AND_STORAGE",
+          "name": "I/O, buses and storage"
+        },
+        {
+          "code": "VERILOG_VHDL_AND_ARCHITECTURE_SI",
+          "name": "Verilog/VHDL and architecture simulation"
+        }
+      ]
+    },
+    {
+      "code": "PARALLEL_DISTRIBUTED_COMPUTING",
+      "name": "Parallel & Distributed Computing",
+      "sourcePages": [
+        52
+      ],
+      "outline": "Asynchronous/synchronous computation/communication, concurrency control, fault tolerance, GPU architecture and programming, heterogeneity, interconnection topologies, load balancing, memory consistency model, memory hierarchies, Message passing interface (MPI), MIMD/SIMD, multithreaded programming, parallel algorithms & architectures, parallel I/O, performance analysis and tuning, power, programming models (data parallel, task parallel, process-centric, shared/distributed memory), scalability and performance studies, scheduling, storage systems, synchronization, and tools (Cuda, Swift, Globus, Condor, Amazon AWS, OpenStack, Cilk, gdb, threads, MPICH, OpenMP, Hadoop, FUSE).",
+      "topics": [
+        {
+          "code": "ASYNCHRONOUS_AND_SYNCHRONOUS_COM",
+          "name": "Asynchronous and synchronous computation/communication"
+        },
+        {
+          "code": "CONCURRENCY_CONTROL_AND_FAULT_TO",
+          "name": "Concurrency control and fault tolerance"
+        },
+        {
+          "code": "GPU_ARCHITECTURE_AND_PROGRAMMING",
+          "name": "GPU architecture and programming"
+        },
+        {
+          "code": "HETEROGENEITY_AND_INTERCONNECTIO",
+          "name": "Heterogeneity and interconnection topologies"
+        },
+        {
+          "code": "LOAD_BALANCING_AND_SCHEDULING",
+          "name": "Load balancing and scheduling"
+        },
+        {
+          "code": "MEMORY_CONSISTENCY_AND_HIERARCHI",
+          "name": "Memory consistency and hierarchies"
+        },
+        {
+          "code": "MESSAGE_PASSING_INTERFACE",
+          "name": "Message Passing Interface"
+        },
+        {
+          "code": "MIMD_AND_SIMD",
+          "name": "MIMD and SIMD"
+        },
+        {
+          "code": "MULTITHREADED_PROGRAMMING",
+          "name": "Multithreaded programming"
+        },
+        {
+          "code": "PARALLEL_ALGORITHMS_ARCHITECTURE",
+          "name": "Parallel algorithms, architectures and I/O"
+        },
+        {
+          "code": "PERFORMANCE_ANALYSIS_TUNING_AND_",
+          "name": "Performance analysis, tuning and power"
+        },
+        {
+          "code": "PARALLEL_PROGRAMMING_MODELS",
+          "name": "Parallel programming models"
+        },
+        {
+          "code": "SCALABILITY_AND_PERFORMANCE_STUD",
+          "name": "Scalability and performance studies"
+        },
+        {
+          "code": "STORAGE_SYSTEMS_AND_SYNCHRONIZAT",
+          "name": "Storage systems and synchronization"
+        },
+        {
+          "code": "PARALLEL_AND_DISTRIBUTED_COMPUTI",
+          "name": "Parallel and distributed computing tools"
+        }
+      ]
+    },
+    {
+      "code": "SOFTWARE_CONSTRUCTION_DEV",
+      "name": "Software Construction & Development",
+      "sourcePages": [
+        54
+      ],
+      "outline": "Software construction fundamentals, coding standards and defensive programming, code review, version control and branching strategies, build automation and continuous integration, debugging, unit testing and test-driven development, refactoring, API and framework use, configuration management, deployment basics, working in agile teams.",
+      "topics": [
+        {
+          "code": "SOFTWARE_CONSTRUCTION_FUNDAMENTA",
+          "name": "Software construction fundamentals"
+        },
+        {
+          "code": "CODING_STANDARDS_AND_DEFENSIVE_P",
+          "name": "Coding standards and defensive programming"
+        },
+        {
+          "code": "CODE_REVIEW",
+          "name": "Code review"
+        },
+        {
+          "code": "VERSION_CONTROL_AND_BRANCHING",
+          "name": "Version control and branching"
+        },
+        {
+          "code": "BUILD_AUTOMATION_AND_CONTINUOUS_",
+          "name": "Build automation and continuous integration"
+        },
+        {
+          "code": "DEBUGGING",
+          "name": "Debugging"
+        },
+        {
+          "code": "UNIT_TESTING_AND_TEST_DRIVEN_DEV",
+          "name": "Unit testing and test-driven development"
+        },
+        {
+          "code": "REFACTORING",
+          "name": "Refactoring"
+        },
+        {
+          "code": "APIS_AND_FRAMEWORKS",
+          "name": "APIs and frameworks"
+        },
+        {
+          "code": "CONFIGURATION_MANAGEMENT",
+          "name": "Configuration management"
+        },
+        {
+          "code": "DEPLOYMENT_BASICS",
+          "name": "Deployment basics"
+        },
+        {
+          "code": "WORKING_IN_AGILE_TEAMS",
+          "name": "Working in agile teams"
+        }
+      ]
+    },
+    {
+      "code": "SOFTWARE_QUALITY_ENGINEERING",
+      "name": "Software Quality Engineering",
+      "sourcePages": [
+        55
+      ],
+      "outline": "Software quality concepts and cost of quality, quality standards and models (ISO 9001, ISO/IEC 25010, CMMI), software quality assurance planning, reviews and inspections, verification and validation, testing levels and techniques (black box, white box), test automation, defect management, software metrics, process improvement.",
+      "topics": [
+        {
+          "code": "SOFTWARE_QUALITY_AND_COST_OF_QUA",
+          "name": "Software quality and cost of quality"
+        },
+        {
+          "code": "QUALITY_STANDARDS_AND_MODELS",
+          "name": "Quality standards and models"
+        },
+        {
+          "code": "SOFTWARE_QUALITY_ASSURANCE_PLANN",
+          "name": "Software quality assurance planning"
+        },
+        {
+          "code": "REVIEWS_AND_INSPECTIONS",
+          "name": "Reviews and inspections"
+        },
+        {
+          "code": "VERIFICATION_AND_VALIDATION",
+          "name": "Verification and validation"
+        },
+        {
+          "code": "TESTING_LEVELS_AND_TECHNIQUES",
+          "name": "Testing levels and techniques"
+        },
+        {
+          "code": "BLACK_BOX_AND_WHITE_BOX_TESTING",
+          "name": "Black-box and white-box testing"
+        },
+        {
+          "code": "TEST_AUTOMATION",
+          "name": "Test automation"
+        },
+        {
+          "code": "DEFECT_MANAGEMENT",
+          "name": "Defect management"
+        },
+        {
+          "code": "SOFTWARE_METRICS",
+          "name": "Software metrics"
+        },
+        {
+          "code": "PROCESS_IMPROVEMENT",
+          "name": "Process improvement"
+        }
+      ]
+    },
+    {
+      "code": "SOFTWARE_REQUIREMENT_ENGINEERING",
+      "name": "Software Requirement Engineering",
+      "sourcePages": [
+        56
+      ],
+      "outline": "Requirements engineering process, stakeholders and elicitation techniques (interviews, workshops, observation, prototyping), functional and non-functional requirements, requirements analysis and negotiation, use cases and user stories, requirements modeling with UML, writing an SRS, requirements validation and verification, traceability and requirements change management, requirements in agile projects.",
+      "topics": [
+        {
+          "code": "REQUIREMENTS_ENGINEERING_PROCESS",
+          "name": "Requirements engineering process"
+        },
+        {
+          "code": "STAKEHOLDERS_AND_ELICITATION",
+          "name": "Stakeholders and elicitation"
+        },
+        {
+          "code": "INTERVIEWS_WORKSHOPS_OBSERVATION",
+          "name": "Interviews, workshops, observation and prototyping"
+        },
+        {
+          "code": "FUNCTIONAL_AND_NON_FUNCTIONAL_RE",
+          "name": "Functional and non-functional requirements"
+        },
+        {
+          "code": "REQUIREMENTS_ANALYSIS_AND_NEGOTI",
+          "name": "Requirements analysis and negotiation"
+        },
+        {
+          "code": "USE_CASES_AND_USER_STORIES",
+          "name": "Use cases and user stories"
+        },
+        {
+          "code": "REQUIREMENTS_MODELING_WITH_UML",
+          "name": "Requirements modeling with UML"
+        },
+        {
+          "code": "SOFTWARE_REQUIREMENTS_SPECIFICAT",
+          "name": "Software requirements specification"
+        },
+        {
+          "code": "REQUIREMENTS_VALIDATION_AND_VERI",
+          "name": "Requirements validation and verification"
+        },
+        {
+          "code": "TRACEABILITY_AND_CHANGE_MANAGEME",
+          "name": "Traceability and change management"
+        },
+        {
+          "code": "REQUIREMENTS_IN_AGILE_PROJECTS",
+          "name": "Requirements in agile projects"
+        }
+      ]
+    },
+    {
+      "code": "EVOLUTIONARY_BIOLOGY",
+      "name": "Evolutionary Biology",
+      "sourcePages": [
+        58
+      ],
+      "outline": "Origin of life and history of evolutionary thought, natural selection, genetic drift, gene flow and mutation, population genetics and Hardy-Weinberg equilibrium, speciation, molecular evolution and molecular clocks, phylogenetics and tree construction, comparative genomics and human evolution, computational tools for evolutionary analysis.",
+      "topics": [
+        {
+          "code": "ORIGIN_OF_LIFE_AND_EVOLUTIONARY_",
+          "name": "Origin of life and evolutionary thought"
+        },
+        {
+          "code": "NATURAL_SELECTION",
+          "name": "Natural selection"
+        },
+        {
+          "code": "GENETIC_DRIFT_GENE_FLOW_AND_MUTA",
+          "name": "Genetic drift, gene flow and mutation"
+        },
+        {
+          "code": "POPULATION_GENETICS_AND_HARDY_WE",
+          "name": "Population genetics and Hardy-Weinberg equilibrium"
+        },
+        {
+          "code": "SPECIATION",
+          "name": "Speciation"
+        },
+        {
+          "code": "MOLECULAR_EVOLUTION_AND_MOLECULA",
+          "name": "Molecular evolution and molecular clocks"
+        },
+        {
+          "code": "PHYLOGENETICS_AND_TREE_CONSTRUCT",
+          "name": "Phylogenetics and tree construction"
+        },
+        {
+          "code": "COMPARATIVE_GENOMICS_AND_HUMAN_E",
+          "name": "Comparative genomics and human evolution"
+        },
+        {
+          "code": "COMPUTATIONAL_TOOLS_FOR_EVOLUTIO",
+          "name": "Computational tools for evolutionary analysis"
+        }
+      ]
+    },
+    {
+      "code": "BIOINFORMATICS_COMP_BIOLOGY",
+      "name": "Intro to Bioinformatics & Computational Biology",
+      "sourcePages": [
+        59
+      ],
+      "outline": "Introduction to bioinformatics and biological databases (GenBank, UniProt, PDB), sequence formats, pairwise alignment (dynamic programming), BLAST and database searching, multiple sequence alignment, phylogenetic analysis, gene and motif finding, introduction to protein structure prediction, introduction to microarray and sequencing data analysis, scripting for biological data (e.g., Python/BioPython).",
+      "topics": [
+        {
+          "code": "BIOINFORMATICS_AND_BIOLOGICAL_DA",
+          "name": "Bioinformatics and biological databases"
+        },
+        {
+          "code": "GENBANK_UNIPROT_AND_PDB",
+          "name": "GenBank, UniProt and PDB"
+        },
+        {
+          "code": "SEQUENCE_FORMATS",
+          "name": "Sequence formats"
+        },
+        {
+          "code": "PAIRWISE_ALIGNMENT_AND_DYNAMIC_P",
+          "name": "Pairwise alignment and dynamic programming"
+        },
+        {
+          "code": "BLAST_AND_DATABASE_SEARCHING",
+          "name": "BLAST and database searching"
+        },
+        {
+          "code": "MULTIPLE_SEQUENCE_ALIGNMENT",
+          "name": "Multiple sequence alignment"
+        },
+        {
+          "code": "PHYLOGENETIC_ANALYSIS",
+          "name": "Phylogenetic analysis"
+        },
+        {
+          "code": "GENE_AND_MOTIF_FINDING",
+          "name": "Gene and motif finding"
+        },
+        {
+          "code": "PROTEIN_STRUCTURE_PREDICTION",
+          "name": "Protein structure prediction"
+        },
+        {
+          "code": "MICROARRAY_AND_SEQUENCING_DATA_A",
+          "name": "Microarray and sequencing data analysis"
+        },
+        {
+          "code": "PYTHON_AND_BIOPYTHON_SCRIPTING",
+          "name": "Python and BioPython scripting"
+        }
+      ]
+    },
+    {
+      "code": "FUNDAMENTALS_OF_GENETICS",
+      "name": "Fundamentals of Genetics",
+      "sourcePages": [
+        60
+      ],
+      "outline": "Mendelian genetics and extensions, chromosomes and linkage, pedigree analysis, DNA structure and replication, gene expression and regulation, mutation and DNA repair, population and quantitative genetics, genetic technologies (PCR, cloning, sequencing), genomes and genetic variation, applications in medicine and agriculture.",
+      "topics": [
+        {
+          "code": "MENDELIAN_GENETICS_AND_EXTENSION",
+          "name": "Mendelian genetics and extensions"
+        },
+        {
+          "code": "CHROMOSOMES_AND_LINKAGE",
+          "name": "Chromosomes and linkage"
+        },
+        {
+          "code": "PEDIGREE_ANALYSIS",
+          "name": "Pedigree analysis"
+        },
+        {
+          "code": "DNA_STRUCTURE_AND_REPLICATION",
+          "name": "DNA structure and replication"
+        },
+        {
+          "code": "GENE_EXPRESSION_AND_REGULATION",
+          "name": "Gene expression and regulation"
+        },
+        {
+          "code": "MUTATION_AND_DNA_REPAIR",
+          "name": "Mutation and DNA repair"
+        },
+        {
+          "code": "POPULATION_AND_QUANTITATIVE_GENE",
+          "name": "Population and quantitative genetics"
+        },
+        {
+          "code": "PCR_CLONING_AND_SEQUENCING",
+          "name": "PCR, cloning and sequencing"
+        },
+        {
+          "code": "GENOMES_AND_GENETIC_VARIATION",
+          "name": "Genomes and genetic variation"
+        },
+        {
+          "code": "APPLICATIONS_IN_MEDICINE_AND_AGR",
+          "name": "Applications in medicine and agriculture"
+        }
+      ]
+    },
+    {
+      "code": "SYSTEM_ANALYSIS",
+      "name": "System Analysis",
+      "sourcePages": [
+        62
+      ],
+      "outline": "Information systems and the SDLC, development methodologies, project initiation and feasibility analysis, requirements elicitation, process modeling (DFDs), data modeling (ERDs), object-oriented analysis with UML, system proposal and documentation, introduction to design, implementation and maintenance considerations.",
+      "topics": [
+        {
+          "code": "INFORMATION_SYSTEMS_AND_THE_SDLC",
+          "name": "Information systems and the SDLC"
+        },
+        {
+          "code": "DEVELOPMENT_METHODOLOGIES",
+          "name": "Development methodologies"
+        },
+        {
+          "code": "PROJECT_INITIATION_AND_FEASIBILI",
+          "name": "Project initiation and feasibility analysis"
+        },
+        {
+          "code": "REQUIREMENTS_ELICITATION",
+          "name": "Requirements elicitation"
+        },
+        {
+          "code": "PROCESS_MODELING_AND_DFDS",
+          "name": "Process modeling and DFDs"
+        },
+        {
+          "code": "DATA_MODELING_AND_ERDS",
+          "name": "Data modeling and ERDs"
+        },
+        {
+          "code": "OBJECT_ORIENTED_ANALYSIS_WITH_UM",
+          "name": "Object-oriented analysis with UML"
+        },
+        {
+          "code": "SYSTEM_PROPOSALS_AND_DOCUMENTATI",
+          "name": "System proposals and documentation"
+        },
+        {
+          "code": "DESIGN_IMPLEMENTATION_AND_MAINTE",
+          "name": "Design, implementation and maintenance considerations"
+        }
+      ]
+    },
+    {
+      "code": "ERP_SYSTEMS",
+      "name": "Enterprise Resource Planning Systems",
+      "sourcePages": [
+        63
+      ],
+      "outline": "Evolution of enterprise systems and ERP, ERP modules (finance, HR, supply chain, sales, manufacturing), business process reengineering, ERP architecture, ERP selection and implementation life cycle, customization and integration, change management and training, ERP and e-business, post- implementation issues, hands-on with an ERP system (e.g., SAP or Odoo).",
+      "topics": [
+        {
+          "code": "EVOLUTION_OF_ENTERPRISE_SYSTEMS_",
+          "name": "Evolution of enterprise systems and ERP"
+        },
+        {
+          "code": "ERP_MODULES",
+          "name": "ERP modules"
+        },
+        {
+          "code": "BUSINESS_PROCESS_REENGINEERING",
+          "name": "Business process reengineering"
+        },
+        {
+          "code": "ERP_ARCHITECTURE",
+          "name": "ERP architecture"
+        },
+        {
+          "code": "ERP_SELECTION_AND_IMPLEMENTATION",
+          "name": "ERP selection and implementation life cycle"
+        },
+        {
+          "code": "CUSTOMIZATION_AND_INTEGRATION",
+          "name": "Customization and integration"
+        },
+        {
+          "code": "CHANGE_MANAGEMENT_AND_TRAINING",
+          "name": "Change management and training"
+        },
+        {
+          "code": "ERP_AND_E_BUSINESS",
+          "name": "ERP and e-business"
+        },
+        {
+          "code": "POST_IMPLEMENTATION_ISSUES",
+          "name": "Post-implementation issues"
+        },
+        {
+          "code": "SAP_AND_ODOO_PRACTICE",
+          "name": "SAP and Odoo practice"
+        }
+      ]
+    },
+    {
+      "code": "MANAGEMENT_INFORMATION_SYSTEMS",
+      "name": "Management of Information Systems",
+      "sourcePages": [
+        64
+      ],
+      "outline": "Information systems in organizations, IS strategy and alignment with business goals, IT governance, decision support and management information systems, data and knowledge management, IT investment and value, outsourcing and sourcing decisions, IS security and risk management, ethical and legal issues, managing IS projects and change.",
+      "topics": [
+        {
+          "code": "INFORMATION_SYSTEMS_IN_ORGANIZAT",
+          "name": "Information systems in organizations"
+        },
+        {
+          "code": "IS_STRATEGY_AND_BUSINESS_ALIGNME",
+          "name": "IS strategy and business alignment"
+        },
+        {
+          "code": "IT_GOVERNANCE",
+          "name": "IT governance"
+        },
+        {
+          "code": "DECISION_SUPPORT_AND_MANAGEMENT_",
+          "name": "Decision support and management information systems"
+        },
+        {
+          "code": "DATA_AND_KNOWLEDGE_MANAGEMENT",
+          "name": "Data and knowledge management"
+        },
+        {
+          "code": "IT_INVESTMENT_AND_VALUE",
+          "name": "IT investment and value"
+        },
+        {
+          "code": "OUTSOURCING_AND_SOURCING_DECISIO",
+          "name": "Outsourcing and sourcing decisions"
+        },
+        {
+          "code": "IS_SECURITY_AND_RISK_MANAGEMENT",
+          "name": "IS security and risk management"
+        },
+        {
+          "code": "ETHICAL_AND_LEGAL_ISSUES",
+          "name": "Ethical and legal issues"
+        },
+        {
+          "code": "MANAGING_IS_PROJECTS_AND_CHANGE",
+          "name": "Managing IS projects and change"
+        }
+      ]
+    },
+    {
+      "code": "MOBILE_MULTIMEDIA",
+      "name": "Mobile Multimedia",
+      "sourcePages": [
+        66
+      ],
+      "outline": "Multimedia fundamentals: text, images, audio, video and animation, digital representation and file formats, compression standards (JPEG, MP3, MPEG/H.264), multimedia streaming and delivery over mobile networks, mobile device capabilities and constraints, mobile multimedia APIs, authoring tools, mobile application development with multimedia, quality of service.",
+      "topics": [
+        {
+          "code": "MULTIMEDIA_DATA_TYPES",
+          "name": "Multimedia data types"
+        },
+        {
+          "code": "DIGITAL_REPRESENTATION_AND_FILE_",
+          "name": "Digital representation and file formats"
+        },
+        {
+          "code": "COMPRESSION_STANDARDS",
+          "name": "Compression standards"
+        },
+        {
+          "code": "STREAMING_OVER_MOBILE_NETWORKS",
+          "name": "Streaming over mobile networks"
+        },
+        {
+          "code": "MOBILE_CAPABILITIES_AND_CONSTRAI",
+          "name": "Mobile capabilities and constraints"
+        },
+        {
+          "code": "MOBILE_MULTIMEDIA_APIS",
+          "name": "Mobile multimedia APIs"
+        },
+        {
+          "code": "AUTHORING_TOOLS",
+          "name": "Authoring tools"
+        },
+        {
+          "code": "MOBILE_APPLICATION_DEVELOPMENT_W",
+          "name": "Mobile application development with multimedia"
+        },
+        {
+          "code": "QUALITY_OF_SERVICE",
+          "name": "Quality of service"
+        }
+      ]
+    },
+    {
+      "code": "GAME_DESIGN_DEVELOPMENT",
+      "name": "Game Design and Development",
+      "sourcePages": [
+        67
+      ],
+      "outline": "History and genres of games, elements of game design (mechanics, dynamics, aesthetics), game design document, level design and storytelling, game development life cycle and team roles, introduction to a game engine (e.g., Unity), game loop, asset pipeline, prototyping, playtesting and iteration, game monetization and publishing.",
+      "topics": [
+        {
+          "code": "HISTORY_AND_GENRES_OF_GAMES",
+          "name": "History and genres of games"
+        },
+        {
+          "code": "GAME_MECHANICS_DYNAMICS_AND_AEST",
+          "name": "Game mechanics, dynamics and aesthetics"
+        },
+        {
+          "code": "GAME_DESIGN_DOCUMENTS",
+          "name": "Game design documents"
+        },
+        {
+          "code": "LEVEL_DESIGN_AND_STORYTELLING",
+          "name": "Level design and storytelling"
+        },
+        {
+          "code": "GAME_DEVELOPMENT_LIFE_CYCLE_AND_",
+          "name": "Game development life cycle and team roles"
+        },
+        {
+          "code": "GAME_ENGINES_AND_UNITY",
+          "name": "Game engines and Unity"
+        },
+        {
+          "code": "GAME_LOOPS_AND_ASSET_PIPELINES",
+          "name": "Game loops and asset pipelines"
+        },
+        {
+          "code": "PROTOTYPING",
+          "name": "Prototyping"
+        },
+        {
+          "code": "PLAYTESTING_AND_ITERATION",
+          "name": "Playtesting and iteration"
+        },
+        {
+          "code": "MONETIZATION_AND_PUBLISHING",
+          "name": "Monetization and publishing"
+        }
+      ]
+    },
+    {
+      "code": "VIDEO_PRODUCTION_TECHNIQUES",
+      "name": "Video Production Techniques",
+      "sourcePages": [
+        68
+      ],
+      "outline": "Pre-production, production and post-production workflow, scripting and storyboarding, camera operation and composition, lighting and sound recording, video editing and transitions, color correction, titles and basic visual effects, audio mixing, export formats and compression, distribution and basic production ethics.",
+      "topics": [
+        {
+          "code": "PRE_PRODUCTION_PRODUCTION_AND_PO",
+          "name": "Pre-production, production and post-production"
+        },
+        {
+          "code": "SCRIPTING_AND_STORYBOARDING",
+          "name": "Scripting and storyboarding"
+        },
+        {
+          "code": "CAMERA_OPERATION_AND_COMPOSITION",
+          "name": "Camera operation and composition"
+        },
+        {
+          "code": "LIGHTING_AND_SOUND_RECORDING",
+          "name": "Lighting and sound recording"
+        },
+        {
+          "code": "VIDEO_EDITING_AND_TRANSITIONS",
+          "name": "Video editing and transitions"
+        },
+        {
+          "code": "COLOR_CORRECTION",
+          "name": "Color correction"
+        },
+        {
+          "code": "TITLES_AND_VISUAL_EFFECTS",
+          "name": "Titles and visual effects"
+        },
+        {
+          "code": "AUDIO_MIXING",
+          "name": "Audio mixing"
+        },
+        {
+          "code": "EXPORT_FORMATS_AND_COMPRESSION",
+          "name": "Export formats and compression"
+        },
+        {
+          "code": "DISTRIBUTION_AND_PRODUCTION_ETHI",
+          "name": "Distribution and production ethics"
+        }
+      ]
+    },
+    {
+      "code": "WEB_TECHNOLOGIES",
+      "name": "Web Technologies",
+      "sourcePages": [
+        70
+      ],
+      "outline": "Internet and web architecture, HTTP, HTML5 and CSS3, responsive design, JavaScript and DOM, client-side frameworks, server-side programming (e.g., Node.js or PHP), RESTful services and APIs, database connectivity, sessions and authentication, web security basics, web hosting and deployment.",
+      "topics": [
+        {
+          "code": "INTERNET_AND_WEB_ARCHITECTURE",
+          "name": "Internet and web architecture"
+        },
+        {
+          "code": "HTTP",
+          "name": "HTTP"
+        },
+        {
+          "code": "HTML5_AND_CSS3",
+          "name": "HTML5 and CSS3"
+        },
+        {
+          "code": "RESPONSIVE_DESIGN",
+          "name": "Responsive design"
+        },
+        {
+          "code": "JAVASCRIPT_AND_DOM",
+          "name": "JavaScript and DOM"
+        },
+        {
+          "code": "CLIENT_SIDE_FRAMEWORKS",
+          "name": "Client-side frameworks"
+        },
+        {
+          "code": "SERVER_SIDE_PROGRAMMING",
+          "name": "Server-side programming"
+        },
+        {
+          "code": "RESTFUL_SERVICES_AND_APIS",
+          "name": "RESTful services and APIs"
+        },
+        {
+          "code": "DATABASE_CONNECTIVITY",
+          "name": "Database connectivity"
+        },
+        {
+          "code": "SESSIONS_AND_AUTHENTICATION",
+          "name": "Sessions and authentication"
+        },
+        {
+          "code": "WEB_SECURITY_BASICS",
+          "name": "Web security basics"
+        },
+        {
+          "code": "WEB_HOSTING_AND_DEPLOYMENT",
+          "name": "Web hosting and deployment"
+        }
+      ]
+    },
+    {
+      "code": "DB_ADMINISTRATION_MANAGEMENT",
+      "name": "DB Administration & Management",
+      "sourcePages": [
+        71
+      ],
+      "outline": "DBA roles, DBMS architecture and installation, storage structures, user and privilege management, database security and auditing, backup and recovery strategies, monitoring and performance tuning, indexing and query optimization, high availability and replication, data migration, hands-on administration of a DBMS (e.g., Oracle, SQL Server or PostgreSQL).",
+      "topics": [
+        {
+          "code": "DBA_ROLES",
+          "name": "DBA roles"
+        },
+        {
+          "code": "DBMS_ARCHITECTURE_AND_INSTALLATI",
+          "name": "DBMS architecture and installation"
+        },
+        {
+          "code": "STORAGE_STRUCTURES",
+          "name": "Storage structures"
+        },
+        {
+          "code": "USER_AND_PRIVILEGE_MANAGEMENT",
+          "name": "User and privilege management"
+        },
+        {
+          "code": "DATABASE_SECURITY_AND_AUDITING",
+          "name": "Database security and auditing"
+        },
+        {
+          "code": "BACKUP_AND_RECOVERY",
+          "name": "Backup and recovery"
+        },
+        {
+          "code": "MONITORING_AND_PERFORMANCE_TUNIN",
+          "name": "Monitoring and performance tuning"
+        },
+        {
+          "code": "INDEXING_AND_QUERY_OPTIMIZATION",
+          "name": "Indexing and query optimization"
+        },
+        {
+          "code": "HIGH_AVAILABILITY_AND_REPLICATIO",
+          "name": "High availability and replication"
+        },
+        {
+          "code": "DATA_MIGRATION",
+          "name": "Data migration"
+        },
+        {
+          "code": "DBMS_ADMINISTRATION_PRACTICE",
+          "name": "DBMS administration practice"
+        }
+      ]
+    },
+    {
+      "code": "SYSTEM_NETWORK_ADMINISTRATION",
+      "name": "System & Network Administration",
+      "sourcePages": [
+        72
+      ],
+      "outline": "Role of a system administrator, installing and configuring Linux and Windows servers, user and group management, file systems and storage, process and service management, scripting for automation, network configuration and services (DNS, DHCP, web, mail), directory services, monitoring and logging, backup and recovery, basic system hardening.",
+      "topics": [
+        {
+          "code": "SYSTEM_ADMINISTRATOR_RESPONSIBIL",
+          "name": "System administrator responsibilities"
+        },
+        {
+          "code": "LINUX_AND_WINDOWS_SERVER_INSTALL",
+          "name": "Linux and Windows server installation"
+        },
+        {
+          "code": "USER_AND_GROUP_MANAGEMENT",
+          "name": "User and group management"
+        },
+        {
+          "code": "FILE_SYSTEMS_AND_STORAGE",
+          "name": "File systems and storage"
+        },
+        {
+          "code": "PROCESS_AND_SERVICE_MANAGEMENT",
+          "name": "Process and service management"
+        },
+        {
+          "code": "AUTOMATION_SCRIPTING",
+          "name": "Automation scripting"
+        },
+        {
+          "code": "NETWORK_CONFIGURATION_AND_SERVIC",
+          "name": "Network configuration and services"
+        },
+        {
+          "code": "DNS_DHCP_WEB_AND_MAIL",
+          "name": "DNS, DHCP, web and mail"
+        },
+        {
+          "code": "DIRECTORY_SERVICES",
+          "name": "Directory services"
+        },
+        {
+          "code": "MONITORING_AND_LOGGING",
+          "name": "Monitoring and logging"
+        },
+        {
+          "code": "BACKUP_AND_RECOVERY",
+          "name": "Backup and recovery"
+        },
+        {
+          "code": "SYSTEM_HARDENING",
+          "name": "System hardening"
+        }
+      ]
+    },
+    {
+      "code": "DIGITAL_LOGIC_DESIGN",
+      "name": "Digital Logic Design",
+      "sourcePages": [
+        74
+      ],
+      "outline": "Number Systems, Logic Gates, Boolean Algebra, Combination logic circuits and designs, Simplification Methods (K-Map, Quinn Mc-Cluskey method), Flip Flops and Latches, Asynchronous and Synchronous circuits, Counters, Shift Registers, Counters, Triggered devices & its types. Mealy machines and Moore machines. Binary Arithmetic and Arithmetic Circuits, Memory Elements, State Machines. Introduction Programmable Logic Devices (CPLD, FPGA) Lab Assignments using tools such as Verilog HDL/VHDL, MultiSim.",
+      "topics": [
+        {
+          "code": "NUMBER_SYSTEMS",
+          "name": "Number systems"
+        },
+        {
+          "code": "LOGIC_GATES_AND_BOOLEAN_ALGEBRA",
+          "name": "Logic gates and Boolean algebra"
+        },
+        {
+          "code": "COMBINATIONAL_LOGIC_CIRCUITS",
+          "name": "Combinational logic circuits"
+        },
+        {
+          "code": "K_MAPS_AND_QUINE_MCCLUSKEY_SIMPL",
+          "name": "K-maps and Quine-McCluskey simplification"
+        },
+        {
+          "code": "FLIP_FLOPS_AND_LATCHES",
+          "name": "Flip-flops and latches"
+        },
+        {
+          "code": "ASYNCHRONOUS_AND_SYNCHRONOUS_CIR",
+          "name": "Asynchronous and synchronous circuits"
+        },
+        {
+          "code": "COUNTERS_AND_SHIFT_REGISTERS",
+          "name": "Counters and shift registers"
+        },
+        {
+          "code": "TRIGGERED_DEVICES",
+          "name": "Triggered devices"
+        },
+        {
+          "code": "MEALY_AND_MOORE_MACHINES",
+          "name": "Mealy and Moore machines"
+        },
+        {
+          "code": "BINARY_ARITHMETIC_CIRCUITS",
+          "name": "Binary arithmetic circuits"
+        },
+        {
+          "code": "MEMORY_ELEMENTS_AND_STATE_MACHIN",
+          "name": "Memory elements and state machines"
+        },
+        {
+          "code": "CPLD_AND_FPGA",
+          "name": "CPLD and FPGA"
+        },
+        {
+          "code": "VERILOG_VHDL_AND_MULTISIM",
+          "name": "Verilog, VHDL and MultiSim"
+        }
+      ]
+    },
+    {
+      "code": "SIGNALS_SYSTEMS",
+      "name": "Signals & Systems",
+      "sourcePages": [
+        76
+      ],
+      "outline": "Signal classification and basic operations, system properties (linearity, time invariance, causality, stability), LTI systems and convolution, Fourier series and Fourier transform, Laplace transform, sampling theorem, discrete-time signals and systems, Z-transform, frequency response, simulation with MATLAB or Python.",
+      "topics": [
+        {
+          "code": "SIGNAL_CLASSIFICATION_AND_OPERAT",
+          "name": "Signal classification and operations"
+        },
+        {
+          "code": "LINEARITY_TIME_INVARIANCE_CAUSAL",
+          "name": "Linearity, time invariance, causality and stability"
+        },
+        {
+          "code": "LTI_SYSTEMS_AND_CONVOLUTION",
+          "name": "LTI systems and convolution"
+        },
+        {
+          "code": "FOURIER_SERIES_AND_FOURIER_TRANS",
+          "name": "Fourier series and Fourier transform"
+        },
+        {
+          "code": "LAPLACE_TRANSFORM",
+          "name": "Laplace transform"
+        },
+        {
+          "code": "SAMPLING_THEOREM",
+          "name": "Sampling theorem"
+        },
+        {
+          "code": "DISCRETE_TIME_SIGNALS_AND_SYSTEM",
+          "name": "Discrete-time signals and systems"
+        },
+        {
+          "code": "Z_TRANSFORM",
+          "name": "Z-transform"
+        },
+        {
+          "code": "FREQUENCY_RESPONSE",
+          "name": "Frequency response"
+        },
+        {
+          "code": "MATLAB_AND_PYTHON_SIMULATION",
+          "name": "MATLAB and Python simulation"
+        }
+      ]
+    }
+  ]
+}

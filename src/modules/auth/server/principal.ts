@@ -1,0 +1,23 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { DomainError } from "@/lib/server/errors";
+import type { Principal } from "../contracts";
+
+export const currentPrincipal = cache(async (): Promise<Principal | null> => {
+  const session = await auth();
+  if (!session?.user?.id || !session.user.email) return null;
+  return { id: session.user.id, email: session.user.email, name: session.user.name ?? null, role: session.user.role, authVersion: session.user.authVersion };
+});
+export async function requirePrincipal(role?: Principal["role"]) {
+  const principal = await currentPrincipal();
+  if (!principal) throw new DomainError("UNAUTHENTICATED", "Please sign in again.", 401);
+  if (role && principal.role !== role) throw new DomainError("FORBIDDEN", "You do not have access to this area.", 403);
+  return principal;
+}
+export async function pagePrincipal() {
+  const principal = await currentPrincipal();
+  if (!principal) redirect("/login");
+  return principal;
+}
