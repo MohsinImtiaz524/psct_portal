@@ -1,10 +1,10 @@
 import "server-only";
 
+import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/server/db";
 import type {
   StudentAnalyticsDTO,
   StudentHistoryPageDTO,
-  StudentSubjectAccuracyDTO,
 } from "./contracts";
 
 export async function getStudentHistory(
@@ -77,73 +77,56 @@ export async function getStudentHistory(
 export async function getStudentAnalytics(
   studentId: string,
 ): Promise<StudentAnalyticsDTO> {
-  const attempts = await getDb().attempt.findMany({
-    where: {
-      studentId,
-      kind: "PRACTICE",
-      status: { not: "ACTIVE" },
-    },
-    select: {
-      practiceSubjectId: true,
-      practiceSubject: { select: { name: true } },
-      attemptResult_attempt: {
-        select: {
-          correctCount: true,
-          incorrectCount: true,
-          skippedCount: true,
-          assignedCount: true,
-        },
-      },
-    },
+  type AggregateRow = {
+    isTotal: number;
+    subjectId: string | null;
+    subjectName: string | null;
+    attemptsCount: bigint;
+    assignedCount: bigint;
+    correctCount: bigint;
+    incorrectCount: bigint;
+    skippedCount: bigint;
+  };
+
+  const db = getDb();
+  const rows = await db.$queryRaw<AggregateRow[]>(Prisma.sql`
+    SELECT GROUPING(a.practice_subject_id) AS "isTotal",
+      s.id AS "subjectId", s.name AS "subjectName", COUNT(*) AS "attemptsCount",
+      COALESCE(SUM(r.assigned_count), 0) AS "assignedCount",
+      COALESCE(SUM(r.correct_count), 0) AS "correctCount",
+      COALESCE(SUM(r.incorrect_count), 0) AS "incorrectCount",
+      COALESCE(SUM(r.skipped_count), 0) AS "skippedCount"
+    FROM attempts a
+    INNER JOIN attempt_results r ON r.attempt_id = a.id
+    LEFT JOIN subjects s ON s.id = a.practice_subject_id
+    WHERE a.student_id = ${studentId}::uuid
+      AND a.kind::text = 'PRACTICE'
+      AND a.status::text <> 'ACTIVE'
+    GROUP BY GROUPING SETS ((), (a.practice_subject_id, s.id, s.name))
+    ORDER BY GROUPING(a.practice_subject_id) DESC, s.name, s.id
+  `);
+
+  const totals = rows.find((row) => row.isTotal === 1)!;
+  const totalAttempts = Number(totals.attemptsCount);
+  const totalAssigned = Number(totals.assignedCount);
+  const totalCorrect = Number(totals.correctCount);
+  const totalIncorrect = Number(totals.incorrectCount);
+  const totalSkipped = Number(totals.skippedCount);
+  const bySubject = rows.filter((row) => row.isTotal === 0 && row.subjectId !== null).map((row) => {
+    const correctCount = Number(row.correctCount);
+    const incorrectCount = Number(row.incorrectCount);
+    const answered = correctCount + incorrectCount;
+    return {
+      subjectId: row.subjectId!,
+      subjectName: row.subjectName ?? "Subject",
+      attemptsCount: Number(row.attemptsCount),
+      correctCount,
+      incorrectCount,
+      skippedCount: Number(row.skippedCount),
+      assignedCount: Number(row.assignedCount),
+      accuracyPercent: answered > 0 ? Math.round((correctCount / answered) * 100) : null,
+    };
   });
-
-  let totalAttempts = 0;
-  let totalAssigned = 0;
-  let totalCorrect = 0;
-  let totalIncorrect = 0;
-  let totalSkipped = 0;
-
-  const subjectMap = new Map<string, StudentSubjectAccuracyDTO>();
-
-  for (const a of attempts) {
-    const res = a.attemptResult_attempt[0];
-    if (!res) continue;
-
-    totalAttempts += 1;
-    totalAssigned += res.assignedCount;
-    totalCorrect += res.correctCount;
-    totalIncorrect += res.incorrectCount;
-    totalSkipped += res.skippedCount;
-
-    if (a.practiceSubjectId) {
-      const existing = subjectMap.get(a.practiceSubjectId) ?? {
-        subjectId: a.practiceSubjectId,
-        subjectName: a.practiceSubject?.name ?? "Subject",
-        attemptsCount: 0,
-        correctCount: 0,
-        incorrectCount: 0,
-        skippedCount: 0,
-        assignedCount: 0,
-        accuracyPercent: null,
-      };
-      existing.attemptsCount += 1;
-      existing.correctCount += res.correctCount;
-      existing.incorrectCount += res.incorrectCount;
-      existing.skippedCount += res.skippedCount;
-      existing.assignedCount += res.assignedCount;
-      subjectMap.set(a.practiceSubjectId, existing);
-    }
-  }
-
-  const bySubject = Array.from(subjectMap.values())
-    .map((s) => {
-      const answered = s.correctCount + s.incorrectCount;
-      return {
-        ...s,
-        accuracyPercent: answered > 0 ? Math.round((s.correctCount / answered) * 100) : null,
-      };
-    })
-    .sort((a, b) => a.subjectName.localeCompare(b.subjectName));
 
   const totalAnswered = totalCorrect + totalIncorrect;
 
