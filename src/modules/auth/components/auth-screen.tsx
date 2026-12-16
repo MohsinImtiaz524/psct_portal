@@ -19,20 +19,19 @@ const copy = {
 };
 async function Content({mode}:{mode:Mode}) {
  await connection();
- let principal; let info; let unavailable=false;
- try { principal=await currentPrincipal();info=await getAuthService().publicInfo(); }
- catch { unavailable=true; }
+ let principal=null;
+ try { principal=await currentPrincipal(); } catch { /* Public account forms must render even when session infrastructure is unavailable. */ }
  if(principal && (mode==="login" || mode==="signup")) redirect(roleHome(principal.role));
- const available=!unavailable;
+ let info: Awaited<ReturnType<ReturnType<typeof getAuthService>["publicInfo"]>> | undefined;
+ try { info=await getAuthService().publicInfo(); } catch { /* The form remains accessible; submit handlers report backend failures. */ }
  return <section className="w-full max-w-lg space-y-6 rounded-surface border bg-card p-6 shadow-subtle sm:p-8">
   <header className="space-y-2"><h1 className="text-page font-semibold tracking-tight">{copy[mode][0]}</h1><p className="text-sm leading-relaxed text-muted-foreground">{copy[mode][1]}</p></header>
-  {unavailable && <Notice tone="error" title="Accounts temporarily unavailable">Please try again later. Your information has not been submitted.</Notice>}
-  {mode==="signup" && !info?.registrationEnabled && available && <Notice title="Registration temporarily unavailable">Please check back later. Existing students can still sign in.</Notice>}
-  {mode==="login" && available && <LoginForm />}
+  {mode==="signup" && info && !info.registrationEnabled && <Notice title="Registration temporarily unavailable">Please check back later. Existing students can still sign in.</Notice>}
+  {mode==="login" && <LoginForm />}
   {mode==="signup" && <SignupForm enabled={Boolean(info?.registrationEnabled)} />}
-  {mode==="forgot-password" && <><RequestEmailForm purpose="recovery" enabled={Boolean(info?.emailAvailable)} />{!info?.emailAvailable && <Notice title="Email service unavailable">Password recovery is temporarily unavailable. Please try again later.</Notice>}</>}
+  {mode==="forgot-password" && <><RequestEmailForm purpose="recovery" enabled={info?.emailAvailable !== false} />{info?.emailAvailable === false && <Notice title="Email service unavailable">Password recovery is temporarily unavailable. Please try again later.</Notice>}</>}
   {(mode==="verify-email"||mode==="reset-password") && <TokenForm purpose={mode==="verify-email"?"verify":"reset"} />}
-  {mode==="verify-email" && <div className="space-y-4 border-t pt-5"><h2 className="text-sm font-medium">Need another verification link?</h2><RequestEmailForm purpose="resend-verification" enabled={Boolean(info?.emailAvailable)} />{!info?.emailAvailable && <p className="text-sm text-muted-foreground">Email requests are temporarily unavailable.</p>}</div>}
+  {mode==="verify-email" && <div className="space-y-4 border-t pt-5"><h2 className="text-sm font-medium">Need another verification link?</h2><RequestEmailForm purpose="resend-verification" enabled={info?.emailAvailable !== false} />{info?.emailAvailable === false && <p className="text-sm text-muted-foreground">Email requests are temporarily unavailable.</p>}</div>}
   <nav aria-label="Account help" className="flex flex-wrap gap-x-5 gap-y-3 border-t pt-5 text-sm">
    {mode!=="login" && <Link className="underline underline-offset-4" href="/login">Sign in</Link>}
    {mode==="login" && <><Link className="underline underline-offset-4" href="/forgot-password">Forgot password?</Link><Link className="underline underline-offset-4" href="/verify-email">Verify email</Link></>}
