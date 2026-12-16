@@ -13,6 +13,7 @@
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "test:e2e": "playwright test",
     "db:generate": "prisma generate --config prisma.config.ts",
+    "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "db:validate": "prisma validate --config prisma.config.ts",
     "db:check": "node --conditions=react-server --experimental-strip-types scripts/check-db.mts",
     "db:migrate:deploy": "prisma migrate deploy --config prisma.config.ts",

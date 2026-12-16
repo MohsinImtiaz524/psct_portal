@@ -19,6 +19,7 @@ import { AsyncButton } from "@/components/feedback/async-button";
 import { Notice } from "@/components/feedback/notice";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState } from "@/components/feedback/states";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
 
 function FilePicker({ disabled, onFile }: { disabled: boolean; onFile: (file: File | undefined) => void }) {
   return <FormField label="Question file" description="JSON or XLSX; maximum 1 MiB and 100 questions per upload." required>{control => <Input {...control} type="file" accept=".json,.xlsx" disabled={disabled} onChange={event => onFile(event.target.files?.[0])} />}</FormField>;
@@ -26,7 +27,7 @@ function FilePicker({ disabled, onFile }: { disabled: boolean; onFile: (file: Fi
 export function TransferWorkspace({ userId }: { userId: string }) {
   const client = useQueryClient(), params = useSearchParams(), router = useRouter(), pathname = usePathname();
   const [subjectId, setSubjectId] = useState(""), [search, setSearch] = useState(""), [policy, setPolicy] = useState("REJECT"), [file, setFile] = useState<File>();
-  const [pending, setPending] = useState(false), [error, setError] = useState(""), [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false), [error, setError] = useRouteFeedbackState(""), [message, setMessage] = useRouteFeedbackState("");
   const page = Math.max(1, Number(params.get("page")) || 1), id = params.get("job") || "";
   const subjects = useQuery({ queryKey: ["taxonomy", userId, "transfer-subjects", search], queryFn: () => apiRequest<PageResult<AcademicRow>>(`/api/v1/admin/subjects?lifecycle=ACTIVE&limit=100&search=${encodeURIComponent(search)}`) });
   const history = useQuery({ queryKey: ["transfers", userId, "history", page], queryFn: () => apiRequest<PageResult<TransferJob>>(`/api/v1/admin/transfers?page=${page}`), placeholderData: keepPreviousData });

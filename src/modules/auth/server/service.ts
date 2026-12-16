@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { consumeLimit, tableIdentifier } from "./rate-limit";
 import type { Mailer } from "./mail";
 
-export const requestAcknowledgement = { message: "Request received. If your account is eligible, check your inbox for instructions. If no email arrives, try again or contact support." };
+export const requestAcknowledgement = { message: "Request received. If your account is eligible, we’ll send instructions. Check your inbox and Spam folder; if nothing arrives, check the address and try again." };
 type Options = { db: PrismaClient; mail: Mailer; secret: string; appUrl: string; registrationEnabled: boolean; schema?: string };
 type Tx = Prisma.TransactionClient;
 const publicUser = { id: true, name: true, email: true, role: true, status: true, authVersion: true, emailVerified: true } as const;
@@ -46,7 +46,14 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
     try {
       // Fragments are not transmitted in HTTP requests/referrers; consumption is an explicit POST.
       await mail.send({ to: email, purpose, url: `${appUrl}${path}#token=${token}` });
-    } catch {
+    } catch (error) {
+      const failure = error instanceof Error ? error as Error & { code?: unknown; responseCode?: unknown } : undefined;
+      console.warn("Account email delivery failed", {
+        purpose,
+        errorName: failure?.name || "UnknownError",
+        errorCode: typeof failure?.code === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(failure.code) ? failure.code : undefined,
+        responseCode: typeof failure?.responseCode === "number" ? failure.responseCode : undefined,
+      });
       await db.$transaction(async tx => {
         await tx.authToken.updateMany({ where: { id: record.id, consumedAt: null }, data: { consumedAt: new Date() } });
         await audit(tx, userId, "auth.email_delivery", userId, "failed");

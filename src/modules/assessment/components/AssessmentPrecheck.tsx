@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ShieldCheck, Maximize2 } from "lucide-react";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { Notice } from "@/components/feedback/notice";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
 
 export interface AssessmentPrecheckProps {
   title: string;
@@ -20,7 +21,7 @@ export function AssessmentPrecheck({
 }: AssessmentPrecheckProps) {
   const [accepted, setAccepted] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useRouteFeedbackState<string | null>(null);
 
   async function handleStart() {
     if (!accepted || pending) return;

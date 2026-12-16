@@ -7,6 +7,7 @@ import { AccountForm, type FieldSpec } from "@/modules/auth/components/account-f
 import { type AcademicRow, type PageResult } from "@/modules/taxonomy/contracts";
 import { questionContentSchema, type QuestionContent, type QuestionDetail, type QuestionSummary, type QuestionVersion } from "../contracts";
 import { apiRequest } from "@/lib/api-client";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/shared/page-header";
@@ -94,7 +95,7 @@ function Preview({ version }: { version: QuestionVersion }) {
   return <article className="space-y-4 rounded-surface border p-5"><h3 className="font-medium">Version {version.versionNo} · {version.reviewStatus}</h3><p className="whitespace-pre-wrap">{version.stem}</p>{version.codeText && <pre tabIndex={0} aria-label={`Code example${version.codeLanguage ? ` (${version.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control bg-muted p-4 text-sm"><code>{version.codeText}</code></pre>}<ol className="space-y-2">{(["A", "B", "C", "D"] as const).map(key => <li key={key} className="whitespace-pre-wrap"><strong>{key}.</strong> {version[`option${key}`]} {version.correctOption === key && <StatusBadge tone="success">Correct</StatusBadge>}{version[`rationale${key}`] && <p className="text-sm text-muted-foreground">{version[`rationale${key}`]}</p>}</li>)}</ol><div><h4 className="font-medium">Explanation</h4><p className="whitespace-pre-wrap">{version.explanation}</p></div><p className="text-sm text-muted-foreground">{version.difficulty} · Source: {version.sourceLabel}</p>{[version.cognitiveLevel, version.graduateAttribute, version.competency].filter(Boolean).map((tag, index) => <StatusBadge key={index}>{tag}</StatusBadge>)}</article>;
 }
 export function QuestionEditor({ userId, id }: { userId: string; id: string }) {
-  const save = useSave(userId); const [historyPage, setHistoryPage] = useState(1); const [showHistory, setShowHistory] = useState(false); const [message, setMessage] = useState("");
+  const save = useSave(userId); const [historyPage, setHistoryPage] = useState(1); const [showHistory, setShowHistory] = useState(false); const [message, setMessage] = useRouteFeedbackState("");
   const query = useQuery({ queryKey: ["questions", userId, "detail", id], queryFn: () => apiRequest<QuestionDetail>(`/api/v1/admin/questions/${id}`) });
   const history = useQuery({ queryKey: ["questions", userId, "history", id, historyPage], queryFn: () => apiRequest<PageResult<QuestionVersion>>(`/api/v1/admin/questions/${id}/history?page=${historyPage}&limit=10`), enabled: showHistory });
   if (query.isPending) return <LoadingState label="Loading MCQ" />;

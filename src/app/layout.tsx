@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/providers/app-providers";
@@ -16,7 +16,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "NSCT Practice Portal",
   description: "Independent NSCT preparation and mock testing.",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "NSCT Portal" },
+  icons: { apple: "/pwa-icon-192.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#faf9ff", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import { Controller, useForm, type DefaultValues, type FieldValues, type Path } from "react-hook-form";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
@@ -9,16 +8,19 @@ import { FormField } from "@/components/forms/form-field";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { Notice } from "@/components/feedback/notice";
 import { ApiError } from "@/lib/api-client";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
 
 export type FieldSpec<T extends FieldValues> = { name: Path<T>; label: string; type?: "text" | "email" | "password" | "number" | "textarea"; autoComplete?: string; description?: string; optional?: boolean; options?: { id: string; name: string }[] };
 
-export function AccountForm<T extends FieldValues>({ schema, defaults, fields, submitLabel, pendingLabel, onSubmit, disabled = false, hideOnSuccess = false }: {
+type AccountFormProps<T extends FieldValues> = {
   schema: z.ZodType<T>; defaults: DefaultValues<T>; fields: FieldSpec<T>[]; submitLabel: string; pendingLabel: string;
   onSubmit: (values: T) => Promise<{ message: string } | void>; disabled?: boolean; hideOnSuccess?: boolean;
-}) {
+};
+
+export function AccountForm<T extends FieldValues>({ schema, defaults, fields, submitLabel, pendingLabel, onSubmit, disabled = false, hideOnSuccess = false }: AccountFormProps<T>) {
   const form = useForm<T>({ defaultValues: defaults });
-  const [failure, setFailure] = useState<string>();
-  const [success, setSuccess] = useState<string>();
+  const [failure, setFailure] = useRouteFeedbackState<string | undefined>(undefined);
+  const [success, setSuccess] = useRouteFeedbackState<string | undefined>(undefined);
   async function submit(values: T) {
     setFailure(undefined); setSuccess(undefined); form.clearErrors();
     const parsed = schema.safeParse(values);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Flag, ChevronLeft, ChevronRight, CheckCircle2, XCircle, MinusCircle } from "lucide-react";
 import type { Option, SignalType } from "@/generated/prisma/client";
@@ -8,15 +8,17 @@ import { apiRequest } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { LoadingState } from "@/components/feedback/loading-state";
+import { ErrorState } from "@/components/feedback/states";
 import { Notice } from "@/components/feedback/notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { AssessmentPrecheck } from "@/modules/assessment/components/AssessmentPrecheck";
 import { BrowserGuard } from "@/modules/assessment/components/BrowserGuard";
 import type { AssessmentAttemptDTO, LeaseStateDTO } from "@/modules/assessment/contracts";
 import type { PracticeReviewDTO } from "@/modules/practice/contracts";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
 
 export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
-  const [phase, setPhase] = useState<"precheck" | "active" | "review">("precheck");
+  const [phase, setPhase] = useState<"loading" | "precheck" | "active" | "review" | "error">("loading");
   const [attempt, setAttempt] = useState<AssessmentAttemptDTO | null>(null);
   const [lease, setLease] = useState<LeaseStateDTO | null>(null);
   const [review, setReview] = useState<PracticeReviewDTO | null>(null);
@@ -25,8 +27,8 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useRouteFeedbackState<string | null>(null);
+  const [error, setError] = useRouteFeedbackState<string | null>(null);
 
   const exitFullscreen = useCallback(async () => {
     if (document.fullscreenElement && document.exitFullscreen) {
@@ -42,6 +44,31 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     setPhase("review");
     await exitFullscreen();
   }, [attemptId, exitFullscreen]);
+
+  const checkExistingAttempt = useCallback(async () => {
+    try {
+      const existing = await apiRequest<AssessmentAttemptDTO>(`/api/v1/student/attempts/${attemptId}`);
+      if (existing.status === "ACTIVE") {
+        setPhase("precheck");
+        return;
+      }
+      await loadReview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load this saved submission.");
+      setPhase("error");
+    }
+  }, [attemptId, loadReview, setError]);
+
+  const loadExistingAttempt = useCallback(async () => {
+    setPhase("loading");
+    setError(null);
+    await checkExistingAttempt();
+  }, [checkExistingAttempt, setError]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void checkExistingAttempt(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [checkExistingAttempt]);
 
   async function handleStart() {
     setError(null);
@@ -100,7 +127,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         // Ignore transient network errors for background incident telemetry
       }
     },
-    [attemptId, lease, loadReview, phase],
+    [attemptId, lease, loadReview, phase, setNotice],
   );
 
   async function saveCurrentProgress(): Promise<boolean> {
@@ -157,6 +184,12 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (phase === "loading") return <LoadingState label="Loading saved submission" />;
+
+  if (phase === "error") {
+    return <ErrorState title="Submission unavailable" description={error || "Could not load this saved submission. No new attempt was started."} onRetry={() => void loadExistingAttempt()} />;
   }
 
   if (phase === "precheck") {

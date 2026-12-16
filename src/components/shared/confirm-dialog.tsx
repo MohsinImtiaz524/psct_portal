@@ -4,13 +4,14 @@ import { useRef, useState, type ReactElement } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { AsyncButton } from "@/components/feedback/async-button";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
 
 export function ConfirmDialog({ title, description, trigger, confirmLabel, pendingLabel, onConfirm, destructive = false }: {
   title: string; description: string; trigger: ReactElement; confirmLabel: string; pendingLabel: string; onConfirm: () => Promise<void>; destructive?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useRouteFeedbackState(false);
   const inFlight = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
 

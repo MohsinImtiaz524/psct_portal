@@ -11,6 +11,8 @@ import { changePasswordSchema, emailRequestSchema, loginSchema, resetSchema, rol
 import { Notice } from "@/components/feedback/notice";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { useState } from "react";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
+import { LogOut } from "lucide-react";
 
 type Programme = { id: string; name: string; code: string };
 export type ProfileView = { id: string; name: string | null; email: string; role: "STUDENT" | "ADMIN"; profile: { university: string; programmeId: string; semester: number } | null; programmes: Programme[] };
@@ -34,7 +36,7 @@ export function SignupForm({ enabled }: { enabled: boolean }) {
     onSubmit={(values) => apiRequest("/api/v1/auth/signup", values)} />;
 }
 export function RequestEmailForm({ purpose, enabled }: { purpose: "recovery" | "resend-verification"; enabled: boolean }) {
-  return <AccountForm schema={emailRequestSchema} disabled={!enabled} defaults={{ email: "" }} submitLabel="Request a link" pendingLabel="Requesting link..." hideOnSuccess
+  return <AccountForm schema={emailRequestSchema} disabled={!enabled} defaults={{ email: "" }} submitLabel={purpose === "resend-verification" ? "Send verification email again" : "Request a link"} pendingLabel="Requesting link..."
     fields={[{ name: "email", label: "Email address", type: "email", autoComplete: "email" }]}
     onSubmit={(values) => apiRequest(`/api/v1/auth/${purpose}`, values)} />;
 }
@@ -43,7 +45,7 @@ const readToken = () => new URLSearchParams(window.location.hash.slice(1)).get("
 export function TokenForm({ purpose }: { purpose: "verify" | "reset" }) {
   const query = useQueryClient();
   const token = useSyncExternalStore(subscribeHash, readToken, () => "");
-  const [message, setMessage] = useState<string>(); const [failure, setFailure] = useState<string>(); const [pending, setPending] = useState(false);
+  const [message, setMessage] = useRouteFeedbackState<string | undefined>(undefined); const [failure, setFailure] = useRouteFeedbackState<string | undefined>(undefined); const [pending, setPending] = useState(false);
   if (message) return <div className="space-y-5"><Notice tone="success" title="Account updated">{message}</Notice><Link className="text-sm underline underline-offset-4" href="/login">Return to sign in</Link></div>;
   if (!token) return <Notice title="Open your email link">Use the link from your email. If it has expired, request a new link below.</Notice>;
   if (purpose === "reset") return <AccountForm schema={resetSchema} defaults={{ token, password: "", confirmPassword: "" }} fields={passwordFields} submitLabel="Reset password" pendingLabel="Updating password..." hideOnSuccess
@@ -69,6 +71,6 @@ export function PasswordForm() {
     submitLabel="Update password" pendingLabel="Updating..." onSubmit={async(values)=>{await apiRequest("/api/v1/me/password",values);await signOut({redirect:false});await clearAccountCache(query,true);router.replace("/login?updated=1");router.refresh();}} />;
 }
 export function SignOutButton() {
-  const router=useRouter();const query=useQueryClient();const [pending,setPending]=useState(false);const [error,setError]=useState(false);
-  return <div>{error && <p role="alert" className="text-sm text-destructive">Sign out failed. Try again.</p>}<AsyncButton type="button" variant="ghost" pending={pending} pendingLabel="Signing out..." onClick={async()=>{setPending(true);setError(false);try{await signOut({redirect:false});await clearAccountCache(query,true);router.replace("/login");router.refresh();}catch{setError(true);}finally{setPending(false);}}}>Sign out</AsyncButton></div>;
+  const router=useRouter();const query=useQueryClient();const [pending,setPending]=useState(false);const [error,setError]=useRouteFeedbackState(false);
+  return <div>{error && <p role="alert" className="text-sm text-destructive">Sign out failed. Try again.</p>}<AsyncButton type="button" variant="ghost" pending={pending} pendingLabel="Signing out..." onClick={async()=>{setPending(true);setError(false);try{await signOut({redirect:false});await clearAccountCache(query,true);router.replace("/login");router.refresh();}catch{setError(true);}finally{setPending(false);}}}><LogOut aria-hidden="true" />Sign out</AsyncButton></div>;
 }

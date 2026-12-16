@@ -9,6 +9,23 @@ import { DomainError } from "@/lib/server/errors";
 
 class RateLimitedSignin extends CredentialsSignin { code = "rate_limited"; }
 
+function safeDiagnosticCode(value: unknown) {
+  return typeof value === "string" && /^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(value) ? value : undefined;
+}
+
+function logAuthenticationFailure(error: Error) {
+  const details = error as Error & { type?: unknown; code?: unknown; cause?: unknown };
+  const cause = details.cause && typeof details.cause === "object" ? details.cause as { err?: unknown; code?: unknown } : undefined;
+  const underlying = cause?.err instanceof Error ? cause.err as Error & { code?: unknown } : undefined;
+  console.error("Authentication request failed", {
+    name: error.name,
+    type: safeDiagnosticCode(details.type),
+    code: safeDiagnosticCode(details.code),
+    cause: underlying?.name,
+    causeCode: safeDiagnosticCode(underlying?.code ?? cause?.code),
+  });
+}
+
 export const { handlers, auth } = NextAuth(() => {
   const config = readAuthConfig();
   return {
@@ -23,7 +40,7 @@ export const { handlers, auth } = NextAuth(() => {
         catch (error) { if (error instanceof DomainError && error.code === "RATE_LIMITED") throw new RateLimitedSignin(); throw error; }
       },
     })],
-    logger: { error() { console.error("Authentication request failed"); }, warn(code) { console.warn("Authentication warning:", code); } },
+    logger: { error: logAuthenticationFailure, warn(code) { console.warn("Authentication warning:", code); } },
     callbacks: {
       async jwt({ token, user }) {
         if (user) { token.sub = user.id; token.authVersion = user.authVersion; }

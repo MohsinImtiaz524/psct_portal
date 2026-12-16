@@ -16,13 +16,14 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState } from "@/components/feedback/states";
 import { Notice } from "@/components/feedback/notice";
 import { apiRequest, ApiError } from "@/lib/api-client";
+import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { createAcademicSchema, editAcademicSchema, mappingFormSchema, subjectEditFormSchema, type AcademicRow, type PageResult, type SubjectDetail, type SubjectRow } from "../contracts";
 
 function LifecycleSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return <Select value={value} onValueChange={v => onChange(v || "ALL")}><SelectTrigger aria-label="Status filter" className="h-11 min-w-36"><SelectValue /></SelectTrigger><SelectContent>{["ALL", "ACTIVE", "ARCHIVED"].map(v => <SelectItem key={v} value={v}>{v === "ALL" ? "All statuses" : v === "ACTIVE" ? "Active" : "Archived"}</SelectItem>)}</SelectContent></Select>;
 }
 function useFeedback() {
-  const client = useQueryClient(); const [message, setMessage] = useState<{ error: boolean; text: string }>();
+  const client = useQueryClient(); const [message, setMessage] = useRouteFeedbackState<{ error: boolean; text: string } | undefined>(undefined);
   async function save(path: string, body: unknown, method = "PATCH") {
     setMessage(undefined);
     try { const data = await apiRequest(path, body, method); await client.cancelQueries({ queryKey: ["taxonomy"] }); await client.invalidateQueries({ queryKey: ["taxonomy"], refetchType: "all" }); setMessage({ error: false, text: "Changes saved." }); return data; }
