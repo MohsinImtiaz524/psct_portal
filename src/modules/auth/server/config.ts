@@ -8,7 +8,7 @@ const schema = z.object({
   SMTP_HOST: z.string().min(1).default("smtp.gmail.com"),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
   SMTP_SECURE: z.enum(["true", "false"]).default("true"),
-  PUBLIC_REGISTRATION_ENABLED: z.enum(["true", "false"]).default("false"),
+  PUBLIC_REGISTRATION_ENABLED: z.enum(["true", "false"]).default("true"),
 });
 export function readAuthConfig(input: Record<string, string | undefined> = process.env) {
   const values = Object.fromEntries(Object.entries(input).map(([key, value]) => [key, value === "" ? undefined : value]));

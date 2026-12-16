@@ -29,7 +29,7 @@ export function AppShell({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
   function links(close?: () => void) {
     return navigation.map(({ href, label, icon: Icon }) => {
       const active = current?.href === href;
-      return <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={close}
+      return <Link key={href} href={href} prefetch="prefetch" aria-current={active ? "page" : undefined} onClick={close}
         className={cn("flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", active ? "bg-secondary text-secondary-foreground" : "text-muted-foreground")}>
         <Icon className="size-4" aria-hidden="true" />{label}
       </Link>;
@@ -39,7 +39,7 @@ export function AppShell({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
     <a href="#main-content" className="sr-only z-[var(--z-overlay)] rounded-control bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
     <aside aria-label={`${roleLabel} sidebar`} className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r bg-sidebar px-5 py-6 lg:flex">
       <Sidebar collapsible="none" className="w-full">
-        <SidebarHeader><Link href={home} className="text-base font-semibold tracking-tight">NSCT Practice Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
+        <SidebarHeader><Link href={home} prefetch="prefetch" className="text-base font-semibold tracking-tight">NSCT Practice Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
         <SidebarContent><nav aria-label="Workspace navigation" className="mt-6 space-y-1">{links()}</nav></SidebarContent>
         <SidebarFooter className="space-y-3 border-t pt-5"><p className="break-words text-sm font-medium">{name || "Your account"}</p><SignOutButton /></SidebarFooter>
       </Sidebar>
@@ -59,7 +59,7 @@ export function AppShell({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
               </Sheet>
             </div>
             <nav aria-label="Breadcrumb" className="min-w-0 text-sm">
-              <ol className="flex min-w-0 items-center gap-2"><li className="hidden sm:block"><Link href={home} className="text-muted-foreground hover:text-foreground">{roleLabel}</Link></li><li aria-hidden="true" className="hidden sm:block"><ChevronRight className="size-3 text-muted-foreground" /></li><li aria-current="page" className="truncate font-medium">{current?.label || "Workspace"}</li></ol>
+              <ol className="flex min-w-0 items-center gap-2"><li className="hidden sm:block"><Link href={home} prefetch="prefetch" className="text-muted-foreground hover:text-foreground">{roleLabel}</Link></li><li aria-hidden="true" className="hidden sm:block"><ChevronRight className="size-3 text-muted-foreground" /></li><li aria-current="page" className="truncate font-medium">{current?.label || "Workspace"}</li></ol>
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2"><ThemeToggle /><div className="lg:hidden"><SignOutButton /></div></div>
@@ -70,3 +70,4 @@ export function AppShell({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
     </div>
   </div></SidebarProvider>;
 }
+

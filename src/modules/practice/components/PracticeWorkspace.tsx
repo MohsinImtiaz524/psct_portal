@@ -28,13 +28,20 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const exitFullscreen = useCallback(async () => {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen().catch(() => undefined);
+    }
+  }, []);
+
   const loadReview = useCallback(async () => {
     const data = await apiRequest<PracticeReviewDTO>(
       `/api/v1/student/attempts/${attemptId}/review`,
     );
     setReview(data);
     setPhase("review");
-  }, [attemptId]);
+    await exitFullscreen();
+  }, [attemptId, exitFullscreen]);
 
   async function handleStart() {
     setError(null);
