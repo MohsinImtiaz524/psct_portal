@@ -189,6 +189,13 @@
     @apply font-sans;
   }
 }
+/* Use a denser desktop scale while keeping mobile controls at the browser's
+   standard size (16px text also prevents automatic zoom on iOS form fields). */
+@media (min-width: 48rem) {
+  html {
+    font-size: 87.5%;
+  }
+}
 /* No decorative motion is essential to operating the portal. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
