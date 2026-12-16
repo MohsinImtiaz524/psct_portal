@@ -79,7 +79,7 @@ export function DesignPreview() {
             <StatusBadge>Draft</StatusBadge><StatusBadge tone="success">Published</StatusBadge><StatusBadge tone="warning">Scheduled</StatusBadge><StatusBadge tone="danger">Disabled</StatusBadge><StatusBadge tone="info">In progress</StatusBadge>
           </div>
           <ConfirmDialog title="Confirm preview action" description="This tests confirmation and failure recovery only. The first confirmation intentionally fails; retry succeeds. No content will be changed."
-            trigger={<Button variant="outline">Review preview action</Button>} confirmLabel="Confirm example"
+            trigger={<Button variant="outline">Review preview action</Button>} confirmLabel="Confirm example" pendingLabel="Confirming example..."
             onConfirm={async () => { if (failOnce.current) { failOnce.current = false; throw new Error("Synthetic failure; never display raw errors"); } setConfirmed(true); }} />
           {confirmed && <p role="status" className="text-sm text-success">Preview action confirmed.</p>}
         </section>

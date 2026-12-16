@@ -5,8 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { AsyncButton } from "@/components/feedback/async-button";
 
-export function ConfirmDialog({ title, description, trigger, confirmLabel, onConfirm, destructive = false }: {
-  title: string; description: string; trigger: ReactElement; confirmLabel: string; onConfirm: () => Promise<void>; destructive?: boolean;
+export function ConfirmDialog({ title, description, trigger, confirmLabel, pendingLabel, onConfirm, destructive = false }: {
+  title: string; description: string; trigger: ReactElement; confirmLabel: string; pendingLabel: string; onConfirm: () => Promise<void>; destructive?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -31,7 +31,7 @@ export function ConfirmDialog({ title, description, trigger, confirmLabel, onCon
         {failed && <p role="alert" className="text-sm text-destructive">We couldn&apos;t complete this action. Please try again.</p>}
         <DialogFooter>
           <Button ref={cancel} type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
-          <AsyncButton type="button" pending={pending} pendingLabel="Confirming..." variant={destructive ? "destructive" : "default"} onClick={confirm}>{confirmLabel}</AsyncButton>
+          <AsyncButton type="button" pending={pending} pendingLabel={pendingLabel} variant={destructive ? "destructive" : "default"} onClick={confirm}>{confirmLabel}</AsyncButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

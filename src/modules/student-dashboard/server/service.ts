@@ -27,10 +27,17 @@ export function createStudentDashboard(db: PrismaClient) {
     async list(principal: Principal, raw: unknown) {
       const account = await profile(principal), input = catalogueQuery.parse(raw);
       const programme = account?.programme || null, programmeId = programme?.lifecycle === "ACTIVE" ? programme.id : undefined;
-      if (input.scope === "programme" && !programmeId) return { profileReady: Boolean(account), programme, items: [], total: 0, page: input.page, limit: input.limit };
+      if (input.scope === "programme" && !programmeId) return { profileReady: Boolean(account), programme, items: [], total: 0, page: input.page, limit: input.limit, ...(input.summary ? { summary: { topics: 0, questions: 0 } } : {}) };
       const where: Prisma.SubjectWhereInput = { lifecycle: "ACTIVE", ...(input.scope === "programme" ? { programmeSubject_subject: { some: { programmeId } } } : { question_subject: { some: published } }), ...(input.search ? { OR: [{ name: { contains: input.search, mode: "insensitive" } }, { code: { contains: input.search, mode: "insensitive" } }] } : {}) };
-      const [rows, total] = await Promise.all([db.subject.findMany({ where, select, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * input.limit, take: input.limit }), db.subject.count({ where })]);
-      return { profileReady: Boolean(account), programme, items: await enrich(rows, programmeId), total, page: input.page, limit: input.limit };
+      const [rows, total, summary] = await Promise.all([
+        db.subject.findMany({ where, select, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * input.limit, take: input.limit }),
+        db.subject.count({ where }),
+        input.summary ? Promise.all([
+          db.topic.count({ where: { lifecycle: "ACTIVE", subject: { is: where } } }),
+          db.question.count({ where: { ...published, subject: { is: where } } }),
+        ]) : Promise.resolve(null),
+      ]);
+      return { profileReady: Boolean(account), programme, items: await enrich(rows, programmeId), total, page: input.page, limit: input.limit, ...(summary ? { summary: { topics: summary[0], questions: summary[1] } } : {}) };
     },
     async subject(principal: Principal, id: string, raw: unknown) {
       const account = await profile(principal), input = catalogueQuery.parse(raw);

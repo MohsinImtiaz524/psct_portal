@@ -183,11 +183,31 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    position: relative;
+    isolation: isolate;
+    background-color: transparent;
   }
   html {
     @apply font-sans;
+    background-color: var(--background);
   }
+}
+.site-breathing-background::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 12% 16%, color-mix(in oklch, var(--chart-5) 8%, transparent), transparent 42%),
+    radial-gradient(ellipse at 90% 78%, color-mix(in oklch, var(--chart-2) 7%, transparent), transparent 44%);
+  background-size: 170% 170%;
+  animation: site-gradient-breathe 28s ease-in-out infinite alternate;
+}
+@keyframes site-gradient-breathe {
+  from { background-position: 0% 35%; }
+  to { background-position: 100% 65%; }
 }
 /* Use a denser desktop scale while keeping mobile controls at the browser's
    standard size (16px text also prevents automatic zoom on iOS form fields). */
@@ -203,5 +223,8 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .site-breathing-background::before {
+    animation: none !important;
   }
 }

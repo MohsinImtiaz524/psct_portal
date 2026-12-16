@@ -73,6 +73,7 @@ export function AssessmentPrecheck({
           type="button"
           disabled={!accepted}
           pending={pending}
+          pendingLabel={isResume ? "Resuming assessment..." : "Starting assessment..."}
           onClick={handleStart}
         >
           <Maximize2 className="mr-2 h-4 w-4" aria-hidden="true" />

@@ -281,7 +281,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           })}
         </div>
         <div className="flex items-center gap-2">
-          <AsyncButton type="button" variant="outline" pending={saving} onClick={saveCurrentProgress}>
+          <AsyncButton type="button" variant="outline" pending={saving} pendingLabel="Saving answers..." onClick={saveCurrentProgress}>
             Save
           </AsyncButton>
         </div>
@@ -346,11 +346,12 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
                 type="button"
                 variant="outline"
                 pending={saving}
+                pendingLabel="Saving answers..."
                 onClick={saveCurrentProgress}
               >
                 Save
               </AsyncButton>
-              <AsyncButton type="button" pending={submitting} onClick={handleSubmit}>
+              <AsyncButton type="button" pending={submitting} pendingLabel="Submitting practice..." onClick={handleSubmit}>
                 Save &amp; Submit
               </AsyncButton>
             </div>
