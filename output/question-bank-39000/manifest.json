@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 1,
+  "totalTarget": 39000,
+  "rowsPresent": 520,
+  "newlyAuthored": 20,
+  "remaining": 38480,
+  "difficultyTargetPerSubject": {
+    "EASY": 150,
+    "MEDIUM": 500,
+    "HARD": 350
+  },
+  "subjects": [
+    {
+      "code": "PROGRAMMING_FUNDAMENTALS",
+      "name": "Programming Fundamentals",
+      "file": "by-subject/PROGRAMMING_FUNDAMENTALS.json",
+      "target": 1000,
+      "rowsPresent": 33,
+      "newlyAuthored": 20,
+      "remaining": 967,
+      "difficulty": {
+        "EASY": 14,
+        "MEDIUM": 12,
+        "HARD": 7
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "OBJECT_ORIENTED_PROGRAMMING",
+      "name": "Object Oriented Programming",
+      "file": "by-subject/OBJECT_ORIENTED_PROGRAMMING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "DATABASE_SYSTEMS",
+      "name": "Database Systems",
+      "file": "by-subject/DATABASE_SYSTEMS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "DATA_STRUCTURES",
+      "name": "Data Structures",
+      "file": "by-subject/DATA_STRUCTURES.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "INFORMATION_SECURITY",
+      "name": "Information Security",
+      "file": "by-subject/INFORMATION_SECURITY.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "ARTIFICIAL_INTELLIGENCE",
+      "name": "Artificial Intelligence",
+      "file": "by-subject/ARTIFICIAL_INTELLIGENCE.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 10,
+        "MEDIUM": 3,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "COMPUTER_NETWORKS",
+      "name": "Computer Networks",
+      "file": "by-subject/COMPUTER_NETWORKS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 12,
+        "MEDIUM": 1,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SOFTWARE_ENGINEERING",
+      "name": "Software Engineering",
+      "file": "by-subject/SOFTWARE_ENGINEERING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 10,
+        "MEDIUM": 3,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "OPERATING_SYSTEMS",
+      "name": "Operating Systems",
+      "file": "by-subject/OPERATING_SYSTEMS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 12,
+        "MEDIUM": 1,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "ANALYSIS_OF_ALGORITHMS",
+      "name": "Analysis of Algorithms",
+      "file": "by-subject/ANALYSIS_OF_ALGORITHMS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 13,
+        "MEDIUM": 0,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "MACHINE_LEARNING",
+      "name": "Machine Learning",
+      "file": "by-subject/MACHINE_LEARNING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 12,
+        "MEDIUM": 1,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "NEURAL_NETWORKS_DEEP_LEARNING",
+      "name": "Artificial Neural Networks & Deep Learning",
+      "file": "by-subject/NEURAL_NETWORKS_DEEP_LEARNING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "NATURAL_LANGUAGE_PROCESSING",
+      "name": "Natural Language Processing",
+      "file": "by-subject/NATURAL_LANGUAGE_PROCESSING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "DATA_MINING",
+      "name": "Data Mining",
+      "file": "by-subject/DATA_MINING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 9,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "DATA_VISUALIZATION",
+      "name": "Data Visualization",
+      "file": "by-subject/DATA_VISUALIZATION.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "BIG_DATA_ANALYTICS",
+      "name": "Big Data Analytics",
+      "file": "by-subject/BIG_DATA_ANALYTICS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 10,
+        "MEDIUM": 3,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "NETWORK_SECURITY",
+      "name": "Network Security",
+      "file": "by-subject/NETWORK_SECURITY.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 10,
+        "MEDIUM": 3,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SECURE_SOFTWARE_DESIGN_DEV",
+      "name": "Secure Software Design and Development",
+      "file": "by-subject/SECURE_SOFTWARE_DESIGN_DEV.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 5,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "DIGITAL_FORENSICS",
+      "name": "Digital Forensics",
+      "file": "by-subject/DIGITAL_FORENSICS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 7,
+        "MEDIUM": 6,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "AUTOMATA_FORMAL_LANGUAGES",
+      "name": "Theory of Automata & Formal Languages",
+      "file": "by-subject/AUTOMATA_FORMAL_LANGUAGES.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 13,
+        "MEDIUM": 0,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "COMPUTER_ARCHITECTURE",
+      "name": "Computer Architecture",
+      "file": "by-subject/COMPUTER_ARCHITECTURE.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 9,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "PARALLEL_DISTRIBUTED_COMPUTING",
+      "name": "Parallel & Distributed Computing",
+      "file": "by-subject/PARALLEL_DISTRIBUTED_COMPUTING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 9,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SOFTWARE_CONSTRUCTION_DEV",
+      "name": "Software Construction & Development",
+      "file": "by-subject/SOFTWARE_CONSTRUCTION_DEV.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 9,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SOFTWARE_QUALITY_ENGINEERING",
+      "name": "Software Quality Engineering",
+      "file": "by-subject/SOFTWARE_QUALITY_ENGINEERING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SOFTWARE_REQUIREMENT_ENGINEERING",
+      "name": "Software Requirement Engineering",
+      "file": "by-subject/SOFTWARE_REQUIREMENT_ENGINEERING.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 9,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "EVOLUTIONARY_BIOLOGY",
+      "name": "Evolutionary Biology",
+      "file": "by-subject/EVOLUTIONARY_BIOLOGY.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 10,
+        "MEDIUM": 3,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "BIOINFORMATICS_COMP_BIOLOGY",
+      "name": "Intro to Bioinformatics & Computational Biology",
+      "file": "by-subject/BIOINFORMATICS_COMP_BIOLOGY.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 5,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "FUNDAMENTALS_OF_GENETICS",
+      "name": "Fundamentals of Genetics",
+      "file": "by-subject/FUNDAMENTALS_OF_GENETICS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 2,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SYSTEM_ANALYSIS",
+      "name": "System Analysis",
+      "file": "by-subject/SYSTEM_ANALYSIS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 7,
+        "MEDIUM": 6,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "ERP_SYSTEMS",
+      "name": "Enterprise Resource Planning Systems",
+      "file": "by-subject/ERP_SYSTEMS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 5,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "MANAGEMENT_INFORMATION_SYSTEMS",
+      "name": "Management of Information Systems",
+      "file": "by-subject/MANAGEMENT_INFORMATION_SYSTEMS.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 5,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "MOBILE_MULTIMEDIA",
+      "name": "Mobile Multimedia",
+      "file": "by-subject/MOBILE_MULTIMEDIA.json",
+      "target": 1000,
+      "rowsPresent": 13,
+      "newlyAuthored": 0,
+      "remaining": 987,
+      "difficulty": {
+        "EASY": 7,
+        "MEDIUM": 6,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "GAME_DESIGN_DEVELOPMENT",
+      "name": "Game Design and Development",
+      "file": "by-subject/GAME_DESIGN_DEVELOPMENT.json",
+      "target": 1000,
+      "rowsPresent": 12,
+      "newlyAuthored": 0,
+      "remaining": 988,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "VIDEO_PRODUCTION_TECHNIQUES",
+      "name": "Video Production Techniques",
+      "file": "by-subject/VIDEO_PRODUCTION_TECHNIQUES.json",
+      "target": 1000,
+      "rowsPresent": 12,
+      "newlyAuthored": 0,
+      "remaining": 988,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "WEB_TECHNOLOGIES",
+      "name": "Web Technologies",
+      "file": "by-subject/WEB_TECHNOLOGIES.json",
+      "target": 1000,
+      "rowsPresent": 12,
+      "newlyAuthored": 0,
+      "remaining": 988,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "DB_ADMINISTRATION_MANAGEMENT",
+      "name": "DB Administration & Management",
+      "file": "by-subject/DB_ADMINISTRATION_MANAGEMENT.json",
+      "target": 1000,
+      "rowsPresent": 12,
+      "newlyAuthored": 0,
+      "remaining": 988,
+      "difficulty": {
+        "EASY": 6,
+        "MEDIUM": 6,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SYSTEM_NETWORK_ADMINISTRATION",
+      "name": "System & Network Administration",
+      "file": "by-subject/SYSTEM_NETWORK_ADMINISTRATION.json",
+      "target": 1000,
+      "rowsPresent": 12,
+      "newlyAuthored": 0,
+      "remaining": 988,
+      "difficulty": {
+        "EASY": 8,
+        "MEDIUM": 4,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "DIGITAL_LOGIC_DESIGN",
+      "name": "Digital Logic Design",
+      "file": "by-subject/DIGITAL_LOGIC_DESIGN.json",
+      "target": 1000,
+      "rowsPresent": 12,
+      "newlyAuthored": 0,
+      "remaining": 988,
+      "difficulty": {
+        "EASY": 12,
+        "MEDIUM": 0,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    },
+    {
+      "code": "SIGNALS_SYSTEMS",
+      "name": "Signals & Systems",
+      "file": "by-subject/SIGNALS_SYSTEMS.json",
+      "target": 1000,
+      "rowsPresent": 12,
+      "newlyAuthored": 0,
+      "remaining": 988,
+      "difficulty": {
+        "EASY": 11,
+        "MEDIUM": 1,
+        "HARD": 0
+      },
+      "status": "IN_PROGRESS"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomInt } from "node:crypto";
 import { getDb } from "@/lib/server/db";
 import { DomainError } from "@/lib/server/errors";
 import type {
@@ -9,6 +10,15 @@ import type {
 } from "./contracts";
 
 const PRACTICE_BATCH_SIZE = 10;
+
+function shuffle<T>(items: T[]): T[] {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swapIndex = randomInt(index + 1);
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
 
 export async function startOrResumePractice(
   studentId: string,
@@ -82,33 +92,66 @@ export async function startOrResumePractice(
       questionIds = mistakes.map((m) => m.questionId);
     }
 
-    const candidates = await tx.question.findMany({
-      where: {
-        subjectId: input.subjectId,
-        ...(input.topicId ? { topicId: input.topicId } : {}),
-        ...(input.mistakeRevision ? { id: { in: questionIds } } : {}),
-        status: "PUBLISHED",
-        visibility: "PRACTICE",
-        currentPublishedVersionId: { not: null },
-        ...(input.mode === "SEQUENTIAL" && !input.mistakeRevision
-          ? {
-              studentQuestionProgress_question: {
-                none: { studentId, covered: true },
-              },
-            }
-          : {}),
-      },
-      orderBy:
-        input.mode === "SEQUENTIAL"
-          ? [{ practiceSequence: "asc" }, { createdAt: "asc" }]
-          : [{ createdAt: "desc" }],
-      take: input.mode === "RANDOM" ? PRACTICE_BATCH_SIZE * 5 : PRACTICE_BATCH_SIZE,
+    const questionWhere = {
+      subjectId: input.subjectId,
+      ...(input.topicId ? { topicId: input.topicId } : {}),
+      ...(input.mistakeRevision ? { id: { in: questionIds } } : {}),
+      status: "PUBLISHED" as const,
+      visibility: "PRACTICE" as const,
+      currentPublishedVersionId: { not: null },
+      ...(input.mode === "SEQUENTIAL" && !input.mistakeRevision
+        ? {
+            studentQuestionProgress_question: {
+              none: { studentId, covered: true },
+            },
+          }
+        : {}),
+    };
+    const randomCandidateCount =
+      input.mode === "RANDOM" ? await tx.question.count({ where: questionWhere }) : 0;
+    const randomOffset = randomCandidateCount > PRACTICE_BATCH_SIZE
+      ? randomInt(randomCandidateCount)
+      : 0;
+    const candidateOrder = [
+      { practiceSequence: "asc" as const },
+      { createdAt: "asc" as const },
+      { id: "asc" as const },
+    ];
+    let candidates = await tx.question.findMany({
+      where: questionWhere,
+      orderBy: candidateOrder,
+      ...(input.mode === "RANDOM"
+        ? {
+            ...(randomOffset > 0 ? { skip: randomOffset } : {}),
+            take: Math.min(PRACTICE_BATCH_SIZE, randomCandidateCount),
+          }
+        : { take: PRACTICE_BATCH_SIZE }),
       select: {
         id: true,
         topicId: true,
         currentPublishedVersionId: true,
       },
     });
+
+    if (input.mode === "RANDOM" && randomCandidateCount > PRACTICE_BATCH_SIZE && candidates.length < PRACTICE_BATCH_SIZE) {
+      const wrapped = await tx.question.findMany({
+        where: {
+          ...questionWhere,
+          id: {
+            ...(input.mistakeRevision ? { in: questionIds } : {}),
+            notIn: candidates.map((candidate) => candidate.id),
+          },
+        },
+        orderBy: candidateOrder,
+        take: PRACTICE_BATCH_SIZE - candidates.length,
+        select: {
+          id: true,
+          topicId: true,
+          currentPublishedVersionId: true,
+        },
+      });
+      candidates = [...candidates, ...wrapped];
+    }
 
     if (candidates.length === 0) {
       throw new DomainError(
@@ -122,7 +165,7 @@ export async function startOrResumePractice(
 
     const selected =
       input.mode === "RANDOM"
-        ? [...candidates].sort(() => Math.random() - 0.5).slice(0, PRACTICE_BATCH_SIZE)
+        ? shuffle(candidates).slice(0, PRACTICE_BATCH_SIZE)
         : candidates.slice(0, PRACTICE_BATCH_SIZE);
 
     const attempt = await tx.attempt.create({

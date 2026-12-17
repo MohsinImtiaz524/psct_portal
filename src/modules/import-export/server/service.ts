@@ -8,7 +8,7 @@ import { DomainError } from "@/lib/server/errors";
 import { contentHash } from "@/modules/questions/server/content";
 import { createQuestionService } from "@/modules/questions/server/service";
 import { questionListSchema } from "@/modules/questions/contracts";
-import { confirmSchema, importRowSchema, uploadSchema, type CanonicalRow } from "../contracts";
+import { MAX_ROWS, confirmSchema, importRowSchema, uploadSchema, type CanonicalRow } from "../contracts";
 import { parseFile, sample, serialize } from "./formats";
 const digestOf = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const unavailable = () => new DomainError("NOT_FOUND", "This import is unavailable.", 404);
@@ -71,7 +71,7 @@ export function createTransferService(db: PrismaClient, schema = "public") {
     },
     async detail(principal: Principal, id: string) {
       await authorize(principal);
-      const job = await db.importJob.findFirst({ where: { id, actorId: principal.id, dataset: "PRACTICE_QUESTIONS" }, select: { id: true, status: true, policy: true, totalCount: true, validCount: true, invalidCount: true, committedCount: true, skippedCount: true, contentDigest: true, expiresAt: true, createdAt: true, targetSubject: { select: { name: true } }, importRow_job: { orderBy: { rowNo: "asc" }, take: 100, select: { rowNo: true, state: true, errorsJson: true, canonicalJson: true } } } });
+      const job = await db.importJob.findFirst({ where: { id, actorId: principal.id, dataset: "PRACTICE_QUESTIONS" }, select: { id: true, status: true, policy: true, totalCount: true, validCount: true, invalidCount: true, committedCount: true, skippedCount: true, contentDigest: true, expiresAt: true, createdAt: true, targetSubject: { select: { name: true } }, importRow_job: { orderBy: { rowNo: "asc" }, take: MAX_ROWS, select: { rowNo: true, state: true, errorsJson: true, canonicalJson: true } } } });
       if (!job) throw unavailable(); const { targetSubject, importRow_job, ...item } = job;
       return wire({ ...item, subjectName: targetSubject?.name || "Subject", rows: importRow_job.map(row => { const canonical = row.canonicalJson as Record<string, unknown>; return { rowNo: row.rowNo, state: row.state, errors: row.errorsJson as string[], externalId: String(canonical.externalId || ""), stem: String(canonical.stem || "").slice(0, 200) }; }) });
     },
@@ -82,7 +82,7 @@ export function createTransferService(db: PrismaClient, schema = "public") {
         await authorize(principal, tx, true);
         await tx.$queryRaw`SELECT id FROM ${tableIdentifier(schema, "subjects")} WHERE id=${identity.targetSubjectId}::uuid FOR UPDATE`;
         await tx.$queryRaw`SELECT id FROM ${tableIdentifier(schema, "import_jobs")} WHERE id=${id}::uuid FOR UPDATE`;
-        const job = await tx.importJob.findFirst({ where: { id, actorId: principal.id }, include: { importRow_job: { orderBy: { rowNo: "asc" }, take: 100 } } });
+        const job = await tx.importJob.findFirst({ where: { id, actorId: principal.id }, include: { importRow_job: { orderBy: { rowNo: "asc" }, take: MAX_ROWS } } });
         if (!job || job.contentDigest !== input.digest) throw new DomainError("CONFLICT", "Preview does not match this confirmation.", 409);
         if (job.status === "COMPLETED") return { id, committedCount: job.committedCount, published: false };
         if (job.status !== "PREVIEW" || !job.expiresAt || job.expiresAt.getTime() <= Date.now()) throw new DomainError("EXPIRED", "Preview expired or was cancelled. Upload the file again.", 409);

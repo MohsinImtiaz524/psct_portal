@@ -31,7 +31,7 @@ function inspectJson(text: string) {
   }
 }
 export async function parseFile(bytes: Buffer, format: "JSON" | "EXCEL", fileName: string): Promise<unknown[]> {
-  if (bytes.length < 4 || bytes.length > MAX_BYTES) throw invalid("Files must be between 4 bytes and 1 MiB.");
+  if (bytes.length < 4 || bytes.length > MAX_BYTES) throw invalid(`Files must be between 4 bytes and ${MAX_BYTES / 1024 / 1024} MiB.`);
   let rows: unknown[];
   if (format === "JSON") {
     if (!fileName.toLowerCase().endsWith(".json")) throw invalid("Choose a .json file.");
