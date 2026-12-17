@@ -20,6 +20,7 @@ function subscribeConnection(callback: () => void) {
 
 function AccountMenu({ name, onNavigate }: { name: string | null; onNavigate?: () => void }) {
   const { resolvedTheme, setTheme } = useTheme();
+  const themeReady = useSyncExternalStore(() => () => {}, () => true, () => false);
   const menuRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function closeOutside(event: PointerEvent) {
@@ -41,7 +42,7 @@ function AccountMenu({ name, onNavigate }: { name: string | null; onNavigate?: (
       <p className="px-2.5 py-2 text-xs font-medium text-muted-foreground">Account</p>
       <Link href="/profile" onClick={onNavigate} className="flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none hover:bg-accent focus-visible:bg-accent"><UserRound className="size-4" aria-hidden="true" />Profile</Link>
       <Link href="/settings" onClick={onNavigate} className="flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none hover:bg-accent focus-visible:bg-accent"><Settings className="size-4" aria-hidden="true" />Settings</Link>
-      <button type="button" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className="flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent">{resolvedTheme === "dark" ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}Switch to {resolvedTheme === "dark" ? "light" : "dark"} theme</button>
+      <button type="button" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className="flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent">{!themeReady ? <Sun className="size-4" aria-hidden="true" /> : resolvedTheme === "dark" ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}Switch to {!themeReady ? "light" : resolvedTheme === "dark" ? "light" : "dark"} theme</button>
       <div className="my-2 border-t" />
       <div className="rounded-md border border-destructive/20 bg-destructive/[0.06] px-2 text-destructive [&_button]:w-full [&_button]:justify-start [&_button]:px-0 [&_button]:text-destructive [&_button:hover]:bg-destructive/[0.06] [&_button:focus-visible]:ring-destructive/30"><SignOutButton /></div>
     </div>

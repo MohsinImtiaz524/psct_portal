@@ -42,7 +42,7 @@ export async function startOrResumePractice(
 
     const profile = await tx.studentProfile.findUnique({
       where: { userId: studentId },
-      select: { programmeId: true, university: true, semester: true },
+      select: { programmeId: true, university: { select: { name: true } }, semester: true },
     });
 
     if (!profile) {
@@ -134,7 +134,7 @@ export async function startOrResumePractice(
         topicId: input.topicId ?? null,
         mode: input.mode,
         programmeIdAtStart: profile.programmeId,
-        universityAtStart: profile.university,
+        universityAtStart: profile.university.name,
         semesterAtStart: profile.semester,
         assignedCount: selected.length,
         policyVersion: "1.0",

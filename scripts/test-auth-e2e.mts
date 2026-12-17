@@ -69,7 +69,8 @@ try {
   const password="Synthetic test password "+randomBytes(8).toString("hex");const passwordHash=await hash(password,12);
   const programme=await db.programme.create({data:{code:"AUTH_TEST",name:"Synthetic test programme"}});
   const student=await db.user.create({data:{name:"Synthetic Student",email:"student@example.invalid",passwordHash,emailVerified:new Date()}});
-  await db.studentProfile.create({data:{userId:student.id,programmeId:programme.id,university:"Synthetic University",semester:1}});
+  const university=await db.university.create({data:{name:"Synthetic University"}});
+  await db.studentProfile.create({data:{userId:student.id,programmeId:programme.id,universityId:university.id,semester:1}});
   await db.user.create({data:{name:"Synthetic Admin",email:"admin@example.invalid",passwordHash,emailVerified:new Date(),role:"ADMIN"}});
   stage="local capture servers";
   await new Promise<void>(resolve=>smtp.listen(0,"127.0.0.1",resolve));smtpListening=true;

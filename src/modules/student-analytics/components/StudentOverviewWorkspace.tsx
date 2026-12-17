@@ -9,7 +9,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, ErrorState } from "@/components/feedback/states";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { buttonVariants } from "@/components/ui/button";
-import type { StudentHistoryItemDTO, StudentHistoryPageDTO } from "../contracts";
+import { StreakCard } from "./StreakCard";
+import type { StudentHistoryItemDTO, StudentHistoryPageDTO, StudentStreakDTO } from "../contracts";
 
 function accuracy(item: StudentHistoryItemDTO) {
   const answered = item.correctCount + item.incorrectCount;
@@ -34,6 +35,10 @@ export function StudentOverviewWorkspace({ userId, name }: { userId: string; nam
     queryKey: ["student-overview", userId, "recent-practice"],
     queryFn: () => apiRequest<StudentHistoryPageDTO>("/api/v1/student/history?page=1&limit=5"),
   });
+  const streakQuery = useQuery({
+    queryKey: ["student-overview", userId, "streak"],
+    queryFn: () => apiRequest<StudentStreakDTO>("/api/v1/student/streak"),
+  });
 
   if (query.isPending) return <LoadingState label="Loading your learning overview" />;
   if (query.isError || !query.data) return <ErrorState title="Your overview could not load" description="Your practice history is still saved. Try loading it again." onRetry={() => void query.refetch()} />;
@@ -50,6 +55,8 @@ export function StudentOverviewWorkspace({ userId, name }: { userId: string; nam
       description="See how your recent practice is going and pick up where you left off."
       actions={<Link href="/subjects" className={buttonVariants({ variant: "outline" })}>Browse subjects <ArrowRight aria-hidden="true" /></Link>}
     />
+
+    <StreakCard data={streakQuery.data} isLoading={streakQuery.isPending} isError={streakQuery.isError} onRetry={() => void streakQuery.refetch()} />
 
     <section aria-label="Recent practice summary" className="grid gap-3 sm:grid-cols-3">
       <SummaryCard icon={Activity} label="Practice sessions" value={query.data.total.toLocaleString()} detail="Completed or finalized" />

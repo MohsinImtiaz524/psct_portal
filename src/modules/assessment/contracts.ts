@@ -122,6 +122,7 @@ export interface FinalizeAttemptResultDTO {
   skippedCount: number;
   assignedCount: number;
   durationSeconds: number;
+  streakDayEarned: boolean;
 }
 
 export interface IncidentReportResultDTO {

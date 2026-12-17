@@ -7,7 +7,7 @@ import { AdminReportsWorkspace } from "@/modules/admin-reports/components/AdminR
 async function Content() {
   const user = await pagePrincipal();
   if (user.role !== "ADMIN") redirect("/dashboard");
-  return <AdminReportsWorkspace />;
+  return <AdminReportsWorkspace userId={user.id} />;
 }
 
 export default function AdminReportsPage() {

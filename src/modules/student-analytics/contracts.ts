@@ -39,3 +39,11 @@ export interface StudentAnalyticsDTO {
   overallAccuracyPercent: number | null;
   bySubject: StudentSubjectAccuracyDTO[];
 }
+
+export interface StudentStreakDTO {
+  currentStreak: number;
+  bestStreak: number;
+  todayQualified: boolean;
+  qualifyingQuestionsToday: number;
+  week: { date: string; weekday: string; earned: boolean; isToday: boolean }[];
+}

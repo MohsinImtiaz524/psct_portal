@@ -11,17 +11,17 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState } from "@/components/feedback/states";
 import type { AdminOverviewDTO, AdminStudentReportsPageDTO } from "../contracts";
 
-export function AdminReportsWorkspace() {
+export function AdminReportsWorkspace({ userId }: { userId: string }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
 
   const overviewQuery = useQuery({
-    queryKey: ["admin-reports-overview"],
+    queryKey: ["admin-reports-overview", userId],
     queryFn: () => apiRequest<AdminOverviewDTO>("/api/v1/admin/reports/overview"),
   });
 
   const studentsQuery = useQuery({
-    queryKey: ["admin-reports-students", page, search],
+    queryKey: ["admin-reports-students", userId, page, search],
     queryFn: () =>
       apiRequest<AdminStudentReportsPageDTO>(
         `/api/v1/admin/reports/students?page=${page}&limit=20&search=${encodeURIComponent(search)}`,

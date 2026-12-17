@@ -330,6 +330,7 @@ export async function finalizeAttempt(
       where: { id: attemptId, studentId },
       select: {
         id: true,
+        kind: true,
         status: true,
         startedAt: true,
         finalizedAt: true,
@@ -372,6 +373,7 @@ export async function finalizeAttempt(
         skippedCount: existingResult.skippedCount,
         assignedCount: existingResult.assignedCount,
         durationSeconds: existingResult.durationSeconds,
+        streakDayEarned: false,
       };
     }
 
@@ -442,6 +444,31 @@ export async function finalizeAttempt(
       },
     });
 
+    let streakDayEarned = false;
+    const answeredQuestionCount = correctCount + incorrectCount;
+    if (attempt.kind === "PRACTICE" && answeredQuestionCount >= 5) {
+      const insertedDay = await tx.$queryRaw<{ activityDate: string }[]>`
+        INSERT INTO student_practice_days (
+          student_id, activity_date, qualifying_attempt_count, answered_question_count
+        ) VALUES (
+          ${studentId}::uuid,
+          (${now}::timestamptz AT TIME ZONE 'Asia/Karachi')::date,
+          1,
+          ${answeredQuestionCount}
+        )
+        ON CONFLICT (student_id, activity_date) DO NOTHING
+        RETURNING to_char(activity_date, 'YYYY-MM-DD') AS "activityDate"
+      `;
+      streakDayEarned = insertedDay.length === 1;
+      if (!streakDayEarned) await tx.$executeRaw`
+        UPDATE student_practice_days SET
+          qualifying_attempt_count = student_practice_days.qualifying_attempt_count + 1,
+          answered_question_count = student_practice_days.answered_question_count + ${answeredQuestionCount}
+        WHERE student_id = ${studentId}::uuid
+          AND activity_date = (${now}::timestamptz AT TIME ZONE 'Asia/Karachi')::date
+      `;
+    }
+
     await tx.attemptItemResult.createMany({
       data: itemResults,
     });
@@ -469,6 +496,7 @@ export async function finalizeAttempt(
       skippedCount,
       assignedCount: attempt.assignedCount,
       durationSeconds,
+      streakDayEarned,
     };
   }, { maxWait: 10000, timeout: 20000 });
 }

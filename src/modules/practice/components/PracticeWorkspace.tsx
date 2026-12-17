@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { Flag, ChevronLeft, ChevronRight, CheckCircle2, XCircle, MinusCircle } from "lucide-react";
+import { Flag, ChevronLeft, ChevronRight, CheckCircle2, XCircle, MinusCircle, Flame } from "lucide-react";
 import type { Option, SignalType } from "@/generated/prisma/client";
 import { apiRequest } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
@@ -13,15 +14,19 @@ import { Notice } from "@/components/feedback/notice";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { AssessmentPrecheck } from "@/modules/assessment/components/AssessmentPrecheck";
 import { BrowserGuard } from "@/modules/assessment/components/BrowserGuard";
-import type { AssessmentAttemptDTO, LeaseStateDTO } from "@/modules/assessment/contracts";
+import type { AssessmentAttemptDTO, FinalizeAttemptResultDTO, LeaseStateDTO } from "@/modules/assessment/contracts";
 import type { PracticeReviewDTO } from "@/modules/practice/contracts";
+import type { StudentStreakDTO } from "@/modules/student-analytics/contracts";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
+  const queryClient = useQueryClient();
   const [phase, setPhase] = useState<"loading" | "precheck" | "active" | "review" | "error">("loading");
   const [attempt, setAttempt] = useState<AssessmentAttemptDTO | null>(null);
   const [lease, setLease] = useState<LeaseStateDTO | null>(null);
   const [review, setReview] = useState<PracticeReviewDTO | null>(null);
+  const [streakCelebration, setStreakCelebration] = useState<{ currentStreak: number | null; bestStreak: number | null } | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, Option | null>>({});
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
@@ -170,7 +175,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         selectedOption: answers[item.id] ?? null,
         flagged: flagged[item.id] ?? false,
       }));
-      await apiRequest(
+      const result = await apiRequest<FinalizeAttemptResultDTO>(
         `/api/v1/student/attempts/${attemptId}/finalize`,
         {
           leaseToken: lease.leaseToken,
@@ -178,6 +183,19 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           items,
         },
       );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["student-overview"] }),
+        queryClient.invalidateQueries({ queryKey: ["student-history"] }),
+        queryClient.invalidateQueries({ queryKey: ["student-analytics"] }),
+      ]);
+      if (result.streakDayEarned) {
+        try {
+          const streak = await apiRequest<StudentStreakDTO>("/api/v1/student/streak");
+          setStreakCelebration({ currentStreak: streak.currentStreak, bestStreak: streak.bestStreak });
+        } catch {
+          setStreakCelebration({ currentStreak: null, bestStreak: null });
+        }
+      }
       await loadReview();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to submit practice set.");
@@ -208,6 +226,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     if (!review) return <LoadingState label="Loading practice review" />;
     return (
       <div className="space-y-6">
+        <StreakCelebrationDialog streak={streakCelebration} onClose={() => setStreakCelebration(null)} />
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-6">
           <div>
             <h1 className="text-xl font-semibold">Practice Results</h1>
@@ -402,4 +421,31 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
       </div>
     </div>
   );
+}
+
+function StreakCelebrationDialog({ streak, onClose }: {
+  streak: { currentStreak: number | null; bestStreak: number | null } | null;
+  onClose: () => void;
+}) {
+  const open = streak !== null;
+  const title = streak?.currentStreak === 1 ? "Your streak has started!" : streak && streak.currentStreak !== null ? "Your streak continues!" : "Practice day counted!";
+  const description = streak?.currentStreak === null || streak?.currentStreak === undefined
+    ? "You completed enough practice to count today toward your streak. Keep building your learning habit."
+    : `You have a ${streak.currentStreak}-day practice streak. Keep it going with another qualifying session tomorrow.`;
+  return <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+    <DialogContent className="sm:max-w-sm">
+      <DialogHeader className="items-center pt-3 text-center">
+        <span className="flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary"><Flame className="size-9" aria-hidden="true" /></span>
+        <DialogTitle className="text-xl">{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
+      {streak?.currentStreak !== null && streak?.currentStreak !== undefined && <div className="flex justify-center gap-8 rounded-surface bg-muted/50 p-4 text-center">
+        <p><span className="block text-3xl font-semibold tabular-nums">{streak.currentStreak}</span><span className="text-xs text-muted-foreground">Current days</span></p>
+        <p><span className="block text-3xl font-semibold tabular-nums">{streak.bestStreak}</span><span className="text-xs text-muted-foreground">Best days</span></p>
+      </div>}
+      <DialogFooter>
+        <Button className="w-full" onClick={onClose}>Continue review</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>;
 }

@@ -134,9 +134,9 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
     async getProfile(principal: Principal) {
       const user = await db.user.findUnique({ where: { id: principal.id }, select: publicUser });
       checkActor(user, principal);
-      const profile = await db.studentProfile.findUnique({ where: { userId: principal.id }, select: { university: true, programmeId: true, semester: true } });
+      const profile = await db.studentProfile.findUnique({ where: { userId: principal.id }, select: { universityId: true, university: { select: { name: true } }, programmeId: true, semester: true } });
       const programmes = user!.role === "STUDENT" ? await db.programme.findMany({ where: { OR: [{ lifecycle: "ACTIVE" }, ...(profile ? [{ id: profile.programmeId }] : [])] }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" }, take: 100 }) : [];
-      return { id: user!.id, name: user!.name, email: user!.email, role: user!.role, profile, programmes };
+      return { id: user!.id, name: user!.name, email: user!.email, role: user!.role, profile: profile && { universityId: profile.universityId, universityName: profile.university.name, programmeId: profile.programmeId, semester: profile.semester }, programmes };
     },
     async updateProfile(principal: Principal, raw: unknown) {
       const academic = principal.role === "STUDENT" ? studentProfileSchema.parse(raw) : null;
@@ -144,10 +144,12 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
       await db.$transaction(async tx => {
         checkActor(await lockUser(tx, principal.id), principal);
         if (academic) {
-          const current = await tx.studentProfile.findUnique({ where: { userId: principal.id }, select: { programmeId: true } });
+          const current = await tx.studentProfile.findUnique({ where: { userId: principal.id }, select: { programmeId: true, universityId: true } });
+          const university = await tx.university.findUnique({ where: { id: academic.universityId }, select: { id: true } });
+          if (!university) throw new DomainError("UNIVERSITY_UNAVAILABLE", "Choose a university from the available list.", 422);
           const programme = await tx.programme.findUnique({ where: { id: academic.programmeId }, select: { lifecycle: true } });
           if (!programme || (programme.lifecycle !== "ACTIVE" && current?.programmeId !== academic.programmeId)) throw new DomainError("PROGRAMME_UNAVAILABLE", "Choose an available programme.", 422);
-          await tx.studentProfile.upsert({ where: { userId: principal.id }, update: { university: academic.university, programmeId: academic.programmeId, semester: academic.semester }, create: { userId: principal.id, university: academic.university, programmeId: academic.programmeId, semester: academic.semester } });
+          await tx.studentProfile.upsert({ where: { userId: principal.id }, update: { universityId: academic.universityId, programmeId: academic.programmeId, semester: academic.semester }, create: { userId: principal.id, universityId: academic.universityId, programmeId: academic.programmeId, semester: academic.semester } });
         }
         await tx.user.update({ where: { id: principal.id }, data: { name: data.name } });
         await audit(tx, principal.id, "auth.profile_updated");

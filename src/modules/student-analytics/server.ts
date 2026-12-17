@@ -5,7 +5,69 @@ import { getDb } from "@/lib/server/db";
 import type {
   StudentAnalyticsDTO,
   StudentHistoryPageDTO,
+  StudentStreakDTO,
 } from "./contracts";
+
+const STREAK_TIME_ZONE = "Asia/Karachi";
+
+export async function getStudentStreak(studentId: string): Promise<StudentStreakDTO> {
+  const db = getDb();
+  type Summary = { today: string; currentStreak: number; bestStreak: number };
+  const [summary] = await db.$queryRaw<Summary[]>(Prisma.sql`
+    WITH activity_groups AS (
+      SELECT activity_date,
+        activity_date - (ROW_NUMBER() OVER (ORDER BY activity_date))::integer AS run_group
+      FROM student_practice_days
+      WHERE student_id = ${studentId}::uuid
+    ),
+    runs AS (
+      SELECT COUNT(*)::integer AS run_length, MAX(activity_date) AS end_date
+      FROM activity_groups
+      GROUP BY run_group
+    ),
+    local_clock AS (
+      SELECT (timezone(${STREAK_TIME_ZONE}, now()))::date AS today
+    ),
+    latest_day AS (
+      SELECT MAX(d.activity_date) AS activity_date
+      FROM student_practice_days d CROSS JOIN local_clock c
+      WHERE d.student_id = ${studentId}::uuid AND d.activity_date <= c.today
+    )
+    SELECT to_char(c.today, 'YYYY-MM-DD') AS today,
+      COALESCE((SELECT MAX(run_length) FROM runs), 0)::integer AS "bestStreak",
+      COALESCE((
+        SELECT r.run_length FROM runs r, latest_day l
+        WHERE r.end_date = l.activity_date AND l.activity_date >= c.today - 1
+      ), 0)::integer AS "currentStreak"
+    FROM local_clock c
+  `);
+
+  const days = await db.$queryRaw<{ date: string; answeredQuestionCount: number }[]>(Prisma.sql`
+    SELECT to_char(activity_date, 'YYYY-MM-DD') AS date,
+      answered_question_count AS "answeredQuestionCount"
+    FROM student_practice_days
+    WHERE student_id = ${studentId}::uuid
+      AND activity_date BETWEEN (${summary.today}::date - 6) AND ${summary.today}::date
+    ORDER BY activity_date ASC
+  `);
+  const byDate = new Map(days.map(day => [day.date, day.answeredQuestionCount]));
+  const todayQualified = byDate.has(summary.today);
+  const todayDate = new Date(`${summary.today}T00:00:00.000Z`);
+  const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const week = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(todayDate);
+    date.setUTCDate(date.getUTCDate() - (6 - index));
+    const isoDate = date.toISOString().slice(0, 10);
+    return { date: isoDate, weekday: weekdayNames[date.getUTCDay()], earned: byDate.has(isoDate), isToday: isoDate === summary.today };
+  });
+  return {
+    currentStreak: summary.currentStreak,
+    bestStreak: summary.bestStreak,
+    todayQualified,
+    qualifyingQuestionsToday: byDate.get(summary.today) || 0,
+    week,
+  };
+}
 
 export async function getStudentHistory(
   studentId: string,

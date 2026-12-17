@@ -4,7 +4,7 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { Principal } from "@/modules/auth/contracts";
 import { DomainError } from "@/lib/server/errors";
 import { tableIdentifier } from "@/modules/auth/server/rate-limit";
-import { createAcademicSchema, datedActionSchema, listSchema, subjectActionSchema, topicCreateSchema } from "../contracts";
+import { createAcademicSchema, datedActionSchema, listSchema, subjectActionSchema, topicCreateSchema, universityActionSchema, universityCreateSchema, universityListSchema } from "../contracts";
 
 const missing = () => new DomainError("NOT_FOUND", "This record is unavailable.", 404);
 const conflict = () => new DomainError("CONFLICT", "This record changed. Refresh and review before trying again.", 409);
@@ -46,6 +46,27 @@ export function createTaxonomyService(db: PrismaClient, schema = "public") {
     return (id: string) => ({ questions: b.get(id) || 0, published: p.get(id) || 0, topics: t.get(id) || 0, programmes: m.get(id) || 0 });
   }
   return {
+    async listUniversities(principal: Principal, raw: unknown) {
+      await authorize(principal); const input = universityListSchema.parse(raw);
+      const where = input.search ? { name: { contains: input.search, mode: "insensitive" as const } } : {};
+      const [rows, total] = await db.$transaction([db.university.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * input.limit, take: input.limit, select: { id: true, name: true, updatedAt: true, _count: { select: { profiles: true } } } }), db.university.count({ where })]);
+      return wire({ items: rows.map(({ _count, ...row }) => ({ ...row, profileCount: _count.profiles })), total, page: input.page, limit: input.limit });
+    },
+    async createUniversity(principal: Principal, raw: unknown) {
+      const input = universityCreateSchema.parse(raw);
+      return write(principal, async tx => { const row = await tx.university.create({ data: input, select: { id: true, name: true, updatedAt: true } }); await audit(tx, principal, "university.create", "universities", row.id, null, wire(row)); return wire(row); });
+    },
+    async updateUniversity(principal: Principal, id: string, raw: unknown) {
+      const input = universityActionSchema.parse(raw);
+      return write(principal, async tx => {
+        await tx.$queryRaw`SELECT id FROM ${tableIdentifier(schema, "universities")} WHERE id=${id}::uuid FOR UPDATE`;
+        const row = await tx.university.findUnique({ where: { id }, select: { id: true, name: true, updatedAt: true, _count: { select: { profiles: true } } } }); if (!row) throw missing();
+        if (row.updatedAt.toISOString() !== input.expectedUpdatedAt) throw conflict();
+        if (input.action === "delete" && row._count.profiles) throw new DomainError("UNIVERSITY_IN_USE", "This university is selected by student profiles. Reassign those students before deleting it.", 409);
+        if (input.action === "delete") { await tx.university.delete({ where: { id } }); await audit(tx, principal, "university.delete", "universities", id, wire({ id, name: row.name, updatedAt: row.updatedAt }), { deleted: true }); return { id, deleted: true }; }
+        const next = await tx.university.update({ where: { id }, data: { name: input.name }, select: { id: true, name: true, updatedAt: true } }); await audit(tx, principal, "university.edit", "universities", id, wire({ id, name: row.name, updatedAt: row.updatedAt }), wire(next)); return wire(next);
+      });
+    },
     async list(principal: Principal, entity: "programmes" | "subjects", raw: unknown) {
       await authorize(principal); const input = listSchema.parse(raw);
       const where = { ...(input.lifecycle !== "ALL" ? { lifecycle: input.lifecycle } : {}), ...(input.search ? { OR: [{ name: { contains: input.search, mode: "insensitive" as const } }, { code: { contains: input.search, mode: "insensitive" as const } }] } : {}) };

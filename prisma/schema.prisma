@@ -175,6 +175,7 @@ model User {
   session_user                    Session[]                 @relation("Session_user")
   authToken_user                  AuthToken[]               @relation("AuthToken_user")
   studentProfile_user             StudentProfile[]          @relation("StudentProfile_user")
+  practiceDays_student             StudentPracticeDay[]      @relation("StudentPracticeDay_student")
   question_creator                Question[]                @relation("Question_creator")
   questionVersion_creator         QuestionVersion[]         @relation("QuestionVersion_creator")
   mockTest_creator                MockTest[]                @relation("MockTest_creator")
@@ -266,16 +267,40 @@ model Programme {
 
 model StudentProfile {
   userId      String    @id @map("user_id") @db.Uuid
-  university  String
+  universityId String   @map("university_id") @db.Uuid
   programmeId String    @map("programme_id") @db.Uuid
   semester    Int
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   user        User      @relation("StudentProfile_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   programme   Programme @relation("StudentProfile_programme", fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  university  University @relation("StudentProfile_university", fields: [universityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([programmeId, userId])
   @@map("student_profiles")
+}
+
+model University {
+  id        String           @id @default(uuid()) @db.Uuid
+  name      String           @unique
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profiles  StudentProfile[] @relation("StudentProfile_university")
+
+  @@index([name, id])
+  @@map("universities")
+}
+
+model StudentPracticeDay {
+  studentId             String   @map("student_id") @db.Uuid
+  activityDate          DateTime @map("activity_date") @db.Date
+  qualifyingAttemptCount Int     @map("qualifying_attempt_count")
+  answeredQuestionCount Int      @map("answered_question_count")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  student               User     @relation("StudentPracticeDay_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([studentId, activityDate], map: "student_practice_days_pkey")
+  @@map("student_practice_days")
 }
 
 model Subject {

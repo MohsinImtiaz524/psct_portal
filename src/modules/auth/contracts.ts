@@ -7,7 +7,7 @@ export const passwordSchema = z.string().min(12, "Use at least 12 characters.").
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(72).refine(passwordBytes) }).strict();
 const name = z.string().trim().min(2, "Enter your full name.").max(100).regex(/^[^\p{Cc}]+$/u, "Remove control characters.");
 export const academicFields = {
-  university: z.string().trim().min(2, "Enter your university.").max(160),
+  universityId: z.uuid("Choose a university from the list."),
   programmeId: z.uuid("Choose a programme."),
   semester: z.number().int().min(1).max(20),
 };

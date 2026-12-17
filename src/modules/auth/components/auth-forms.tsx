@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AccountForm } from "./account-form";
 import { clearAccountCache } from "./cache-boundary";
 import { apiRequest, ApiError } from "@/lib/api-client";
@@ -13,9 +13,10 @@ import { AsyncButton } from "@/components/feedback/async-button";
 import { useState } from "react";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { LogOut } from "lucide-react";
+import { LoadingState } from "@/components/feedback/loading-state";
 
 type Programme = { id: string; name: string; code: string };
-export type ProfileView = { id: string; name: string | null; email: string; role: "STUDENT" | "ADMIN"; profile: { university: string; programmeId: string; semester: number } | null; programmes: Programme[] };
+export type ProfileView = { id: string; name: string | null; email: string; role: "STUDENT" | "ADMIN"; profile: { universityId: string; universityName: string; programmeId: string; semester: number } | null; programmes: Programme[] };
 const passwordFields = [{ name: "password" as const, label: "New password", type: "password" as const, autoComplete: "new-password", description: "At least 12 characters, up to 72 UTF-8 bytes." }, { name: "confirmPassword" as const, label: "Confirm password", type: "password" as const, autoComplete: "new-password" }];
 
 export function LoginForm() {
@@ -60,9 +61,12 @@ export function TokenForm({ purpose }: { purpose: "verify" | "reset" }) {
 }
 export function ProfileForm({ data }: { data: ProfileView }) {
   const query = useQueryClient();
+  const universities = useQuery({ queryKey: ["universities", "profile"], queryFn: () => apiRequest<{ id: string; name: string }[]>("/api/v1/universities") });
   if (data.role === "ADMIN") return <AccountForm schema={adminProfileSchema} defaults={{name:data.name || ""}} fields={[{name:"name",label:"Full name",autoComplete:"name"}]} submitLabel="Save profile" pendingLabel="Saving..." onSubmit={(values)=>apiRequest("/api/v1/me", values,"PATCH")} />;
-  return <AccountForm schema={studentProfileSchema} defaults={{name:data.name || "", university:data.profile?.university || "",programmeId:data.profile?.programmeId || "",semester:data.profile?.semester || 1}}
-    fields={[{name:"name",label:"Full name",autoComplete:"name"},{name:"university",label:"University",autoComplete:"organization"},{name:"programmeId",label:"Programme",options:data.programmes},{name:"semester",label:"Semester",type:"number"}]}
+  if (universities.isPending) return <LoadingState label="Loading university choices" />;
+  if (universities.isError) return <div className="space-y-4"><Notice tone="error" title="University choices could not load">Your profile is unchanged. Reload this page to try again.</Notice></div>;
+  return <AccountForm schema={studentProfileSchema} defaults={{name:data.name || "", universityId:data.profile?.universityId || "",programmeId:data.profile?.programmeId || "",semester:data.profile?.semester || 1}}
+    fields={[{name:"name",label:"Full name",autoComplete:"name"},{name:"universityId",label:"University",options:universities.data},{name:"programmeId",label:"Programme",options:data.programmes},{name:"semester",label:"Semester",type:"number"}]}
     submitLabel="Save profile" pendingLabel="Saving..." onSubmit={async(values)=>{const result=await apiRequest<{message:string}>("/api/v1/me",values,"PATCH");await query.cancelQueries({queryKey:["student-dashboard",data.id]});await query.invalidateQueries({queryKey:["student-dashboard",data.id]});return result;}} />;
 }
 export function PasswordForm() {
