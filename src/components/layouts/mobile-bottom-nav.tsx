@@ -73,24 +73,7 @@ function isPrimaryRouteActive(pathname: string, href: string, role: Role) {
     (role === "STUDENT" && href === "/subjects" && pathname.startsWith("/practice/"));
 }
 
-function SolidNavigationIcon({ href, icon: Icon }: { href: string; icon: LucideIcon }) {
-  const className = "size-5 shrink-0";
-  const cutout = "var(--secondary)";
-
-  if (href === "/dashboard") return <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="5" rx="1.5" /><rect x="13" y="10" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /></svg>;
-  if (href === "/admin") return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><path fill="currentColor" d="M12 2.4 20 5v6c0 5.1-3.2 8.5-8 10.6C7.2 19.5 4 16.1 4 11V5l8-2.6Z" /><path d="m8.2 11.8 2.4 2.4 5.3-5.3" fill="none" stroke={cutout} strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" /></svg>;
-  if (["/subjects", "/admin/subjects", "/admin/imports"].includes(href)) return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><path fill="currentColor" d="M3 5.5A2.5 2.5 0 0 1 5.5 3H10a2 2 0 0 1 2 2v15a3 3 0 0 0-3-3H5.5A2.5 2.5 0 0 0 3 19.5v-14Z" /><path fill="currentColor" d="M21 5.5A2.5 2.5 0 0 0 18.5 3H14a2 2 0 0 0-2 2v15a3 3 0 0 1 3-3h3.5a2.5 2.5 0 0 1 2.5 2.5v-14Z" /><path d="M12 5v14" fill="none" stroke={cutout} strokeWidth="1.5" /></svg>;
-  if (href === "/history") return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor" /><path d="M12 7v5l3.5 2" fill="none" stroke={cutout} strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" /></svg>;
-  if (["/performance", "/admin/reports"].includes(href)) return <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1" /><rect x="10" y="7" width="4" height="13" rx="1" /><rect x="16" y="3" width="4" height="17" rx="1" /></svg>;
-  if (href === "/profile") return <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0H4Z" /></svg>;
-  if (href === "/settings") return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><path fill="currentColor" d="M10.3 2h3.4l.7 3.1 1.3.7 2.9-1.2 1.7 2.9-2.2 2.2v1.5l2.2 2.2-1.7 2.9-2.9-1.2-1.3.7-.7 3.1h-3.4l-.7-3.1-1.3-.7-2.9 1.2-1.7-2.9 2.2-2.2v-1.5L3.7 7.5l1.7-2.9 2.9 1.2 1.3-.7L10.3 2Z" /><circle cx="12" cy="11.7" r="3" fill={cutout} /></svg>;
-  if (["/admin/programmes", "/admin/universities"].includes(href)) return <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5L2 8Z" /><path d="M6 10v5.2c3.6 3.2 8.4 3.2 12 0V10l-6 3-6-3Z" /><path d="M21 9v6" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" /></svg>;
-  if (href === "/admin/questions") return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor" /><path d="M9.8 9a2.3 2.3 0 1 1 3.9 1.6c-1 .9-1.7 1.2-1.7 2.9" fill="none" stroke={cutout} strokeLinecap="round" strokeWidth="2" /><circle cx="12" cy="17" r="1" fill={cutout} /></svg>;
-  if (href === "/more") return <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>;
-  return <Icon className={className} aria-hidden="true" />;
-}
-
-function NavigationGlyph({ href, icon: Icon, active }: { href: string; icon: LucideIcon; active: boolean }) {
+function NavigationGlyph({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
   const reduceMotion = useReducedMotion();
   const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" as const };
 
@@ -104,7 +87,7 @@ function NavigationGlyph({ href, icon: Icon, active }: { href: string; icon: Luc
         transition={transition}
         className="absolute inset-0 flex items-center justify-center"
       >
-        {active ? <SolidNavigationIcon href={href} icon={Icon} /> : <Icon className="size-5" aria-hidden="true" />}
+        <Icon className="size-5" strokeWidth={active ? 2.25 : 2} aria-hidden="true" />
       </motion.span>
     </AnimatePresence>
   </span>;
@@ -113,14 +96,15 @@ function NavigationGlyph({ href, icon: Icon, active }: { href: string; icon: Luc
 function ActivePillIndicator({ role }: { role: Role }) {
   const reduceMotion = useReducedMotion();
   const transition = reduceMotion ? { duration: 0 } : { type: "spring" as const, stiffness: 520, damping: 36 };
-  return <motion.span layoutId={`mobile-nav-active-${role}`} transition={transition} className="absolute inset-0 z-0 rounded-full border border-primary/20 bg-secondary shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]" />;
+  return <motion.span layoutId={`mobile-nav-active-${role}`} transition={transition} className="absolute inset-0 z-0 rounded-full border border-primary/50 bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_2px_8px_rgb(0_0_0/0.16)]" />;
 }
 
-function MoreSheet({ role, pathname, secondaryLinks, isActive }: {
+function MoreSheet({ role, pathname, secondaryLinks, isActive, previousActive }: {
   role: Role;
   pathname: string;
   secondaryLinks: NavigationItem[];
   isActive: boolean;
+  previousActive: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { resolvedTheme, setTheme } = useTheme();
@@ -144,7 +128,7 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive }: {
           active ? "bg-secondary text-secondary-foreground" : "text-foreground",
         )}
       >
-        <NavigationGlyph href={href} icon={Icon} active={active} />
+        <NavigationGlyph icon={Icon} active={active} />
         {label}
       </Link>
     );
@@ -161,15 +145,16 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive }: {
             aria-expanded={open}
             className={cn(
               "relative isolate flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-0.5 text-[0.625rem] font-medium leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none active:scale-[0.97]",
-              moreSelected ? "text-secondary-foreground"
+              moreSelected ? "text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted/70",
             )}
           />
         }
       >
         {moreSelected && <ActivePillIndicator role={role} />}
+        {!moreSelected && !previousActive && <span aria-hidden="true" className="absolute right-[-0.25rem] top-1/4 z-20 h-1/2 w-px bg-border/60" />}
         <span className="relative z-10 flex flex-col items-center justify-center gap-1">
-          <NavigationGlyph href="/more" icon={Ellipsis} active={moreSelected} />
+          <NavigationGlyph icon={Ellipsis} active={moreSelected} />
           <span>More</span>
         </span>
       </SheetTrigger>
@@ -195,7 +180,7 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive }: {
                   active ? "bg-secondary text-secondary-foreground" : "text-foreground",
                 )}
               >
-                <NavigationGlyph href={href} icon={Icon} active={active} />
+                <NavigationGlyph icon={Icon} active={active} />
                 {label}
               </Link>
             );
@@ -235,18 +220,23 @@ export function MobileBottomNav({ role }: { role: Role }) {
     (role === "ADMIN" && pathname === "/profile") ||
     pathname === "/settings" ||
     secondaryLinks.some((item) => isRouteActive(pathname, item.href));
+  const lastPrimary = primary.at(-1);
+  const lastPrimaryActive = lastPrimary ? isPrimaryRouteActive(pathname, lastPrimary.href, role) : false;
 
   return (
     <div className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[calc(100%-1rem)] lg:hidden">
       <nav
         aria-label="Primary mobile navigation"
         className={cn(
-          "grid gap-0.5 rounded-[2rem] border border-white/55 bg-background/80 px-1.5 py-1.5 shadow-popup ring-1 ring-black/5 backdrop-blur-lg backdrop-saturate-150 dark:border-white/10 dark:ring-white/5",
+          "grid gap-0.5 rounded-[2rem] border border-border/70 bg-background/80 px-1.5 py-1.5 shadow-popup ring-1 ring-border/30 backdrop-blur-lg backdrop-saturate-150",
           compact ? "grid-cols-5" : "grid-cols-6",
         )}
       >
-        {primary.map(({ href, label, shortLabel, icon: Icon }) => {
+        {primary.map(({ href, label, shortLabel, icon: Icon }, index) => {
           const active = isPrimaryRouteActive(pathname, href, role);
+          const nextActive = index < primary.length - 1
+            ? isPrimaryRouteActive(pathname, primary[index + 1].href, role)
+            : moreActive;
           return (
             <Link
               key={href}
@@ -258,19 +248,20 @@ export function MobileBottomNav({ role }: { role: Role }) {
               className={cn(
                 "relative isolate flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-0.5 text-[0.625rem] font-medium leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none active:scale-[0.97]",
                 active
-                  ? "text-secondary-foreground"
+                  ? "text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted/70",
               )}
             >
               {active && <ActivePillIndicator role={role} />}
+              {!active && !nextActive && <span aria-hidden="true" className="absolute right-[-0.25rem] top-1/4 z-20 h-1/2 w-px bg-border/60" />}
               <span className="relative z-10 flex flex-col items-center justify-center gap-1">
-                <NavigationGlyph href={href} icon={Icon} active={active} />
+                <NavigationGlyph icon={Icon} active={active} />
                 <span className="max-w-full truncate">{shortLabel}</span>
               </span>
             </Link>
           );
         })}
-        <MoreSheet role={role} pathname={pathname} secondaryLinks={secondaryLinks} isActive={moreActive} />
+        <MoreSheet role={role} pathname={pathname} secondaryLinks={secondaryLinks} isActive={moreActive} previousActive={lastPrimaryActive} />
       </nav>
     </div>
   );

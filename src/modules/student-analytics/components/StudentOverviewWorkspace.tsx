@@ -24,7 +24,7 @@ function duration(seconds: number) {
 }
 
 function SummaryCard({ icon: Icon, label, value, detail }: { icon: typeof Activity; label: string; value: string; detail: string }) {
-  return <article className="flex min-h-28 items-center justify-center gap-4 rounded-surface border bg-card p-5 text-center shadow-subtle sm:justify-start sm:text-left">
+  return <article className="flex min-h-28 w-full max-w-xs items-center gap-4 rounded-surface border bg-card p-5 text-left shadow-subtle sm:max-w-none">
     <span className="flex size-12 shrink-0 items-center justify-center rounded-surface bg-primary/10 text-primary"><Icon className="size-5" aria-hidden="true" /></span>
     <div className="min-w-0"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</p></div>
   </article>;
@@ -49,23 +49,25 @@ export function StudentOverviewWorkspace({ userId, name }: { userId: string; nam
   const recentAccuracy = answered > 0 ? `${Math.round((correct / answered) * 100)}%` : "—";
   const firstName = name?.trim().split(/\s+/)[0];
 
-  return <div className="mx-auto w-full max-w-5xl space-y-7">
+  return <div className="mx-auto w-full max-w-4xl space-y-7">
     <PageHeader
       title={firstName ? `Welcome back, ${firstName}` : "Your learning overview"}
       description="See how your recent practice is going and pick up where you left off."
       actions={<Link href="/subjects" className={buttonVariants({ variant: "outline" })}>Browse subjects <ArrowRight aria-hidden="true" /></Link>}
     />
 
-    <StreakCard data={streakQuery.data} isLoading={streakQuery.isPending} isError={streakQuery.isError} onRetry={() => void streakQuery.refetch()} />
+    <div className="mx-auto w-full max-w-xs sm:max-w-4xl">
+      <StreakCard data={streakQuery.data} isLoading={streakQuery.isPending} isError={streakQuery.isError} onRetry={() => void streakQuery.refetch()} />
+    </div>
 
-    <section aria-label="Recent practice summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <section aria-label="Recent practice summary" className="mx-auto grid w-full justify-items-center gap-3 sm:grid-cols-2 sm:justify-items-stretch xl:grid-cols-3">
       <SummaryCard icon={Activity} label="Practice sessions" value={query.data.total.toLocaleString()} detail="Completed or finalized" />
       <SummaryCard icon={BookOpen} label="Questions answered" value={answered.toLocaleString()} detail="Across your latest 5 sessions" />
       <SummaryCard icon={Target} label="Recent accuracy" value={recentAccuracy} detail="Correct answers out of answered questions" />
     </section>
 
-    <section aria-labelledby="recent-practice-title" className="space-y-4">
-      <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-end sm:justify-between sm:text-left">
+    <section aria-labelledby="recent-practice-title" className="mx-auto w-full max-w-xs space-y-4 sm:max-w-4xl">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h2 id="recent-practice-title" className="text-page font-semibold tracking-tight">Recent practice</h2><p className="mt-1 text-sm text-muted-foreground">Your latest sessions with their scores and review links.</p></div>
         {query.data.total > 0 && <Link href="/history" className={buttonVariants({ variant: "ghost", size: "sm" })}>View history <ArrowRight aria-hidden="true" /></Link>}
       </div>
@@ -74,13 +76,13 @@ export function StudentOverviewWorkspace({ userId, name }: { userId: string; nam
         <div className="overflow-hidden rounded-surface border bg-card shadow-subtle">
           {recent.map((item) => {
             const scoreAccuracy = accuracy(item);
-            return <Link key={item.attemptId} href={`/practice/${item.attemptId}`} className="group flex flex-wrap items-center justify-center gap-4 border-b p-4 text-center last:border-b-0 hover:bg-primary/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:justify-between sm:px-5 sm:text-left">
-              <div className="flex min-w-0 items-center justify-center gap-3 sm:justify-start">
+            return <Link key={item.attemptId} href={`/practice/${item.attemptId}`} className="group flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0 hover:bg-primary/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-surface bg-primary/10 text-primary"><BookOpen className="size-5" aria-hidden="true" /></span>
                 <div className="min-w-0"><p className="truncate font-semibold transition-colors group-hover:text-primary">{item.subjectName}</p><p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><span>{new Date(item.finalizedAt).toLocaleString()}</span><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" aria-hidden="true" />{duration(item.durationSeconds)}</span></p></div>
               </div>
-              <div className="flex items-center justify-center gap-3 sm:justify-end">
-                <div className="text-center sm:text-right"><p className="font-semibold tabular-nums">{item.correctCount} / {item.assignedCount}</p><p className="text-xs text-muted-foreground">{scoreAccuracy === null ? "No answers scored" : `${scoreAccuracy}% accuracy`}</p></div>
+              <div className="flex items-center gap-3 pl-14 sm:pl-0">
+                <div className="text-right"><p className="font-semibold tabular-nums">{item.correctCount} / {item.assignedCount}</p><p className="text-xs text-muted-foreground">{scoreAccuracy === null ? "No answers scored" : `${scoreAccuracy}% accuracy`}</p></div>
                 <StatusBadge tone={item.status === "SUBMITTED" ? "success" : "neutral"}>{item.status.replaceAll("_", " ")}</StatusBadge>
                 <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
               </div>

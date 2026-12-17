@@ -382,28 +382,30 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           })}
         </div>
 
-        <div className="flex items-center justify-between pt-2">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
           <Button
             type="button"
             variant="outline"
             disabled={currentIndex === 0}
             onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+            className="w-full sm:w-auto"
           >
             <ChevronLeft className="mr-1 h-4 w-4" />
             Previous
           </Button>
           {currentIndex === attempt.items.length - 1 ? (
-            <div className="flex items-center gap-2">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
               <AsyncButton
                 type="button"
                 variant="outline"
                 pending={saving}
                 pendingLabel="Saving answers..."
                 onClick={saveCurrentProgress}
+                className="w-full sm:w-auto"
               >
                 Save
               </AsyncButton>
-              <AsyncButton type="button" pending={submitting} pendingLabel="Submitting practice..." onClick={handleSubmit}>
+              <AsyncButton type="button" pending={submitting} pendingLabel="Submitting practice..." onClick={handleSubmit} className="w-full sm:w-auto">
                 Save &amp; Submit
               </AsyncButton>
             </div>
@@ -412,6 +414,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
               type="button"
               variant="outline"
               onClick={() => setCurrentIndex((i) => Math.min(attempt.items.length - 1, i + 1))}
+              className="w-full sm:w-auto"
             >
               Next
               <ChevronRight className="ml-1 h-4 w-4" />

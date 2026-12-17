@@ -4,7 +4,7 @@ export function PageHeader({ title, description, actions, level = 1 }: { title: 
   const Heading = level === 1 ? "h1" : "h2";
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-3">
         <Heading className="text-page font-semibold tracking-tight text-foreground">{title}</Heading>
         {description && <p className="max-w-reading text-sm leading-relaxed text-muted-foreground">{description}</p>}
       </div>
