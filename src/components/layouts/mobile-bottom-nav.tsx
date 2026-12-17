@@ -224,7 +224,7 @@ export function MobileBottomNav({ role }: { role: Role }) {
   const lastPrimaryActive = lastPrimary ? isPrimaryRouteActive(pathname, lastPrimary.href, role) : false;
 
   return (
-    <div className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[calc(100%-1rem)] lg:hidden">
+    <div className="fixed inset-x-2 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[calc(100%-1rem)] lg:hidden">
       <nav
         aria-label="Primary mobile navigation"
         className={cn(
