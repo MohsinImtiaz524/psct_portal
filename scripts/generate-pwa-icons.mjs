@@ -10,6 +10,7 @@ async function renderIcon(size) {
     .resize(size - margin * 2, size - margin * 2, { fit: "contain" })
     .extend({ top: margin, bottom: margin, left: margin, right: margin, background: "#ffffff" })
     .flatten({ background: "#ffffff" })
+    .ensureAlpha()
     .png()
     .toBuffer();
 }
