@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/providers/app-providers";
+import { VercelAnalytics } from "@/components/analytics/vercel-analytics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,10 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NSCT Practice Portal",
+  title: "NSCT Prep Portal",
   description: "Independent NSCT preparation and mock testing.",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "NSCT Portal" },
-  icons: { apple: "/pwa-icon-192.png" },
+  applicationName: "NSCT Prep Portal",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "NSCT Prep Portal" },
+  icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#faf9ff", width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -29,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="site-breathing-background min-h-full flex flex-col"><AppProviders>{children}</AppProviders></body>
+      <body className="site-breathing-background min-h-full flex flex-col"><AppProviders>{children}</AppProviders><VercelAnalytics /></body>
     </html>
   );
 }

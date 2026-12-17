@@ -46,7 +46,7 @@ test("student self-signup, SMTP link, explicit verification, login, own profile 
   await page.getByRole("button",{name:"Save profile"}).click();await expect(page.getByText("Profile updated.",{exact:true})).toBeVisible({timeout:30000});
   const me=await page.request.get("/api/v1/me");const json=await me.json();expect(json.data.role).toBe("STUDENT");expect(json.data.name).toBe("Updated Browser Student");expect(JSON.stringify(json)).not.toMatch(/passwordHash|tokenHash|access_token/);
   // Navigate below the persistent account layout; its parent Suspense cannot cover these transitions.
-  await page.getByRole("link",{name:"NSCT Practice Portal",exact:true}).click();
+  await page.getByRole("link",{name:"NSCT Prep Portal",exact:true}).click();
   await expect(page).toHaveURL(/\/dashboard$/,{timeout:30000});
   await expect(page.getByRole("heading",{name:"Welcome, Updated Browser Student"})).toBeVisible({timeout:30000});
   await page.getByRole("link",{name:"Security",exact:true}).click();

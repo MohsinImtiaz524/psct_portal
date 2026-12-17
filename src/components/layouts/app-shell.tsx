@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, ChevronRight, Menu, Moon, Settings, Sun, UserRound, WifiOff } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff } from "lucide-react";
 import { useTheme } from "next-themes";
 import { SignOutButton } from "@/modules/auth/components/auth-forms";
 import { accountNavigation } from "./navigation";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarProvider } from "@/components/ui/sidebar";
 import { PwaInstallNotice, PwaInstallProvider } from "@/components/layouts/pwa-install-prompt";
 import { MobileBottomNav } from "@/components/layouts/mobile-bottom-nav";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import Image from "next/image";
 
 function subscribeConnection(callback: () => void) {
   window.addEventListener("online", callback); window.addEventListener("offline", callback);
@@ -47,35 +47,6 @@ function AccountMenu({ name, onNavigate }: { name: string | null; onNavigate?: (
       <div className="rounded-md border border-destructive/20 bg-destructive/[0.06] px-2 text-destructive [&_button]:w-full [&_button]:justify-start [&_button]:px-0 [&_button]:text-destructive [&_button:hover]:bg-destructive/[0.06] [&_button:focus-visible]:ring-destructive/30"><SignOutButton /></div>
     </div>
   </details>;
-}
-
-function MobileNavigationMenu({ role, currentLabel }: { role: "STUDENT" | "ADMIN"; currentLabel: string }) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const navigation = accountNavigation(role);
-
-  return <Sheet open={open} onOpenChange={setOpen}>
-    <SheetTrigger render={<button type="button" aria-label={`Open navigation. Current page: ${currentLabel}`} aria-expanded={open}
-      className="flex min-h-11 min-w-0 items-center gap-2 rounded-control px-2 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-      <Menu className="size-5 shrink-0" aria-hidden="true" />
-      <span className="max-w-[45vw] truncate text-sm font-semibold">{currentLabel}</span>
-    </button>} />
-    <SheetContent side="left" className="w-[min(20rem,calc(100vw-2rem))] overflow-y-auto">
-      <SheetHeader>
-        <SheetTitle>NSCT Practice Portal</SheetTitle>
-        <SheetDescription>{role === "ADMIN" ? "Administrator" : "Student"} workspace navigation</SheetDescription>
-      </SheetHeader>
-      <nav aria-label="Workspace navigation" className="space-y-1 px-4 pb-6">
-        {navigation.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
-          return <Link key={href} href={href} prefetch="prefetch" aria-current={active ? "page" : undefined} onClick={() => setOpen(false)}
-            className={`flex min-h-12 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "bg-secondary text-secondary-foreground" : "text-foreground"}`}>
-            <Icon className="size-4 shrink-0" aria-hidden="true" />{label}
-          </Link>;
-        })}
-      </nav>
-    </SheetContent>
-  </Sheet>;
 }
 
 function MobileProfileLink() {
@@ -133,7 +104,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
   return <div className="flex min-h-dvh w-full bg-transparent" data-slot="app-shell">
     <a href="#main-content" className="sr-only z-[var(--z-overlay)] rounded-control bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
     <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar px-5 py-6 lg:flex">
-      <SidebarHeader><Link href={home} prefetch="prefetch" className="text-base font-semibold tracking-tight">NSCT Practice Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
+      <SidebarHeader><Link href={home} prefetch="prefetch" className="flex items-center gap-2 text-base font-semibold tracking-tight"><Image src="/pwa-icon.svg" alt="" width={30} height={30} className="rounded-md bg-white p-1" />NSCT Prep Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
       <SidebarContent><nav aria-label="Workspace navigation" className="mt-6 space-y-1">{links()}</nav></SidebarContent>
     </Sidebar>
     <div className="min-w-0 flex-1">
@@ -150,7 +121,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
       </header>
       <header className={`fixed inset-x-0 top-[env(safe-area-inset-top)] z-40 border-b border-border/80 bg-background shadow-subtle transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none lg:hidden ${mobileHeaderVisible ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"}`}>
         <div className="flex min-h-14 items-center justify-between gap-2 px-3">
-          <MobileNavigationMenu role={role} currentLabel={currentLabel} />
+          <p aria-current="page" className="min-w-0 truncate px-2 text-sm font-semibold">{currentLabel}</p>
           <div className="flex shrink-0 items-center gap-1">
             <button type="button" disabled aria-label="Notifications are not available yet" title="Notifications are not available yet"
               className="flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed">

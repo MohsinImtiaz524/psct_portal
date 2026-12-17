@@ -1,4 +1,4 @@
-﻿# NSCT Practice Portal — UI/UX and Journey Review
+﻿# NSCT Prep Portal — UI/UX and Journey Review
 
 **Reviewed:** 15 December 2026  
 **Scope:** Implemented routes and interactions in `nsct-platform/src`; compared against `user-journey-map.md` and `sitemap.md`. This is a source review, not a live browser usability test. Screens explicitly deferred in the project plan are marked as roadmap gaps rather than defects in shipped UI.

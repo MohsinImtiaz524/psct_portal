@@ -1,4 +1,4 @@
-# NSCT Practice Portal
+# NSCT Prep Portal
 
 Next.js App Router modular monolith, TypeScript, Base UI/Nova, Prisma 7 and Neon PostgreSQL. Deploy as one full-stack Vercel project with Root Directory set to nsct-platform and Node.js 22. No deployment has been performed.
 

@@ -83,7 +83,7 @@ export function PwaInstallNotice() {
   const [showHelp, setShowHelp] = useState(false);
   if (installed || dismissed) return null;
   return <section aria-label="Install the portal app" className="flex flex-col gap-4 rounded-surface border border-primary/15 bg-primary/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-    <div className="flex min-w-0 items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Download className="size-5" aria-hidden="true" /></span><div><h2 className="font-semibold">Get the NSCT Portal app</h2><p className="text-sm text-muted-foreground">Add it to your device for quick access.</p></div></div>
+    <div className="flex min-w-0 items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Download className="size-5" aria-hidden="true" /></span><div><h2 className="font-semibold">Get the NSCT Prep Portal app</h2><p className="text-sm text-muted-foreground">Add it to your device for quick access.</p></div></div>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:justify-end">
       <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground"><Checkbox checked={dismissed} onCheckedChange={(checked) => { if (checked) dismiss(); }} />Don’t show this again</label>
       <Button type="button" onClick={async () => { if (!canPrompt || !(await install())) setShowHelp(true); }}><Download aria-hidden="true" />Install app</Button>
@@ -96,7 +96,7 @@ export function PwaInstallSettings() {
   const { installed, canPrompt, isIOS, install } = usePwaInstall();
   const [showHelp, setShowHelp] = useState(false);
   return <section aria-labelledby="install-app-title" className="max-w-reading space-y-4 rounded-surface border bg-card p-6 shadow-subtle sm:p-8">
-    <div className="flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Download className="size-5" aria-hidden="true" /></span><div><h2 id="install-app-title" className="font-semibold">Install the app</h2><p className="mt-1 text-sm text-muted-foreground">Add NSCT Practice Portal to your device for quicker access.</p></div></div>
+    <div className="flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Download className="size-5" aria-hidden="true" /></span><div><h2 id="install-app-title" className="font-semibold">Install the app</h2><p className="mt-1 text-sm text-muted-foreground">Add NSCT Prep Portal to your device for quicker access.</p></div></div>
     {installed ? <p role="status" className="text-sm text-muted-foreground">The app is already installed on this device.</p> : <Button type="button" onClick={async () => { if (!canPrompt || !(await install())) setShowHelp(true); }}><Download aria-hidden="true" />Install app</Button>}
     {showHelp && !installed && <InstallHelp isIOS={isIOS} />}
   </section>;
