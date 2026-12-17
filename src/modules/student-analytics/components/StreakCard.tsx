@@ -22,15 +22,15 @@ export function StreakCard({ data, isLoading, isError, onRetry }: {
       ? "Answer at least 5 questions in a practice session today to keep your streak going."
       : "Answer at least 5 questions in a practice session to start a streak.";
 
-  return <section aria-labelledby="practice-streak-title" className="rounded-surface border bg-card p-5 shadow-subtle sm:p-6">
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="flex items-center gap-3">
+  return <section aria-labelledby="practice-streak-title" className="rounded-surface border bg-card p-5 text-center shadow-subtle sm:p-6 sm:text-left">
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-surface bg-primary/10 text-primary"><Flame className="size-6" aria-hidden="true" /></span>
         <div><h2 id="practice-streak-title" className="font-semibold">Practice streak</h2><p className="mt-0.5 text-sm text-muted-foreground">{message}</p></div>
       </div>
-      <div className="flex gap-5">
-        <p className="text-right"><span className="block text-2xl font-semibold tabular-nums">{data.currentStreak}</span><span className="text-xs text-muted-foreground">Current days</span></p>
-        <p className="text-right"><span className="block text-2xl font-semibold tabular-nums">{data.bestStreak}</span><span className="text-xs text-muted-foreground">Best days</span></p>
+      <div className="flex justify-center gap-5 sm:justify-end">
+        <p className="text-center sm:text-right"><span className="block text-2xl font-semibold tabular-nums">{data.currentStreak}</span><span className="text-xs text-muted-foreground">Current days</span></p>
+        <p className="text-center sm:text-right"><span className="block text-2xl font-semibold tabular-nums">{data.bestStreak}</span><span className="text-xs text-muted-foreground">Best days</span></p>
       </div>
     </div>
     <div className="mt-5 grid grid-cols-7 gap-2 border-t pt-4" role="group" aria-label="Practice activity this week">
@@ -42,6 +42,6 @@ export function StreakCard({ data, isLoading, isError, onRetry }: {
         {day.isToday && <span className="text-[10px] font-medium text-muted-foreground">Today</span>}
       </div>)}
     </div>
-    {!data.todayQualified && <div className="mt-4"><Link href="/subjects" className={buttonVariants({ variant: "outline", size: "sm" })}>Practice now</Link></div>}
+    {!data.todayQualified && <div className="mt-4 flex justify-center sm:justify-start"><Link href="/subjects" className={buttonVariants({ variant: "outline", size: "sm" })}>Practice now</Link></div>}
   </section>;
 }

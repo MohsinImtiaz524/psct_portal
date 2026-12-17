@@ -17,12 +17,31 @@ function logAuthenticationFailure(error: Error) {
   const details = error as Error & { type?: unknown; code?: unknown; cause?: unknown };
   const cause = details.cause && typeof details.cause === "object" ? details.cause as { err?: unknown; code?: unknown } : undefined;
   const underlying = cause?.err instanceof Error ? cause.err as Error & { code?: unknown } : undefined;
+  const type = safeDiagnosticCode(details.type);
+  const causeName = safeDiagnosticCode(underlying?.name);
+  const causeCode = safeDiagnosticCode(underlying?.code ?? cause?.code);
+
+  // Bad credentials and unreadable/expired session cookies are expected auth
+  // outcomes. Logging them as errors makes Next's development overlay report
+  // them as application failures, even though the login screen handles them.
+  if (type === "CredentialsSignin") {
+    console.warn("Credentials sign-in was rejected.", { code: safeDiagnosticCode(details.code) ?? "credentials" });
+    return;
+  }
+
+  const invalidSessionToken = type === "JWTSessionError" &&
+    (underlying?.message === "Invalid JWT" || ["JWEDecryptionFailed", "JWEInvalid", "JWTExpired", "JWTInvalid"].includes(causeName ?? ""));
+  if (invalidSessionToken) {
+    console.warn("Discarding an unreadable authentication session cookie.", { cause: causeName ?? "InvalidJWT" });
+    return;
+  }
+
   console.error("Authentication request failed", {
-    name: error.name,
-    type: safeDiagnosticCode(details.type),
+    name: safeDiagnosticCode(error.name) ?? "UnknownError",
+    type: type ?? "UnknownAuthError",
     code: safeDiagnosticCode(details.code),
-    cause: underlying?.name,
-    causeCode: safeDiagnosticCode(underlying?.code ?? cause?.code),
+    cause: causeName ?? (cause ? "UnknownError" : undefined),
+    causeCode,
   });
 }
 
