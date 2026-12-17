@@ -33,6 +33,7 @@ export function PerformanceWorkspace({ userId }: { userId: string }) {
       <PageHeader
         title="Performance"
         description="Practice accuracy and question coverage across your subjects."
+        hideTitleOnMobile
       />
 
       {data.totalAttempts === 0 ? (

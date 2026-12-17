@@ -50,7 +50,7 @@ export function StudentWorkspace({ userId }: { userId: string }) {
   const query = useQuery({ queryKey: ["student-dashboard", userId, "catalogue", requestQuery], queryFn: () => apiRequest<StudentCatalogue>(`/api/v1/student/subjects?${requestQuery}`), placeholderData: keepPreviousData });
   const data = query.data;
   const subjectCards = data?.items.map(subject => <SubjectCard key={subject.id} subject={subject} />);
-  return <div className="space-y-6"><PageHeader title="Your subjects" description="Explore your programme's core and domain subjects, or browse published practice content across programmes." actions={<Link href="/profile" className={buttonVariants({ variant: "outline" })}>Edit profile</Link>} />
+  return <div className="space-y-6"><PageHeader title="Your subjects" description="Explore your programme's core and domain subjects, or browse published practice content across programmes." hideTitleOnMobile actions={<Link href="/profile" className={buttonVariants({ variant: "outline" })}>Edit profile</Link>} />
     {query.isPending ? <LoadingState label="Loading your subjects" /> : <>
       {query.isError && <ErrorState title="Subjects could not load" description="Your filters are retained. Check your connection and try again." onRetry={() => void query.refetch()} />}
       {data && <>

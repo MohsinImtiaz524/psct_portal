@@ -73,17 +73,17 @@ function MobileNavigationMenu({ role, currentLabel }: { role: "STUDENT" | "ADMIN
             <Icon className="size-4 shrink-0" aria-hidden="true" />{label}
           </Link>;
         })}
-        <Link href="/profile" aria-current={pathname === "/profile" ? "page" : undefined} onClick={() => setOpen(false)}
-          className="flex min-h-12 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <UserRound className="size-4 shrink-0" aria-hidden="true" />Profile
-        </Link>
-        <Link href="/settings" aria-current={pathname === "/settings" ? "page" : undefined} onClick={() => setOpen(false)}
-          className="flex min-h-12 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <Settings className="size-4 shrink-0" aria-hidden="true" />Settings
-        </Link>
       </nav>
     </SheetContent>
   </Sheet>;
+}
+
+function MobileProfileLink() {
+  const pathname = usePathname();
+  return <Link href="/profile" aria-label="Open profile" aria-current={pathname === "/profile" ? "page" : undefined} title="Profile"
+    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary outline-none transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring">
+    <UserRound className="size-5" aria-hidden="true" />
+  </Link>;
 }
 
 export function AppShell({ role, name, children }: { role: "STUDENT" | "ADMIN"; name: string | null; children: ReactNode }) {
@@ -156,7 +156,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
               className="flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed">
               <Bell className="size-5" aria-hidden="true" />
             </button>
-            <AccountMenu name={name} />
+            <MobileProfileLink />
           </div>
         </div>
         {!online && <div role="status" className="flex items-center justify-center gap-2 border-t bg-warning-surface px-4 py-1.5 text-xs text-warning"><WifiOff aria-hidden="true" className="size-4 shrink-0" />You are offline. Unsaved changes may need to be retried.</div>}

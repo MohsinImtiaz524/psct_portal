@@ -38,6 +38,7 @@ export function HistoryWorkspace({ userId }: { userId: string }) {
       <PageHeader
         title="Attempt History"
         description="Review your completed practice sets and explanations."
+        hideTitleOnMobile
       />
 
       {query.data.total === 0 ? (

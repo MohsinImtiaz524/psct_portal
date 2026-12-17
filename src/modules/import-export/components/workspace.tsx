@@ -53,7 +53,7 @@ export function TransferWorkspace({ userId }: { userId: string }) {
     catch (failure) { setError(failure instanceof Error ? failure.message : "Action failed. Retry safely."); await refresh(); throw failure; }
   }
   const job = detail.data;
-  return <div className="space-y-6"><PageHeader title="Import & export" description="Append practice questions through one Excel/JSON workflow. Existing questions, sequences, attempts and progress are retained." />
+  return <div className="space-y-6"><PageHeader title="Import & export" description="Append practice questions through one Excel/JSON workflow. Existing questions, sequences, attempts and progress are retained." hideTitleOnMobile />
     <div className="flex flex-wrap gap-3"><DownloadAction label="JSON template" href="/api/v1/admin/transfers/file?kind=template&format=JSON" /><DownloadAction label="Excel template" href="/api/v1/admin/transfers/file?kind=template&format=EXCEL" /></div>
     <form onSubmit={preview} className="max-w-reading space-y-5 rounded-surface border p-5">
       <h2 className="text-section font-medium">1. Upload and preview</h2>

@@ -47,6 +47,7 @@ export function AdminReportsWorkspace({ userId }: { userId: string }) {
       <PageHeader
         title="Reports & Cohort Overview"
         description="Live platform counts and student practice performance."
+        hideTitleOnMobile
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

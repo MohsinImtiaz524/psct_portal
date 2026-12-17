@@ -16,7 +16,6 @@ import {
   Settings,
   ShieldCheck,
   Sun,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { SignOutButton } from "@/modules/auth/components/auth-forms";
@@ -40,7 +39,6 @@ const mobilePrimaryNavigation: Record<Role, MobileNavigationItem[]> = {
     { href: "/subjects", label: "Subjects", shortLabel: "Subjects", icon: BookOpen },
     { href: "/history", label: "History", shortLabel: "History", icon: History },
     { href: "/performance", label: "Performance", shortLabel: "Progress", icon: BarChart3 },
-    { href: "/profile", label: "Profile", shortLabel: "Profile", icon: UserRound },
   ],
   ADMIN: [
     { href: "/admin", label: "Overview", shortLabel: "Overview", icon: ShieldCheck },
@@ -185,7 +183,6 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive, previousActive }:
               </Link>
             );
           })}
-          {role === "ADMIN" && accountLink("/profile", "Profile", UserRound)}
           {accountLink("/settings", "Settings", Settings)}
           <button
             type="button"
@@ -214,10 +211,10 @@ export function MobileBottomNav({ role }: { role: Role }) {
   const compact = useSyncExternalStore(subscribeToSmallMobile, isSmallMobile, () => false);
   const compactOnlyHref = role === "STUDENT" ? "/performance" : "/admin/reports";
   const primary = mobilePrimaryNavigation[role].filter((item) => !compact || item.href !== compactOnlyHref);
+  const columnsClass = primary.length === 3 ? "grid-cols-4" : primary.length === 4 ? "grid-cols-5" : "grid-cols-6";
   const primaryHrefs = new Set(primary.map((item) => item.href));
   const secondaryLinks = accountNavigation(role).filter((item) => !primaryHrefs.has(item.href));
   const moreActive =
-    (role === "ADMIN" && pathname === "/profile") ||
     pathname === "/settings" ||
     secondaryLinks.some((item) => isRouteActive(pathname, item.href));
   const lastPrimary = primary.at(-1);
@@ -229,7 +226,7 @@ export function MobileBottomNav({ role }: { role: Role }) {
         aria-label="Primary mobile navigation"
         className={cn(
           "grid gap-0.5 rounded-[2rem] border border-border/70 bg-background/80 px-1.5 py-1.5 shadow-popup ring-1 ring-border/30 backdrop-blur-lg backdrop-saturate-150",
-          compact ? "grid-cols-5" : "grid-cols-6",
+          columnsClass,
         )}
       >
         {primary.map(({ href, label, shortLabel, icon: Icon }, index) => {
