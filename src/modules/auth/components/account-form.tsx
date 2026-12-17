@@ -1,5 +1,5 @@
 "use client";
-import { Controller, useForm, type DefaultValues, type FieldValues, type Path } from "react-hook-form";
+import { Controller, useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { useId, useRef, useState } from "react";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,21 @@ type AccountFormProps<T extends FieldValues> = {
   schema: z.ZodType<T>; defaults: DefaultValues<T>; fields: FieldSpec<T>[]; submitLabel: string; pendingLabel: string;
   onSubmit: (values: T) => Promise<{ message: string } | void>; disabled?: boolean; hideOnSuccess?: boolean;
 };
+
+function RegisteredAccountField<T extends FieldValues>({ spec, form, disabled }: {
+  spec: FieldSpec<T>; form: UseFormReturn<T>; disabled: boolean;
+}) {
+  const registration = form.register(spec.name, spec.type === "number"
+    ? { setValueAs: (value: string) => value === "" ? "" : Number(value) }
+    : undefined);
+  const error = form.getFieldState(spec.name, form.formState).error?.message;
+
+  return <FormField label={spec.label} description={spec.description} error={error} required={!spec.optional}>
+    {(control) => spec.type === "textarea" ? <Textarea {...control} {...registration} disabled={disabled} rows={5} /> : <Input {...control} {...registration}
+      type={spec.type === "email" || spec.type === "password" || spec.type === "number" ? spec.type : "text"}
+      autoComplete={spec.autoComplete} disabled={disabled} min={spec.type === "number" ? 1 : undefined} max={spec.type === "number" ? 20 : undefined} />}
+  </FormField>;
+}
 
 export function AccountForm<T extends FieldValues>({ schema, defaults, fields, submitLabel, pendingLabel, onSubmit, disabled = false, hideOnSuccess = false }: AccountFormProps<T>) {
   const form = useForm<T>({ defaultValues: defaults });
@@ -42,20 +57,22 @@ export function AccountForm<T extends FieldValues>({ schema, defaults, fields, s
     }
   }
   return (
-    <form noValidate onSubmit={form.handleSubmit(submit)} className="space-y-5" onChange={() => setSuccess(undefined)}>
+    <form noValidate onSubmit={form.handleSubmit(submit)} className="space-y-5" onChange={() => { if (success !== undefined) setSuccess(undefined); }}>
       {failure && <Notice tone="error" title="Please try again">{failure}</Notice>}
       {success && <Notice tone="success" title="Request complete">{success}</Notice>}
       {!(success && hideOnSuccess) && <>
-        {fields.map((spec) => <Controller key={spec.name} control={form.control} name={spec.name} render={({ field, fieldState }) => (
-          <FormField label={spec.label} description={spec.description} error={fieldState.error?.message} required={!spec.optional}>
-            {(control) => spec.name === "universityId" && spec.options ? <UniversityPicker value={String(field.value ?? "")} options={spec.options} onChange={field.onChange} disabled={disabled} control={control} /> : spec.options ? <Select value={String(field.value ?? "")} onValueChange={field.onChange} disabled={disabled}>
-              <SelectTrigger {...control} ref={field.ref} onBlur={field.onBlur} className="h-11 w-full"><SelectValue>{spec.options.find((option) => option.id === field.value)?.name || `Choose ${spec.label.toLowerCase()}`}</SelectValue></SelectTrigger>
-              <SelectContent>{spec.options.map((option) => <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>)}</SelectContent>
-            </Select> : spec.type === "textarea" ? <Textarea {...control} {...field} value={String(field.value ?? "")} disabled={disabled} rows={5} /> : <Input {...control} name={field.name} ref={field.ref} onBlur={field.onBlur} value={typeof field.value === "string" || typeof field.value === "number" ? field.value : ""}
-              type={spec.type || "text"} autoComplete={spec.autoComplete} disabled={disabled} min={spec.type === "number" ? 1 : undefined} max={spec.type === "number" ? 20 : undefined}
-              onChange={(event) => field.onChange(spec.type === "number" ? event.target.value === "" ? "" : Number(event.target.value) : event.target.value)} />}
-          </FormField>
-        )} />)}
+        {fields.map((spec) => {
+          const options = spec.options;
+          if (!options) return <RegisteredAccountField key={spec.name} spec={spec} form={form} disabled={disabled} />;
+          return <Controller key={spec.name} control={form.control} name={spec.name} render={({ field, fieldState }) => (
+            <FormField label={spec.label} description={spec.description} error={fieldState.error?.message} required={!spec.optional}>
+              {(control) => spec.name === "universityId" ? <UniversityPicker value={String(field.value ?? "")} options={options} onChange={field.onChange} disabled={disabled} control={control} /> : <Select value={String(field.value ?? "")} onValueChange={field.onChange} disabled={disabled}>
+                <SelectTrigger {...control} ref={field.ref} onBlur={field.onBlur} className="h-11 w-full"><SelectValue>{options.find((option) => option.id === field.value)?.name || `Choose ${spec.label.toLowerCase()}`}</SelectValue></SelectTrigger>
+                <SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>)}</SelectContent>
+              </Select>}
+            </FormField>
+          )} />;
+        })}
         <AsyncButton type="submit" className="w-full" disabled={disabled} pending={form.formState.isSubmitting} pendingLabel={pendingLabel}>{submitLabel}</AsyncButton>
       </>}
     </form>
