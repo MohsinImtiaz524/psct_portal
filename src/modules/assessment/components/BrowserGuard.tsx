@@ -10,12 +10,14 @@ export interface BrowserGuardProps {
 
 export function BrowserGuard({ active, onIncident }: BrowserGuardProps) {
   const onIncidentRef = useRef(onIncident);
+  const wasFullscreen = useRef(false);
   useEffect(() => {
     onIncidentRef.current = onIncident;
   }, [onIncident]);
 
   useEffect(() => {
     if (!active) return;
+    wasFullscreen.current = Boolean(document.fullscreenElement);
 
     const handleVisibility = () => {
       if (document.visibilityState === "hidden") {
@@ -28,9 +30,11 @@ export function BrowserGuard({ active, onIncident }: BrowserGuardProps) {
     };
 
     const handleFullscreen = () => {
-      if (!document.fullscreenElement) {
+      const isFullscreen = Boolean(document.fullscreenElement);
+      if (wasFullscreen.current && !isFullscreen) {
         onIncidentRef.current("FULLSCREEN_EXIT");
       }
+      wasFullscreen.current = isFullscreen;
     };
 
     const handlePageHide = () => {

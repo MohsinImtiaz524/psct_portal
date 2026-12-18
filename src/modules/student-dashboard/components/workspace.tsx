@@ -17,6 +17,8 @@ import { Notice } from "@/components/feedback/notice";
 import { BookOpen, Box, Brain, Calculator, CircleHelp, Cpu, Database, Globe2, Laptop, Network, Settings, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
+import { AssessmentPrecheck } from "@/modules/assessment/components/AssessmentPrecheck";
+import { DailyStudyReminder } from "./daily-study-reminder";
 
 function useFilters() {
   const params = useSearchParams(), router = useRouter(), pathname = usePathname();
@@ -51,7 +53,7 @@ export function StudentWorkspace({ userId }: { userId: string }) {
   const data = query.data;
   const pendingPractices = useQuery({ queryKey: ["student-dashboard", userId, "pending-practices"], queryFn: () => apiRequest<PendingPractice[]>("/api/v1/student/practice/pending") });
   const subjectCards = data?.items.map(subject => <SubjectCard key={subject.id} subject={subject} />);
-  return <div className="space-y-6"><PageHeader title="Your subjects" description="Explore your programme's core and domain subjects, or browse published practice content across programmes." hideTitleOnMobile actions={<Link href="/profile" className={buttonVariants({ variant: "outline" })}>Edit profile</Link>} />
+  return <div className="space-y-6"><PageHeader title="Your subjects" description="Explore your programme's core and domain subjects, or browse published practice content across programmes." hideTitleOnMobile actions={<Link href="/profile" className={buttonVariants({ variant: "outline" })}>Edit profile</Link>} /><DailyStudyReminder userId={userId} />
     {pendingPractices.data && pendingPractices.data.length > 0 && <section aria-labelledby="continue-practice-title" className="space-y-3 rounded-surface border border-primary/15 bg-card p-4 sm:p-5"><div><h2 id="continue-practice-title" className="text-section font-semibold">Continue practice</h2><p className="text-sm text-muted-foreground">Resume an unfinished session where you left off.</p></div><div className="grid gap-3 sm:grid-cols-2">{pendingPractices.data.map((practice) => <article key={practice.attemptId} className="flex items-center justify-between gap-3 rounded-control border p-3"><div className="min-w-0"><p className="truncate font-medium">{practice.subjectName}{practice.topicName ? ` · ${practice.topicName}` : ""}</p><p className="text-sm text-muted-foreground">{practice.answeredCount} of {practice.assignedCount} answered</p></div><Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/practice/${practice.attemptId}`}>Resume</Link></article>)}</div></section>}
     {query.isPending ? <LoadingState label="Loading your subjects" /> : <>
       {query.isError && <ErrorState title="Subjects could not load" description="Your filters are retained. Check your connection and try again." onRetry={() => void query.refetch()} />}
@@ -72,12 +74,17 @@ export function StudentWorkspace({ userId }: { userId: string }) {
 export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: string }) {
   const router = useRouter();
   const [starting, setStarting] = useState(false);
+  const [confirmStart, setConfirmStart] = useState(false);
+  const [resumeAttemptId, setResumeAttemptId] = useState<string | null>(null);
   const [startError, setStartError] = useRouteFeedbackState<string | null>(null);
   const filters = useFilters();
   const query = useQuery({ queryKey: ["student-dashboard", userId, "subject", id, filters.query], queryFn: () => apiRequest<StudentSubjectDetail>(`/api/v1/student/subjects/${id}?${filters.query}`), placeholderData: keepPreviousData });
+  const pendingPractices = useQuery({ queryKey: ["student-dashboard", userId, "pending-practices"], queryFn: () => apiRequest<PendingPractice[]>("/api/v1/student/practice/pending") });
   if (query.isPending) return <LoadingState label="Loading subject topics" />;
   if (query.isError || !query.data) return <ErrorState title="Subject unavailable" description="It may have been archived or its content is unavailable. Retry or return to your subjects." onRetry={() => void query.refetch()} action={<div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => void query.refetch()}>Retry</Button><Link className={buttonVariants({ variant: "outline" })} href="/subjects">Back to subjects</Link></div>} />;
   const { subject, topics, total, page, limit } = query.data;
+
+  const pendingForSubject = pendingPractices.data?.find((practice) => practice.subjectId === id);
 
   async function handleStartPractice() {
     setStartError(null);
@@ -95,7 +102,8 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
     }
   }
 
-  return <div className="space-y-6"><Link href="/subjects" className="text-sm underline">Back to subjects</Link><PageHeader title={subject.name} description={`${subject.code} · ${subject.publishedCount} published practice questions`} actions={subject.practiceEnabled && subject.publishedCount > 0 ? <AsyncButton pending={starting} pendingLabel="Starting practice..." onClick={handleStartPractice}>Start Practice</AsyncButton> : undefined} /><div className="flex flex-wrap gap-2">{subject.classification && <StatusBadge tone="info">{subject.classification === "CORE" ? "Shared core" : "Domain"}</StatusBadge>}<StatusBadge tone={subject.practiceEnabled ? "success" : "warning"}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</StatusBadge></div>
+  return <div className="space-y-6"><Link href="/subjects" className="text-sm underline">Back to subjects</Link><PageHeader title={subject.name} description={`${subject.code} · ${subject.publishedCount} published practice questions`} actions={subject.practiceEnabled && subject.publishedCount > 0 ? <AsyncButton pending={starting} pendingLabel="Starting practice..." onClick={() => { setResumeAttemptId(pendingForSubject?.attemptId ?? null); setConfirmStart(true); }}>{pendingForSubject ? "Resume Practice" : "Start Practice"}</AsyncButton> : undefined} /><div className="flex flex-wrap gap-2">{subject.classification && <StatusBadge tone="info">{subject.classification === "CORE" ? "Shared core" : "Domain"}</StatusBadge>}<StatusBadge tone={subject.practiceEnabled ? "success" : "warning"}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</StatusBadge></div>
+    {confirmStart && <AssessmentPrecheck title={resumeAttemptId ? "Resume Practice Session" : "Practice Session"} practiceMode isResume={Boolean(resumeAttemptId)} description={resumeAttemptId ? "Your saved answers are waiting. Continue this session from where you left off." : "This will start a 10-question practice session. Your answers are saved and scored on the server."} onCancel={() => setConfirmStart(false)} onStart={handleStartPractice} />}
     {startError && <Notice tone="error" title="Could not start practice">{startError}</Notice>}
     {!subject.practiceEnabled && <Notice title="Practice is disabled">You can browse the topic list. New sessions are unavailable for this subject.</Notice>}
     {subject.publishedCount === 0 && <Notice title="Questions are not published yet">Topics are listed below. Practice content will become available after publication.</Notice>}

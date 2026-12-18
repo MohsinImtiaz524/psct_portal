@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck, Maximize2 } from "lucide-react";
+import { ShieldCheck, ArrowRight } from "lucide-react";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { Notice } from "@/components/feedback/notice";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
+import { Button } from "@/components/ui/button";
 
 export interface AssessmentPrecheckProps {
   title: string;
   description?: string;
   isResume?: boolean;
+  practiceMode?: boolean;
+  onCancel?: () => void;
   onStart: () => Promise<void>;
 }
 
@@ -17,6 +20,8 @@ export function AssessmentPrecheck({
   title,
   description,
   isResume = false,
+  practiceMode = false,
+  onCancel,
   onStart,
 }: AssessmentPrecheckProps) {
   const [accepted, setAccepted] = useState(false);
@@ -28,9 +33,6 @@ export function AssessmentPrecheck({
     setError(null);
     setPending(true);
     try {
-      if (typeof document !== "undefined" && document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen().catch(() => undefined);
-      }
       await onStart();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to start assessment.");
@@ -52,8 +54,8 @@ export function AssessmentPrecheck({
       </div>
 
       <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
-        <li>Only one active assessment session is permitted at a time.</li>
-        <li>Switching tabs, exiting fullscreen, or copying content is recorded.</li>
+        {practiceMode ? <li>You can leave this session and resume it later from your overview.</li> : <li>Only one active assessment session is permitted at a time.</li>}
+        <li>Switching away from the session or copying content may be recorded.</li>
         <li>Answers are saved automatically and scored on the server.</li>
       </ul>
 
@@ -64,12 +66,13 @@ export function AssessmentPrecheck({
           onChange={(e) => setAccepted(e.target.checked)}
           className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
         />
-        <span>I understand the assessment rules and agree to proceed in fullscreen mode.</span>
+        <span>I understand the session rules and am ready to continue.</span>
       </label>
 
       {error ? <Notice tone="error" title="Could not start">{error}</Notice> : null}
 
-      <div className="flex justify-end">
+      <div className="flex justify-between gap-3">
+        {onCancel ? <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Cancel</Button> : <span />}
         <AsyncButton
           type="button"
           disabled={!accepted}
@@ -77,7 +80,7 @@ export function AssessmentPrecheck({
           pendingLabel={isResume ? "Resuming assessment..." : "Starting assessment..."}
           onClick={handleStart}
         >
-          <Maximize2 className="mr-2 h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="mr-2 h-4 w-4" aria-hidden="true" />
           {isResume ? "Resume Assessment" : "Start Assessment"}
         </AsyncButton>
       </div>
