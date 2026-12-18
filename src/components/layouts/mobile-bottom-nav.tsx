@@ -91,10 +91,15 @@ function NavigationGlyph({ icon: Icon, active }: { icon: LucideIcon; active: boo
   </span>;
 }
 
-function ActivePillIndicator({ role }: { role: Role }) {
+function ActivePillIndicator() {
   const reduceMotion = useReducedMotion();
-  const transition = reduceMotion ? { duration: 0 } : { type: "spring" as const, stiffness: 520, damping: 36 };
-  return <motion.span layoutId={`mobile-nav-active-${role}`} transition={transition} className="absolute inset-0 z-0 rounded-full border border-primary/50 bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_2px_8px_rgb(0_0_0/0.16)]" />;
+  const transition = reduceMotion ? { duration: 0 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };
+  return <motion.span
+    initial={{ scaleX: 0.18, scaleY: 0.2, opacity: 0.65 }}
+    animate={{ scaleX: 1, scaleY: 1, opacity: 1 }}
+    transition={transition}
+    className="absolute inset-0 z-0 origin-center rounded-full border border-primary/50 bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_2px_8px_rgb(0_0_0/0.16)]"
+  />;
 }
 
 function MoreSheet({ role, pathname, secondaryLinks, isActive, previousActive }: {
@@ -149,7 +154,7 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive, previousActive }:
           />
         }
       >
-        {moreSelected && <ActivePillIndicator role={role} />}
+        {moreSelected && <ActivePillIndicator />}
         {!moreSelected && !previousActive && <span aria-hidden="true" className="absolute right-[-0.25rem] top-1/4 z-20 h-1/2 w-px bg-border/60" />}
         <span className="relative z-10 flex flex-col items-center justify-center gap-1">
           <NavigationGlyph icon={Ellipsis} active={moreSelected} />
@@ -249,7 +254,7 @@ export function MobileBottomNav({ role }: { role: Role }) {
                   : "text-muted-foreground hover:bg-muted/70",
               )}
             >
-              {active && <ActivePillIndicator role={role} />}
+              {active && <ActivePillIndicator />}
               {!active && !nextActive && <span aria-hidden="true" className="absolute right-[-0.25rem] top-1/4 z-20 h-1/2 w-px bg-border/60" />}
               <span className="relative z-10 flex flex-col items-center justify-center gap-1">
                 <NavigationGlyph icon={Icon} active={active} />

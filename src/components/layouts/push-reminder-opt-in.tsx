@@ -20,7 +20,15 @@ function decodeKey(value: string) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
-async function saveSubscription(subscription: PushSubscription) {
+function matchesPublicKey(subscription: PushSubscription) {
+  const existingKey = subscription.options.applicationServerKey;
+  if (!existingKey) return false;
+  const actual = new Uint8Array(existingKey);
+  const expected = decodeKey(publicKey);
+  return actual.length === expected.length && actual.every((byte, index) => byte === expected[index]);
+}
+
+async function saveSubscription(subscription: PushSubscription, enableNotice = false) {
   const details = subscription.toJSON();
   const response = await fetch("/api/v1/push/subscribe", {
     method: "POST",
@@ -29,12 +37,15 @@ async function saveSubscription(subscription: PushSubscription) {
       endpoint: details.endpoint,
       keys: details.keys,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      enableNotice,
     }),
   });
   if (!response.ok) {
     const result = await response.json().catch(() => null) as { error?: { message?: string } } | null;
     throw new Error(result?.error?.message || "We couldn't save this device's reminder settings. Please try again.");
   }
+  const result = await response.json().catch(() => null) as { data?: { noticeDelivered?: boolean; message?: string } } | null;
+  return { noticeDelivered: result?.data?.noticeDelivered ?? false, message: result?.data?.message || "" };
 }
 
 export function PushReminderOptIn() {
@@ -57,7 +68,7 @@ export function PushReminderOptIn() {
         const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
         const existing = await registration.pushManager.getSubscription();
         if (cancelled) return;
-        if (existing && Notification.permission === "granted") {
+        if (existing && Notification.permission === "granted" && matchesPublicKey(existing)) {
           await saveSubscription(existing);
           setSubscribed(true);
           return;
@@ -82,10 +93,16 @@ export function PushReminderOptIn() {
         return;
       }
       const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(publicKey) });
-      await saveSubscription(subscription);
+      let subscription = await registration.pushManager.getSubscription();
+      if (subscription && !matchesPublicKey(subscription)) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+      subscription ||= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(publicKey) });
+      const result = await saveSubscription(subscription, true);
       setSubscribed(true);
-      setVisible(false);
+      setMessage(result.message);
+      setVisible(!result.noticeDelivered);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Push reminders are unavailable on this device.");
     } finally {

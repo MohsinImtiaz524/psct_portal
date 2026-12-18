@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { getDb } from "@/lib/server/db";
 
@@ -13,6 +14,22 @@ function configureVapid() {
     webPush.setVapidDetails(process.env.WEB_PUSH_SUBJECT || "mailto:admin@example.com", publicKey, privateKey);
     vapidConfigured = true;
   }
+}
+
+export async function sendReminderWelcome(subscription: { endpoint: string; p256dh: string; auth: string }) {
+  configureVapid();
+  await webPush.sendNotification(
+    { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
+    JSON.stringify({
+      title: "Your daily study reminder is ready",
+      body: "We’ll send a gentle nudge each day to help you keep your NSCT preparation moving.",
+      icon: "/pwa-icon-192.png",
+      badge: "/pwa-icon-192.png",
+      tag: `nsct-reminder-welcome-${randomUUID()}`,
+      data: { url: "/subjects" },
+    }),
+    { TTL: 60 * 5 },
+  );
 }
 
 type ClaimedSubscription = { id: string; endpoint: string; p256dh: string; auth: string; timezone: string; localDay: string };
