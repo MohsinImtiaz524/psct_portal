@@ -645,6 +645,21 @@ model Attempt {
   @@map("attempts")
 }
 
+model PushSubscription {
+  id               String   @id @default(uuid()) @db.Uuid
+  endpoint         String   @unique @db.Text
+  p256dh           String   @map("p256dh_key")
+  auth             String   @map("auth_key")
+  timezone         String   @default("UTC") @db.VarChar(100)
+  lastSentLocalDay String?  @map("last_sent_local_day") @db.VarChar(10)
+  claimedAt        DateTime? @map("claimed_at") @db.Timestamptz(3)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([claimedAt, lastSentLocalDay, createdAt])
+  @@map("push_subscriptions")
+}
+
 model AttemptItem {
   id                            String              @id @default(uuid()) @db.Uuid
   attemptId                     String              @map("attempt_id") @db.Uuid
