@@ -76,6 +76,7 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
   const router = useRouter();
   const [starting, setStarting] = useState(false);
   const [confirmStart, setConfirmStart] = useState(false);
+  const [selectedTopic, setSelectedTopic] = useState<{ id: string; name: string } | null>(null);
   const [resumeAttemptId, setResumeAttemptId] = useState<string | null>(null);
   const [startError, setStartError] = useRouteFeedbackState<string | null>(null);
   const filters = useFilters();
@@ -85,7 +86,8 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
   if (query.isError || !query.data) return <ErrorState title="Subject unavailable" description="It may have been archived or its content is unavailable. Retry or return to your subjects." onRetry={() => void query.refetch()} action={<div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => void query.refetch()}>Retry</Button><Link className={buttonVariants({ variant: "outline" })} href="/subjects">Back to subjects</Link></div>} />;
   const { subject, topics, total, page, limit } = query.data;
 
-  const pendingForSubject = pendingPractices.data?.find((practice) => practice.subjectId === id);
+  const pendingForSubject = pendingPractices.data?.find((practice) => practice.subjectId === id && practice.topicId === null);
+  const pendingForTopic = (topicId: string) => pendingPractices.data?.find((practice) => practice.subjectId === id && practice.topicId === topicId);
 
   async function handleStartPractice() {
     setStartError(null);
@@ -93,6 +95,7 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
     try {
       const res = await apiRequest<{ attemptId: string; resumed: boolean }>("/api/v1/student/practice/start", {
         subjectId: id,
+        ...(selectedTopic ? { topicId: selectedTopic.id } : {}),
         mode: "RANDOM",
       });
       try { sessionStorage.setItem(`nsct-practice-confirmed:${res.attemptId}`, "yes"); } catch { /* The next screen can still show its safety precheck. */ }
@@ -104,20 +107,20 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
     }
   }
 
-  return <div className="space-y-6"><Link href="/subjects" className="text-sm underline">Back to subjects</Link><PageHeader title={subject.name} description={`${subject.code} · ${subject.publishedCount} published practice questions`} actions={subject.practiceEnabled && subject.publishedCount > 0 ? <AsyncButton pending={starting} pendingLabel="Starting practice..." onClick={() => { setResumeAttemptId(pendingForSubject?.attemptId ?? null); setConfirmStart(true); }}>{pendingForSubject ? "Resume Practice" : "Start Practice"}</AsyncButton> : undefined} /><div className="flex flex-wrap gap-2">{subject.classification && <StatusBadge tone="info">{subject.classification === "CORE" ? "Shared core" : "Domain"}</StatusBadge>}<StatusBadge tone={subject.practiceEnabled ? "success" : "warning"}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</StatusBadge></div>
+  return <div className="space-y-6"><Link href="/subjects" className="text-sm underline">Back to subjects</Link><PageHeader title={subject.name} description={`${subject.code} · ${subject.publishedCount} published practice questions`} actions={subject.practiceEnabled && subject.publishedCount > 0 ? <AsyncButton pending={starting} pendingLabel="Starting practice..." onClick={() => { setSelectedTopic(null); setResumeAttemptId(pendingForSubject?.attemptId ?? null); setConfirmStart(true); }}>{pendingForSubject ? "Resume Subject Practice" : "Practice All Topics"}</AsyncButton> : undefined} /><div className="flex flex-wrap gap-2">{subject.classification && <StatusBadge tone="info">{subject.classification === "CORE" ? "Shared core" : "Domain"}</StatusBadge>}<StatusBadge tone={subject.practiceEnabled ? "success" : "warning"}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</StatusBadge></div>
     <Dialog open={confirmStart} onOpenChange={setConfirmStart}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader className="sr-only">
-          <DialogTitle>{resumeAttemptId ? "Resume Practice Session" : "Practice Session"}</DialogTitle>
+          <DialogTitle>{resumeAttemptId ? "Resume Practice Session" : selectedTopic ? `Practice: ${selectedTopic.name}` : "Practice Session"}</DialogTitle>
           <DialogDescription>{resumeAttemptId ? "Continue your saved practice." : "Start a 10-question practice session."}</DialogDescription>
         </DialogHeader>
-        <AssessmentPrecheck title={resumeAttemptId ? "Resume Practice Session" : "Practice Session"} practiceMode dialogMode isResume={Boolean(resumeAttemptId)} description={resumeAttemptId ? "Your saved answers are waiting. Continue this session from where you left off." : "This will start a 10-question practice session. Your answers are saved and scored on the server."} onCancel={() => setConfirmStart(false)} onStart={handleStartPractice} />
+        <AssessmentPrecheck title={resumeAttemptId ? "Resume Practice Session" : selectedTopic ? `Practice: ${selectedTopic.name}` : "Practice Session"} practiceMode dialogMode isResume={Boolean(resumeAttemptId)} description={resumeAttemptId ? "Your saved answers are waiting. Continue this session from where you left off." : `This will start a 10-question session${selectedTopic ? ` from ${selectedTopic.name}` : " across all topics"}. Your answers are saved and scored on the server.`} onCancel={() => setConfirmStart(false)} onStart={handleStartPractice} />
       </DialogContent>
     </Dialog>
     {startError && <Notice tone="error" title="Could not start practice">{startError}</Notice>}
     {!subject.practiceEnabled && <Notice title="Practice is disabled">You can browse the topic list. New sessions are unavailable for this subject.</Notice>}
     {subject.publishedCount === 0 && <Notice title="Questions are not published yet">Topics are listed below. Practice content will become available after publication.</Notice>}
     <SearchField label="Search topics" value={filters.search} onValueChange={value => filters.change("search", value)} />
-    <section aria-label="Subject topics" aria-busy={query.isFetching} className="space-y-4"><h2 className="text-section font-semibold">Topics</h2>{query.isFetching && <p role="status" className="text-sm text-muted-foreground">Updating topics...</p>}<DataTable label="Topics" rows={topics} total={total} page={page} limit={limit} onPage={value => filters.change("page", String(value))} columns={[{ key: "name", title: "Topic", render: topic => <div><p className="font-medium">{topic.name}</p><p className="text-xs text-muted-foreground">{topic.code}</p></div> }, { key: "count", title: "Published questions", render: topic => topic.publishedCount }]} /></section>
+    <section aria-label="Subject topics" aria-busy={query.isFetching} className="space-y-4"><h2 className="text-section font-semibold">Topics</h2>{query.isFetching && <p role="status" className="text-sm text-muted-foreground">Updating topics...</p>}<DataTable label="Topics" rows={topics} total={total} page={page} limit={limit} onPage={value => filters.change("page", String(value))} columns={[{ key: "name", title: "Topic", render: topic => <div><p className="font-medium">{topic.name}</p><p className="text-xs text-muted-foreground">{topic.code}</p></div> }, { key: "count", title: "Published questions", render: topic => topic.publishedCount }, { key: "practice", title: "Practice", render: topic => topic.publishedCount > 0 && subject.practiceEnabled ? <AsyncButton pending={starting} pendingLabel="Starting..." onClick={() => { const pending = pendingForTopic(topic.id); setSelectedTopic({ id: topic.id, name: topic.name }); setResumeAttemptId(pending?.attemptId ?? null); setConfirmStart(true); }}>{pendingForTopic(topic.id) ? "Resume" : "Play"}</AsyncButton> : <span className="text-sm text-muted-foreground">Unavailable</span> }]} /></section>
   </div>;
 }

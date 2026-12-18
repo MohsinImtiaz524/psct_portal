@@ -69,6 +69,7 @@ export function createStudentDashboard(db: PrismaClient) {
       return attempts.flatMap(attempt => attempt.practiceSubjectId && attempt.practiceSubject ? [{
         attemptId: attempt.id,
         subjectId: attempt.practiceSubjectId,
+        topicId: attempt.topicId,
         subjectName: attempt.practiceSubject.name,
         topicName: attempt.topic?.name ?? null,
         startedAt: attempt.startedAt.toISOString(),

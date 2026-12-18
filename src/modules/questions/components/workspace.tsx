@@ -86,7 +86,7 @@ export function QuestionBank({ userId }: { userId: string }) {
     {query.isPending ? <LoadingState label="Loading questions" /> : query.data && <div className="space-y-3" aria-busy={query.isFetching}>{query.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating questions...</p>}<DataTable label="Questions" rows={query.data.items} total={query.data.total} page={page} limit={query.data.limit} onPage={v => filter("page", String(v))} columns={[
       { key: "question", title: "Question", render: row => <Link className="block max-w-reading whitespace-pre-wrap underline" href={`/admin/questions/${row.id}`}>{row.stem}</Link> },
       { key: "topic", title: "Subject / topic", render: row => <span>{row.subjectName} / {row.topicName || "Unassigned"}</span> },
-      { key: "state", title: "State", render: row => <div className="space-y-1"><StatusBadge>{row.status}</StatusBadge><p>v{row.versionNo} · {row.reviewStatus}</p><p>{row.difficulty} · {row.visibility}</p></div> },
+      { key: "state", title: "State", render: row => <div className="space-y-1"><StatusBadge>{row.status}</StatusBadge><p>v{row.versionNo} · {row.reviewStatus}</p><p>{row.difficulty} · {row.visibility}</p>{row.status !== "ARCHIVED" && <ConfirmDialog title="Remove this question?" description="This archives the question so it cannot be selected for new practice. Existing attempts and published mock papers keep their assigned version." trigger={<Button variant="outline" size="sm">Delete</Button>} confirmLabel="Delete question" pendingLabel="Deleting question..." onConfirm={() => save(`/api/v1/admin/questions/${row.id}`, { action: "archive", expectedVersionId: row.versionId })} />}</div> },
     ]} /></div>}
   </div>;
 }
