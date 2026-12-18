@@ -1,6 +1,8 @@
 import "server-only";
-import webPush from "web-push";
+import { createRequire } from "node:module";
 import { getDb } from "@/lib/server/db";
+
+const webPush = createRequire(import.meta.url)("web-push") as typeof import("web-push");
 
 let vapidConfigured = false;
 function configureVapid() {
