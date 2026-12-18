@@ -94,6 +94,7 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
         subjectId: id,
         mode: "RANDOM",
       });
+      try { sessionStorage.setItem(`nsct-practice-confirmed:${res.attemptId}`, "yes"); } catch { /* The next screen can still show its safety precheck. */ }
       router.push(`/practice/${res.attemptId}`);
     } catch (err) {
       setStartError(err instanceof Error ? err.message : "Could not start practice.");

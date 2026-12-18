@@ -52,46 +52,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     await exitFullscreen();
   }, [attemptId, exitFullscreen]);
 
-  const checkExistingAttempt = useCallback(async () => {
-    try {
-      const existing = await apiRequest<AssessmentAttemptDTO>(`/api/v1/student/attempts/${attemptId}`);
-      if (existing.status === "ACTIVE") {
-        setPhase("precheck");
-        return;
-      }
-      await loadReview();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load this saved submission.");
-      setPhase("error");
-    }
-  }, [attemptId, loadReview, setError]);
-
-  const loadExistingAttempt = useCallback(async () => {
-    setPhase("loading");
-    setError(null);
-    await checkExistingAttempt();
-  }, [checkExistingAttempt, setError]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => { void checkExistingAttempt(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [checkExistingAttempt]);
-
-  useEffect(() => {
-    if (phase !== "review") return;
-    const key = `nsct-practice-review-seen:${attemptId}`;
-    try {
-      if (sessionStorage.getItem(key) === "yes") {
-        router.replace("/subjects");
-        return;
-      }
-      sessionStorage.setItem(key, "yes");
-    } catch {
-      // Keep the review available if browser storage is unavailable.
-    }
-  }, [attemptId, phase, router]);
-
-  async function handleStart() {
+  const handleStart = useCallback(async () => {
     setError(null);
     const ownerInstanceId = `practice-${crypto.randomUUID()}`;
     const leaseData = await apiRequest<LeaseStateDTO>(
@@ -120,7 +81,58 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     setAnswers(initialAnswers);
     setFlagged(initialFlagged);
     setPhase("active");
-  }
+  }, [attemptId, loadReview, setError]);
+
+  const checkExistingAttempt = useCallback(async () => {
+    try {
+      const existing = await apiRequest<AssessmentAttemptDTO>(`/api/v1/student/attempts/${attemptId}`);
+      if (existing.status === "ACTIVE") {
+        let alreadyConfirmed = false;
+        try {
+          const key = `nsct-practice-confirmed:${attemptId}`;
+          alreadyConfirmed = sessionStorage.getItem(key) === "yes";
+          if (alreadyConfirmed) sessionStorage.removeItem(key);
+        } catch {
+          // Keep the precheck if confirmation state is unavailable.
+        }
+        if (alreadyConfirmed) {
+          await handleStart();
+          return;
+        }
+        setPhase("precheck");
+        return;
+      }
+      await loadReview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load this saved submission.");
+      setPhase("error");
+    }
+  }, [attemptId, handleStart, loadReview, setError]);
+
+  const loadExistingAttempt = useCallback(async () => {
+    setPhase("loading");
+    setError(null);
+    await checkExistingAttempt();
+  }, [checkExistingAttempt, setError]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void checkExistingAttempt(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [checkExistingAttempt]);
+
+  useEffect(() => {
+    if (phase !== "review") return;
+    const key = `nsct-practice-review-seen:${attemptId}`;
+    try {
+      if (sessionStorage.getItem(key) === "yes") {
+        router.replace("/subjects");
+        return;
+      }
+      sessionStorage.setItem(key, "yes");
+    } catch {
+      // Keep the review available if browser storage is unavailable.
+    }
+  }, [attemptId, phase, router]);
 
   const handleIncident = useCallback(
     async (signalType: SignalType) => {
