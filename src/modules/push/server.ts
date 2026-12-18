@@ -15,7 +15,7 @@ function configureVapid() {
 
 type ClaimedSubscription = { id: string; endpoint: string; p256dh: string; auth: string; timezone: string; localDay: string };
 const BATCH_SIZE = 1000;
-const SEND_CONCURRENCY = 50;
+const SEND_CONCURRENCY = 100;
 const MAX_BATCHES_PER_RUN = 20;
 
 async function withConcurrency<T, R>(items: T[], concurrency: number, run: (item: T) => Promise<R>) {
@@ -36,7 +36,6 @@ async function claimDueBatch(): Promise<ClaimedSubscription[]> {
     WITH due AS (
       SELECT id, TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE timezone, 'YYYY-MM-DD') AS local_day FROM push_subscriptions
       WHERE (last_sent_local_day IS NULL OR last_sent_local_day <> TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE timezone, 'YYYY-MM-DD'))
-        AND EXTRACT(HOUR FROM CURRENT_TIMESTAMP AT TIME ZONE timezone) >= 9
         AND (claimed_at IS NULL OR claimed_at < CURRENT_TIMESTAMP - INTERVAL '20 minutes')
       ORDER BY created_at, id
       FOR UPDATE SKIP LOCKED
