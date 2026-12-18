@@ -4,7 +4,7 @@ import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/lib/api-client";
-import type { StudentCatalogue, StudentSubjectDetail } from "../contracts";
+import type { PendingPractice, StudentCatalogue, StudentSubjectDetail } from "../contracts";
 import { PageHeader } from "@/components/shared/page-header";
 import { SearchField } from "@/components/shared/search-field";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -17,6 +17,7 @@ import { Notice } from "@/components/feedback/notice";
 import { BookOpen, Box, Brain, Calculator, CircleHelp, Cpu, Database, Globe2, Laptop, Network, Settings, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
+import { useQuery } from "@tanstack/react-query";
 
 function useFilters() {
   const params = useSearchParams(), router = useRouter(), pathname = usePathname();
@@ -49,8 +50,10 @@ export function StudentWorkspace({ userId }: { userId: string }) {
   const requestQuery = filters.query;
   const query = useQuery({ queryKey: ["student-dashboard", userId, "catalogue", requestQuery], queryFn: () => apiRequest<StudentCatalogue>(`/api/v1/student/subjects?${requestQuery}`), placeholderData: keepPreviousData });
   const data = query.data;
+  const pendingPractices = useQuery({ queryKey: ["student-dashboard", userId, "pending-practices"], queryFn: () => apiRequest<PendingPractice[]>("/api/v1/student/practice/pending") });
   const subjectCards = data?.items.map(subject => <SubjectCard key={subject.id} subject={subject} />);
   return <div className="space-y-6"><PageHeader title="Your subjects" description="Explore your programme's core and domain subjects, or browse published practice content across programmes." hideTitleOnMobile actions={<Link href="/profile" className={buttonVariants({ variant: "outline" })}>Edit profile</Link>} />
+    {pendingPractices.data && pendingPractices.data.length > 0 && <section aria-labelledby="continue-practice-title" className="space-y-3 rounded-surface border border-primary/15 bg-card p-4 sm:p-5"><div><h2 id="continue-practice-title" className="text-section font-semibold">Continue practice</h2><p className="text-sm text-muted-foreground">Resume an unfinished session where you left off.</p></div><div className="grid gap-3 sm:grid-cols-2">{pendingPractices.data.map((practice) => <article key={practice.attemptId} className="flex items-center justify-between gap-3 rounded-control border p-3"><div className="min-w-0"><p className="truncate font-medium">{practice.subjectName}{practice.topicName ? ` · ${practice.topicName}` : ""}</p><p className="text-sm text-muted-foreground">{practice.answeredCount} of {practice.assignedCount} answered</p></div><Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/practice/${practice.attemptId}`}>Resume</Link></article>)}</div></section>}
     {query.isPending ? <LoadingState label="Loading your subjects" /> : <>
       {query.isError && <ErrorState title="Subjects could not load" description="Your filters are retained. Check your connection and try again." onRetry={() => void query.refetch()} />}
       {data && <>
@@ -81,7 +84,7 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
     setStartError(null);
     setStarting(true);
     try {
-      const res = await apiRequest<{ attemptId: string }>("/api/v1/student/practice/start", {
+      const res = await apiRequest<{ attemptId: string; resumed: boolean }>("/api/v1/student/practice/start", {
         subjectId: id,
         mode: "RANDOM",
       });

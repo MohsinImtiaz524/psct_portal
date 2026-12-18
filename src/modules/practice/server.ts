@@ -26,7 +26,14 @@ export async function startOrResumePractice(
 ): Promise<StartPracticeResultDTO> {
   return getDb().$transaction(async (tx) => {
     const active = await tx.attempt.findFirst({
-      where: { studentId, status: "ACTIVE" },
+      where: {
+        studentId,
+        status: "ACTIVE",
+        OR: [
+          { kind: "MOCK" },
+          { kind: "PRACTICE", practiceSubjectId: input.subjectId },
+        ],
+      },
       select: {
         id: true,
         kind: true,
@@ -45,7 +52,9 @@ export async function startOrResumePractice(
       }
       throw new DomainError(
         "ACTIVE_ATTEMPT_EXISTS",
-        "You already have an active assessment in progress",
+        active.kind === "PRACTICE"
+          ? "You already have an unfinished practice session for this subject. Resume it from your overview or submit it before starting another one here."
+          : "You already have an active assessment in progress. Finish it before starting practice.",
         409,
       );
     }

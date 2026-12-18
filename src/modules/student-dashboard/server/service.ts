@@ -53,5 +53,28 @@ export function createStudentDashboard(db: PrismaClient) {
       const byTopic = new Map(counts.map(r => [r.topicId, r._count]));
       return { subject: summary[0], topics: topics.map(topic => ({ ...topic, publishedCount: byTopic.get(topic.id) || 0 })), total, page: input.page, limit: input.limit };
     },
+    async pendingPractices(principal: Principal) {
+      await profile(principal);
+      const attempts = await db.attempt.findMany({
+        where: { studentId: principal.id, kind: "PRACTICE", status: "ACTIVE" },
+        orderBy: [{ lastActivityAt: "desc" }, { startedAt: "desc" }],
+        take: 10,
+        select: {
+          id: true, practiceSubjectId: true, topicId: true, startedAt: true,
+          practiceSubject: { select: { name: true } },
+          topic: { select: { name: true } },
+          attemptItem_attempt: { select: { selectedOption: true } },
+        },
+      });
+      return attempts.flatMap(attempt => attempt.practiceSubjectId ? [{
+        attemptId: attempt.id,
+        subjectId: attempt.practiceSubjectId,
+        subjectName: attempt.practiceSubject.name,
+        topicName: attempt.topic?.name ?? null,
+        startedAt: attempt.startedAt.toISOString(),
+        answeredCount: attempt.attemptItem_attempt.filter(item => item.selectedOption !== null).length,
+        assignedCount: attempt.attemptItem_attempt.length,
+      }] : []);
+    },
   };
 }
