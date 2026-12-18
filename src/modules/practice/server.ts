@@ -116,51 +116,21 @@ export async function startOrResumePractice(
           }
         : {}),
     };
-    const randomCandidateCount =
-      input.mode === "RANDOM" ? await tx.question.count({ where: questionWhere }) : 0;
-    const randomOffset = randomCandidateCount > PRACTICE_BATCH_SIZE
-      ? randomInt(randomCandidateCount)
-      : 0;
     const candidateOrder = [
       { practiceSequence: "asc" as const },
       { createdAt: "asc" as const },
       { id: "asc" as const },
     ];
-    let candidates = await tx.question.findMany({
+    const candidates = await tx.question.findMany({
       where: questionWhere,
       orderBy: candidateOrder,
-      ...(input.mode === "RANDOM"
-        ? {
-            ...(randomOffset > 0 ? { skip: randomOffset } : {}),
-            take: Math.min(PRACTICE_BATCH_SIZE, randomCandidateCount),
-          }
-        : { take: PRACTICE_BATCH_SIZE }),
+      ...(input.mode === "SEQUENTIAL" ? { take: PRACTICE_BATCH_SIZE } : {}),
       select: {
         id: true,
         topicId: true,
         currentPublishedVersionId: true,
       },
     });
-
-    if (input.mode === "RANDOM" && randomCandidateCount > PRACTICE_BATCH_SIZE && candidates.length < PRACTICE_BATCH_SIZE) {
-      const wrapped = await tx.question.findMany({
-        where: {
-          ...questionWhere,
-          id: {
-            ...(input.mistakeRevision ? { in: questionIds } : {}),
-            notIn: candidates.map((candidate) => candidate.id),
-          },
-        },
-        orderBy: candidateOrder,
-        take: PRACTICE_BATCH_SIZE - candidates.length,
-        select: {
-          id: true,
-          topicId: true,
-          currentPublishedVersionId: true,
-        },
-      });
-      candidates = [...candidates, ...wrapped];
-    }
 
     if (candidates.length === 0) {
       throw new DomainError(

@@ -32,8 +32,8 @@ function SummaryCard({ icon: Icon, label, value, detail }: { icon: typeof Activi
 function QuickPractice({ name }: { name: string | null }) {
   const firstName = name?.trim().split(/\s+/)[0];
   return <section className="relative isolate overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-subtle sm:flex sm:min-h-[230px] sm:items-center sm:p-7 lg:p-8" aria-labelledby="quick-practice-title">
-    <Image src="/quick-practice-mountains.webp" alt="" width={1100} height={733} priority className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden h-full w-[68%] object-cover object-right opacity-75 mix-blend-screen sm:block" />
-    <div className="absolute inset-y-0 right-0 z-10 hidden w-[72%] bg-gradient-to-r from-card via-card/80 to-transparent sm:block" />
+    <Image src="/quick-practice-mountains.webp" alt="" width={1100} height={733} priority unoptimized className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden h-full w-[68%] object-cover object-right opacity-35 sm:block dark:opacity-75" />
+    <div className="absolute inset-y-0 right-0 z-10 hidden w-[72%] bg-gradient-to-r from-card via-card/75 to-transparent sm:block" />
     <div className="relative z-20 max-w-xl">
       <div className="mb-4 flex items-center justify-between gap-3 sm:hidden"><p className="text-sm text-muted-foreground">{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</p><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="size-4" aria-hidden="true" />{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" }).format(new Date())}</span></div>
       <h2 id="quick-practice-title" className="text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl">Quick practice</h2>
