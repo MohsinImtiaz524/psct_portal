@@ -264,13 +264,10 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           </div>
           <Button
             variant="outline"
-            onClick={() => {
-              if (document.referrer.startsWith(window.location.origin)) router.back();
-              else router.push("/subjects");
-            }}
+            onClick={() => router.replace(review.subjectId ? `/subjects/${review.subjectId}` : "/subjects")}
           >
-            <ChevronLeft className="size-4" aria-hidden="true" />
-            Back
+            Continue
+            <ChevronLeft className="size-4 rotate-180" aria-hidden="true" />
           </Button>
         </div>
 
