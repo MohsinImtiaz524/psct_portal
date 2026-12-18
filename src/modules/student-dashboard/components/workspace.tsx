@@ -17,7 +17,6 @@ import { Notice } from "@/components/feedback/notice";
 import { BookOpen, Box, Brain, Calculator, CircleHelp, Cpu, Database, Globe2, Laptop, Network, Settings, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
-import { useQuery } from "@tanstack/react-query";
 
 function useFilters() {
   const params = useSearchParams(), router = useRouter(), pathname = usePathname();
