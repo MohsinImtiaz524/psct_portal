@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { auth } from "@/auth";
 import { DomainError } from "@/lib/server/errors";
 import type { Principal } from "../contracts";
@@ -17,6 +18,7 @@ export async function requirePrincipal(role?: Principal["role"]) {
   return principal;
 }
 export async function pagePrincipal() {
+  await connection();
   const principal = await currentPrincipal();
   if (!principal) redirect("/login");
   return principal;

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { AssessmentPrecheck } from "@/modules/assessment/components/AssessmentPrecheck";
 import { DailyStudyReminder } from "./daily-study-reminder";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 function useFilters() {
   const params = useSearchParams(), router = useRouter(), pathname = usePathname();
@@ -104,7 +105,15 @@ export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: st
   }
 
   return <div className="space-y-6"><Link href="/subjects" className="text-sm underline">Back to subjects</Link><PageHeader title={subject.name} description={`${subject.code} · ${subject.publishedCount} published practice questions`} actions={subject.practiceEnabled && subject.publishedCount > 0 ? <AsyncButton pending={starting} pendingLabel="Starting practice..." onClick={() => { setResumeAttemptId(pendingForSubject?.attemptId ?? null); setConfirmStart(true); }}>{pendingForSubject ? "Resume Practice" : "Start Practice"}</AsyncButton> : undefined} /><div className="flex flex-wrap gap-2">{subject.classification && <StatusBadge tone="info">{subject.classification === "CORE" ? "Shared core" : "Domain"}</StatusBadge>}<StatusBadge tone={subject.practiceEnabled ? "success" : "warning"}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</StatusBadge></div>
-    {confirmStart && <AssessmentPrecheck title={resumeAttemptId ? "Resume Practice Session" : "Practice Session"} practiceMode isResume={Boolean(resumeAttemptId)} description={resumeAttemptId ? "Your saved answers are waiting. Continue this session from where you left off." : "This will start a 10-question practice session. Your answers are saved and scored on the server."} onCancel={() => setConfirmStart(false)} onStart={handleStartPractice} />}
+    <Dialog open={confirmStart} onOpenChange={setConfirmStart}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader className="sr-only">
+          <DialogTitle>{resumeAttemptId ? "Resume Practice Session" : "Practice Session"}</DialogTitle>
+          <DialogDescription>{resumeAttemptId ? "Continue your saved practice." : "Start a 10-question practice session."}</DialogDescription>
+        </DialogHeader>
+        <AssessmentPrecheck title={resumeAttemptId ? "Resume Practice Session" : "Practice Session"} practiceMode dialogMode isResume={Boolean(resumeAttemptId)} description={resumeAttemptId ? "Your saved answers are waiting. Continue this session from where you left off." : "This will start a 10-question practice session. Your answers are saved and scored on the server."} onCancel={() => setConfirmStart(false)} onStart={handleStartPractice} />
+      </DialogContent>
+    </Dialog>
     {startError && <Notice tone="error" title="Could not start practice">{startError}</Notice>}
     {!subject.practiceEnabled && <Notice title="Practice is disabled">You can browse the topic list. New sessions are unavailable for this subject.</Notice>}
     {subject.publishedCount === 0 && <Notice title="Questions are not published yet">Topics are listed below. Practice content will become available after publication.</Notice>}

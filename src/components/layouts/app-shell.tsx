@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BellRing, ChevronDown, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff } from "lucide-react";
+import { Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff } from "lucide-react";
 import { useTheme } from "next-themes";
 import { SignOutButton } from "@/modules/auth/components/auth-forms";
 import { accountNavigation } from "./navigation";
@@ -68,7 +68,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
   const isPracticeRoute = pathname.startsWith("/practice/");
   const navigation = accountNavigation(role);
   const current = [...navigation].reverse().find((item) => pathname === item.href || pathname.startsWith(item.href + "/"));
-  const currentLabel = pathname === "/profile" ? "Profile" : pathname === "/settings" ? "Settings" : current?.label || "Workspace";
+  const currentLabel = isPracticeRoute ? "Practice session" : pathname === "/profile" ? "Profile" : pathname === "/settings" ? "Settings" : current?.label || "Workspace";
   const home = navigation[0].href;
   const online = useSyncExternalStore(subscribeConnection, () => navigator.onLine, () => true);
   const roleLabel = role === "ADMIN" ? "Administrator" : "Student";
@@ -105,16 +105,16 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
   }
   return <div className="flex min-h-dvh w-full bg-transparent" data-slot="app-shell">
     <a href="#main-content" className="sr-only z-[var(--z-overlay)] rounded-control bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
-    <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar px-5 py-6 lg:flex">
+    {!isPracticeRoute && <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar px-5 py-6 lg:flex">
       <SidebarHeader><Link href={home} prefetch="prefetch" className="flex items-center gap-2 text-base font-semibold tracking-tight"><Image src="/pwa-icon.svg" alt="" width={30} height={30} className="rounded-md bg-white p-1" />NSCT Prep Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
       <SidebarContent><nav aria-label="Workspace navigation" className="mt-6 space-y-1">{links()}</nav></SidebarContent>
-    </Sidebar>
+    </Sidebar>}
     <div className="min-w-0 flex-1">
       <header className="sticky top-0 z-20 hidden border-b bg-background lg:block">
         <div className="mx-auto flex min-h-18 max-w-content items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <nav aria-label="Breadcrumb" className="min-w-0 text-sm">
-              <ol className="flex min-w-0 items-center gap-2"><li className="hidden sm:block"><Link href={home} prefetch="prefetch" className="text-muted-foreground hover:text-foreground">{roleLabel}</Link></li><li aria-hidden="true" className="hidden sm:block"><ChevronRight className="size-3 text-muted-foreground" /></li><li aria-current="page" className="truncate font-medium">{currentLabel}</li></ol>
+              <ol className="flex min-w-0 items-center gap-2"><li className="hidden sm:block"><Link href={home} prefetch="prefetch" className="text-muted-foreground hover:text-foreground">{roleLabel}</Link></li><li aria-hidden="true" className="hidden sm:block"><ChevronRight className="size-3 text-muted-foreground" /></li>{isPracticeRoute ? <><li><Link href="/subjects" prefetch="prefetch" className="text-muted-foreground hover:text-foreground">Subjects</Link></li><li aria-hidden="true"><ChevronRight className="size-3 text-muted-foreground" /></li><li aria-current="page" className="truncate font-medium">Practice session</li></> : <li aria-current="page" className="truncate font-medium">{currentLabel}</li>}</ol>
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2"><div className="min-w-0 sm:min-w-44"><AccountMenu name={name} /></div></div>
@@ -123,7 +123,10 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
       </header>
       <header className={`fixed inset-x-0 top-[env(safe-area-inset-top)] z-40 border-b border-border/80 bg-background shadow-subtle transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none lg:hidden ${mobileHeaderVisible ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"}`}>
         <div className="flex min-h-14 items-center justify-between gap-2 px-3">
-          <p aria-current="page" className="min-w-0 truncate px-2 text-sm font-semibold">{currentLabel}</p>
+          <div className="flex min-w-0 items-center gap-1">
+            {isPracticeRoute && <Link href="/subjects" aria-label="Back to subjects" className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><ChevronLeft className="size-5" aria-hidden="true" /></Link>}
+            <p aria-current="page" className="min-w-0 truncate px-2 text-sm font-semibold">{currentLabel}</p>
+          </div>
           <div className="flex shrink-0 items-center gap-1">
             <button type="button" disabled aria-label="Notifications are not available yet" title="Notifications are not available yet"
               className="flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed">

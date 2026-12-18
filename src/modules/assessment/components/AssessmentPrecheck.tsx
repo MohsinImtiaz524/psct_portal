@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck, ArrowRight } from "lucide-react";
+import { ShieldCheck, BookOpen, ArrowRight } from "lucide-react";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { Notice } from "@/components/feedback/notice";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
@@ -12,6 +12,7 @@ export interface AssessmentPrecheckProps {
   description?: string;
   isResume?: boolean;
   practiceMode?: boolean;
+  dialogMode?: boolean;
   onCancel?: () => void;
   onStart: () => Promise<void>;
 }
@@ -21,15 +22,17 @@ export function AssessmentPrecheck({
   description,
   isResume = false,
   practiceMode = false,
+  dialogMode = false,
   onCancel,
   onStart,
 }: AssessmentPrecheckProps) {
   const [accepted, setAccepted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useRouteFeedbackState<string | null>(null);
+  const SessionIcon = practiceMode ? BookOpen : ShieldCheck;
 
   async function handleStart() {
-    if (!accepted || pending) return;
+    if ((!practiceMode && !accepted) || pending) return;
     setError(null);
     setPending(true);
     try {
@@ -42,9 +45,9 @@ export function AssessmentPrecheck({
   }
 
   return (
-    <section className="mx-auto max-w-xl space-y-5 rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
+    <section className={`mx-auto w-full max-w-xl space-y-5 rounded-xl text-card-foreground ${dialogMode ? "p-1" : "border bg-card p-6 shadow-sm"}`}>
       <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+        <SessionIcon className="mt-0.5 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
         <div className="space-y-1">
           <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {description ? (
@@ -53,21 +56,23 @@ export function AssessmentPrecheck({
         </div>
       </div>
 
-      <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
-        {practiceMode ? <li>You can leave this session and resume it later from your overview.</li> : <li>Only one active assessment session is permitted at a time.</li>}
-        <li>Switching away from the session or copying content may be recorded.</li>
-        <li>Answers are saved automatically and scored on the server.</li>
-      </ul>
+      {practiceMode ? <p className="text-sm text-muted-foreground">You can leave this practice and resume it later from your overview.</p> : <>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
+          <li>Only one active assessment session is permitted at a time.</li>
+          <li>Switching away from the session or copying content may be recorded.</li>
+          <li>Answers are saved automatically and scored on the server.</li>
+        </ul>
 
-      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border bg-muted/40 p-3 text-sm">
-        <input
-          type="checkbox"
-          checked={accepted}
-          onChange={(e) => setAccepted(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
-        />
-        <span>I understand the session rules and am ready to continue.</span>
-      </label>
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border bg-muted/40 p-3 text-sm">
+          <input
+            type="checkbox"
+            checked={accepted}
+            onChange={(e) => setAccepted(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+          />
+          <span>I understand the assessment rules and am ready to continue.</span>
+        </label>
+      </>}
 
       {error ? <Notice tone="error" title="Could not start">{error}</Notice> : null}
 
@@ -75,13 +80,13 @@ export function AssessmentPrecheck({
         {onCancel ? <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Cancel</Button> : <span />}
         <AsyncButton
           type="button"
-          disabled={!accepted}
+          disabled={!practiceMode && !accepted}
           pending={pending}
-          pendingLabel={isResume ? "Resuming assessment..." : "Starting assessment..."}
+          pendingLabel={practiceMode ? (isResume ? "Resuming practice..." : "Starting practice...") : (isResume ? "Resuming assessment..." : "Starting assessment...")}
           onClick={handleStart}
         >
           <ArrowRight className="mr-2 h-4 w-4" aria-hidden="true" />
-          {isResume ? "Resume Assessment" : "Start Assessment"}
+          {practiceMode ? (isResume ? "Resume Practice" : "Start Practice") : (isResume ? "Resume Assessment" : "Start Assessment")}
         </AsyncButton>
       </div>
     </section>

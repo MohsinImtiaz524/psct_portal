@@ -1,21 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ArrowRight, BookOpen, Clock3, Target } from "lucide-react";
+import { Activity, ArrowRight, Brain, CalendarDays, Check, CircleHelp, Flame, Layers3, Play, RefreshCw, Target, Timer } from "lucide-react";
 import { apiRequest } from "@/lib/api-client";
-import { PageHeader } from "@/components/shared/page-header";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { EmptyState, ErrorState } from "@/components/feedback/states";
+import { ErrorState, EmptyState } from "@/components/feedback/states";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { buttonVariants } from "@/components/ui/button";
-import { StreakCard } from "./StreakCard";
-import type { StudentHistoryItemDTO, StudentHistoryPageDTO, StudentStreakDTO } from "../contracts";
-
-function accuracy(item: StudentHistoryItemDTO) {
-  const answered = item.correctCount + item.incorrectCount;
-  return answered > 0 ? Math.round((item.correctCount / answered) * 100) : null;
-}
+import { cn } from "@/lib/utils";
+import type { StudentAnalyticsDTO, StudentHistoryItemDTO, StudentHistoryPageDTO, StudentStreakDTO } from "../contracts";
 
 function duration(seconds: number) {
   const minutes = Math.floor(seconds / 60);
@@ -23,73 +17,101 @@ function duration(seconds: number) {
   return minutes ? `${minutes}m ${remainingSeconds}s` : `${remainingSeconds}s`;
 }
 
+function score(item: StudentHistoryItemDTO) {
+  const answered = item.correctCount + item.incorrectCount;
+  return answered ? `${Math.round((item.correctCount / answered) * 100)}%` : "—";
+}
+
 function SummaryCard({ icon: Icon, label, value, detail }: { icon: typeof Activity; label: string; value: string; detail: string }) {
-  return <article className="flex min-h-28 w-full max-w-xs items-center gap-4 rounded-surface border bg-card p-5 text-left shadow-subtle sm:max-w-none">
-    <span className="flex size-12 shrink-0 items-center justify-center rounded-surface bg-primary/10 text-primary"><Icon className="size-5" aria-hidden="true" /></span>
-    <div className="min-w-0"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</p></div>
+  return <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/80 bg-card px-3 py-4 shadow-subtle sm:gap-4 sm:px-5 sm:py-5">
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground sm:size-14"><Icon className="size-5 sm:size-6" aria-hidden="true" /></span>
+    <div className="min-w-0"><p className="truncate text-xs text-muted-foreground sm:text-sm">{label}</p><p className="mt-0.5 text-xl font-semibold tabular-nums sm:text-3xl">{value}</p><p className="mt-0.5 hidden truncate text-xs text-muted-foreground sm:block">{detail}</p></div>
   </article>;
 }
 
-export function StudentOverviewWorkspace({ userId, name }: { userId: string; name: string | null }) {
-  const query = useQuery({
-    queryKey: ["student-overview", userId, "recent-practice"],
-    queryFn: () => apiRequest<StudentHistoryPageDTO>("/api/v1/student/history?page=1&limit=5"),
-  });
-  const streakQuery = useQuery({
-    queryKey: ["student-overview", userId, "streak"],
-    queryFn: () => apiRequest<StudentStreakDTO>("/api/v1/student/streak"),
-  });
-
-  if (query.isPending) return <LoadingState label="Loading your learning overview" />;
-  if (query.isError || !query.data) return <ErrorState title="Your overview could not load" description="Your practice history is still saved. Try loading it again." onRetry={() => void query.refetch()} />;
-
-  const recent = query.data.items;
-  const answered = recent.reduce((sum, item) => sum + item.correctCount + item.incorrectCount, 0);
-  const correct = recent.reduce((sum, item) => sum + item.correctCount, 0);
-  const recentAccuracy = answered > 0 ? `${Math.round((correct / answered) * 100)}%` : "—";
+function QuickPractice({ name }: { name: string | null }) {
   const firstName = name?.trim().split(/\s+/)[0];
-
-  return <div className="mx-auto w-full max-w-4xl space-y-7">
-    <PageHeader
-      title={firstName ? `Welcome back, ${firstName}` : "Your learning overview"}
-      description="See how your recent practice is going and pick up where you left off."
-      actions={<Link href="/subjects" className={buttonVariants({ variant: "outline" })}>Browse subjects <ArrowRight aria-hidden="true" /></Link>}
-    />
-
-    <div className="mx-auto w-full max-w-xs sm:max-w-4xl">
-      <StreakCard data={streakQuery.data} isLoading={streakQuery.isPending} isError={streakQuery.isError} onRetry={() => void streakQuery.refetch()} />
-    </div>
-
-    <section aria-label="Recent practice summary" className="mx-auto grid w-full justify-items-center gap-3 sm:grid-cols-2 sm:justify-items-stretch xl:grid-cols-3">
-      <SummaryCard icon={Activity} label="Practice sessions" value={query.data.total.toLocaleString()} detail="Completed or finalized" />
-      <SummaryCard icon={BookOpen} label="Questions answered" value={answered.toLocaleString()} detail="Across your latest 5 sessions" />
-      <SummaryCard icon={Target} label="Recent accuracy" value={recentAccuracy} detail="Correct answers out of answered questions" />
-    </section>
-
-    <section aria-labelledby="recent-practice-title" className="mx-auto w-full max-w-xs space-y-4 sm:max-w-4xl">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h2 id="recent-practice-title" className="text-page font-semibold tracking-tight">Recent practice</h2><p className="mt-1 text-sm text-muted-foreground">Your latest sessions with their scores and review links.</p></div>
-        {query.data.total > 0 && <Link href="/history" className={buttonVariants({ variant: "ghost", size: "sm" })}>View history <ArrowRight aria-hidden="true" /></Link>}
+  return <section className="relative isolate overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-subtle sm:flex sm:min-h-[230px] sm:items-center sm:p-7 lg:p-8" aria-labelledby="quick-practice-title">
+    <Image src="/quick-practice-mountains.webp" alt="" width={1100} height={733} priority className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden h-full w-[68%] object-cover object-right opacity-75 mix-blend-screen sm:block" />
+    <div className="absolute inset-y-0 right-0 z-10 hidden w-[72%] bg-gradient-to-r from-card via-card/80 to-transparent sm:block" />
+    <div className="relative z-20 max-w-xl">
+      <div className="mb-4 flex items-center justify-between gap-3 sm:hidden"><p className="text-sm text-muted-foreground">{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</p><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="size-4" aria-hidden="true" />{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" }).format(new Date())}</span></div>
+      <h2 id="quick-practice-title" className="text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl">Quick practice</h2>
+      <p className="mt-1 text-sm text-muted-foreground sm:text-base">10 mixed questions from your subjects.</p>
+      <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-7">
+        <Link href="/subjects" className={buttonVariants({ variant: "default", size: "lg", className: "rounded-xl" })}><Play className="size-4 fill-current" aria-hidden="true" />Start practice</Link>
+        <Link href="/subjects" className={buttonVariants({ variant: "outline", size: "lg", className: "rounded-xl bg-card/80" })}>Browse subjects</Link>
       </div>
+    </div>
+  </section>;
+}
 
-      {!recent.length ? <EmptyState title="Your first practice session starts here" description="Choose a subject and complete a practice set. Your score and review will appear here." action={<Link href="/subjects" className={buttonVariants({ variant: "default" })}>Browse subjects</Link>} /> :
-        <div className="overflow-hidden rounded-surface border bg-card shadow-subtle">
-          {recent.map((item) => {
-            const scoreAccuracy = accuracy(item);
-            return <Link key={item.attemptId} href={`/practice/${item.attemptId}`} className="group flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0 hover:bg-primary/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-surface bg-primary/10 text-primary"><BookOpen className="size-5" aria-hidden="true" /></span>
-                <div className="min-w-0"><p className="truncate font-semibold transition-colors group-hover:text-primary">{item.subjectName}</p><p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><span>{new Date(item.finalizedAt).toLocaleString()}</span><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" aria-hidden="true" />{duration(item.durationSeconds)}</span></p></div>
-              </div>
-              <div className="flex items-center gap-3 pl-14 sm:pl-0">
-                <div className="text-right"><p className="font-semibold tabular-nums">{item.correctCount} / {item.assignedCount}</p><p className="text-xs text-muted-foreground">{scoreAccuracy === null ? "No answers scored" : `${scoreAccuracy}% accuracy`}</p></div>
-                <StatusBadge tone={item.status === "SUBMITTED" ? "success" : "neutral"}>{item.status.replaceAll("_", " ")}</StatusBadge>
-                <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
-              </div>
-            </Link>;
-          })}
-        </div>
-      }
+function StreakPanel({ data, isLoading, isError, onRetry }: { data?: StudentStreakDTO; isLoading: boolean; isError: boolean; onRetry: () => void }) {
+  if (isError) return <ErrorState title="Streak unavailable" description="Your activity is saved. Try again." onRetry={onRetry} className="h-full bg-card" />;
+  const week = data?.week ?? [];
+  const goal = 5;
+  const progress = Math.min(data?.qualifyingQuestionsToday ?? 0, goal);
+  return <section className="h-full rounded-2xl border border-border/80 bg-card p-5 shadow-subtle sm:p-6" aria-labelledby="streak-title" aria-busy={isLoading}>
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"><Flame className="size-5" aria-hidden="true" /></span><div><h2 id="streak-title" className="font-semibold">{isLoading ? "Practice streak" : `${data?.currentStreak ?? 0} day streak`}</h2><p className="text-xs text-muted-foreground">Practice consistently to keep it going</p></div></div>
+      <p className="shrink-0 text-right text-xs text-muted-foreground">Best: <span className="font-medium text-foreground">{isLoading ? "—" : `${data?.bestStreak ?? 0} days`}</span></p>
+    </div>
+    <div className="mt-5 grid grid-cols-7 gap-1 sm:gap-2" role="group" aria-label="Practice activity this week">
+      {week.map(day => <div key={day.date} className="flex min-w-0 flex-col items-center gap-1.5" aria-label={`${day.weekday}, ${day.date}${day.isToday ? ", today" : ""}: ${day.earned ? "practice counted" : "no practice counted"}`}>
+        <span className="text-[10px] text-muted-foreground sm:text-xs">{day.weekday}</span><span className={cn("flex size-8 items-center justify-center rounded-full border text-[11px] sm:size-9", day.earned ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground", day.isToday && "ring-1 ring-ring ring-offset-2 ring-offset-card")}>{day.earned ? <Check className="size-4" aria-hidden="true" /> : day.date.slice(-2)}</span>
+      </div>)}
+      {isLoading && Array.from({ length: 7 }, (_, i) => <span key={i} className="mx-auto size-8 animate-pulse rounded-full bg-muted sm:size-9" />)}
+    </div>
+    <div className="mt-5 border-t border-border/70 pt-4"><div className="flex items-center justify-between text-sm"><span className="font-medium">Daily goal</span><span className="tabular-nums text-muted-foreground">{isLoading ? "—" : `${progress} / ${goal} questions`}</span></div><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(progress / goal) * 100}%` }} /></div></div>
+  </section>;
+}
+
+export function StudentOverviewWorkspace({ userId, name }: { userId: string; name: string | null }) {
+  const historyQuery = useQuery({ queryKey: ["student-overview", userId, "recent-practice"], queryFn: () => apiRequest<StudentHistoryPageDTO>("/api/v1/student/history?page=1&limit=5") });
+  const streakQuery = useQuery({ queryKey: ["student-overview", userId, "streak"], queryFn: () => apiRequest<StudentStreakDTO>("/api/v1/student/streak") });
+  const analyticsQuery = useQuery({ queryKey: ["student-analytics", userId], queryFn: () => apiRequest<StudentAnalyticsDTO>("/api/v1/student/analytics") });
+
+  if (historyQuery.isPending) return <LoadingState label="Loading your learning overview" />;
+  if (historyQuery.isError || !historyQuery.data) return <ErrorState title="Your overview could not load" description="Your practice history is still saved. Try loading it again." onRetry={() => void historyQuery.refetch()} />;
+
+  const recent = historyQuery.data.items;
+  const analytics = analyticsQuery.data;
+  const totalPracticeTime = recent.reduce((sum, item) => sum + item.durationSeconds, 0);
+  const firstName = name?.trim().split(/\s+/)[0];
+  const currentDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" }).format(new Date());
+  const subjects = analytics?.bySubject ?? [];
+
+  return <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-7">
+    <div className="hidden items-end justify-between gap-4 sm:flex"><div><h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</h1><p className="mt-1 text-sm text-muted-foreground">Your study progress at a glance.</p></div><span className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-5" aria-hidden="true" />{currentDate}</span></div>
+
+    <div className="grid gap-4 lg:grid-cols-5"><div className="lg:col-span-3"><QuickPractice name={name} /></div><div className="lg:col-span-2"><StreakPanel data={streakQuery.data} isLoading={streakQuery.isPending} isError={streakQuery.isError} onRetry={() => void streakQuery.refetch()} /></div></div>
+
+    <section aria-label="Practice summary" className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+      <SummaryCard icon={Layers3} label="Sessions" value={analyticsQuery.isPending ? "—" : (analytics?.totalAttempts ?? historyQuery.data.total).toLocaleString()} detail="Completed practice sessions" />
+      <SummaryCard icon={CircleHelp} label="Questions" value={analyticsQuery.isPending ? "—" : (analytics?.totalAssigned ?? 0).toLocaleString()} detail="Across all practice sessions" />
+      <SummaryCard icon={Target} label="Accuracy" value={analyticsQuery.isPending ? "—" : analytics?.overallAccuracyPercent != null ? `${analytics.overallAccuracyPercent}%` : "—"} detail="Correct answers overall" />
+      <SummaryCard icon={Timer} label="Practice time" value={duration(totalPracticeTime)} detail="Across your latest 5 sessions" />
     </section>
+
+    <div className="grid items-start gap-5 lg:grid-cols-5">
+      <section aria-labelledby="recent-practice-title" className="min-w-0 space-y-3 lg:col-span-3">
+        <div className="flex items-center justify-between gap-3"><div><h2 id="recent-practice-title" className="text-xl font-semibold tracking-tight sm:text-2xl">Recent practice</h2><p className="mt-0.5 hidden text-sm text-muted-foreground sm:block">Your latest sessions and results.</p></div>{historyQuery.data.total > 0 && <Link href="/history" className={buttonVariants({ variant: "ghost", size: "sm" })}>View history <ArrowRight className="size-4" aria-hidden="true" /></Link>}</div>
+        {!recent.length ? <EmptyState title="Your first practice session starts here" description="Choose a subject and complete a practice set. Your score and review will appear here." action={<Link href="/subjects" className={buttonVariants({ variant: "default" })}>Browse subjects</Link>} /> : <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-subtle">
+          <div className="hidden grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] gap-3 bg-muted/65 px-4 py-2 text-xs font-medium text-muted-foreground sm:grid"><span>Subject</span><span>Score</span><span>Time</span><span className="text-right">Review</span></div>
+          {recent.map(item => <Link key={item.attemptId} href={`/practice/${item.attemptId}`} className="group flex min-w-0 items-center justify-between gap-3 border-b border-border/70 px-3 py-3 last:border-b-0 hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid sm:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] sm:gap-3 sm:px-4">
+            <span className="flex min-w-0 items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted"><Brain className="size-5" aria-hidden="true" /></span><span className="min-w-0"><span className="block truncate text-sm font-medium group-hover:text-primary">{item.subjectName}</span><span className="mt-0.5 block truncate text-xs text-muted-foreground sm:hidden">{score(item)} · {duration(item.durationSeconds)}</span></span></span>
+            <span className="hidden text-sm tabular-nums sm:block">{item.correctCount}/{item.assignedCount}</span><span className="hidden text-sm text-muted-foreground sm:block">{duration(item.durationSeconds)}</span><span className="flex shrink-0 items-center gap-1 text-sm font-medium sm:justify-end">{score(item)}<ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
+          </Link>)}
+        </div>}
+      </section>
+
+      <section aria-labelledby="subject-accuracy-title" className="min-w-0 space-y-3 lg:col-span-2">
+        <div><h2 id="subject-accuracy-title" className="text-xl font-semibold tracking-tight sm:text-2xl">Subject accuracy</h2><p className="mt-0.5 hidden text-sm text-muted-foreground sm:block">See where you can focus next.</p></div>
+        <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-subtle sm:p-5">
+          {analyticsQuery.isError ? <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground"><span>Subject progress unavailable</span><button className="inline-flex items-center gap-1 font-medium text-foreground" onClick={() => void analyticsQuery.refetch()}><RefreshCw className="size-3.5" aria-hidden="true" />Retry</button></div> : analyticsQuery.isPending ? <div className="space-y-4" aria-label="Loading subject accuracy">{[0, 1].map(i => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}</div> : !subjects.length ? <p className="py-4 text-sm text-muted-foreground">Complete a practice set to see your subject accuracy.</p> : <div className="divide-y divide-border/70">{subjects.slice(0, 4).map(subject => <div key={subject.subjectId} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted"><Brain className="size-4" aria-hidden="true" /></span><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{subject.subjectName}</span><span className="text-sm font-semibold tabular-nums">{subject.accuracyPercent === null ? "—" : `${subject.accuracyPercent}%`}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${subject.accuracyPercent ?? 0}%` }} /></div></div></div>)}</div>}
+          {subjects.length > 0 && <Link href="/performance" className="mt-4 flex items-center justify-between rounded-xl bg-muted/70 px-3 py-3 text-sm font-medium hover:bg-muted">View performance <ArrowRight className="size-4" aria-hidden="true" /></Link>}
+        </div>
+      </section>
+    </div>
   </div>;
 }

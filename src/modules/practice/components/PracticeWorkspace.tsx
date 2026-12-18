@@ -262,8 +262,15 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
               Score: {review.correctCount} / {review.assignedCount} · Correct: {review.correctCount} · Incorrect: {review.incorrectCount} · Skipped: {review.skippedCount}
             </p>
           </div>
-          <Button render={<Link href="/subjects" />} nativeButton={false} variant="outline">
-            Back to Subjects
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (document.referrer.startsWith(window.location.origin)) router.back();
+              else router.push("/subjects");
+            }}
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+            Back
           </Button>
         </div>
 
