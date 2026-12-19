@@ -120,20 +120,6 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     return () => window.clearTimeout(timer);
   }, [checkExistingAttempt]);
 
-  useEffect(() => {
-    if (phase !== "review") return;
-    const key = `nsct-practice-review-seen:${attemptId}`;
-    try {
-      if (sessionStorage.getItem(key) === "yes") {
-        router.replace("/subjects");
-        return;
-      }
-      sessionStorage.setItem(key, "yes");
-    } catch {
-      // Keep the review available if browser storage is unavailable.
-    }
-  }, [attemptId, phase, router]);
-
   const handleIncident = useCallback(
     async (signalType: SignalType) => {
       if (!lease || phase !== "active") return;
