@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Send } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AgentLoader, type AgentLoaderStage } from "@/components/feedback/agent-loader";
 import { TutorAnswer } from "@/modules/chatbot/components/TutorAnswer";
 import { AnswerActions } from "@/modules/chatbot/components/AnswerActions";
@@ -14,12 +13,6 @@ import { tutorProgressForQuery } from "@/modules/chatbot/components/tutor-progre
 type Message = { id: string; role: "assistant" | "user"; content: string };
 type State = { conversationId: string | null; messages: Message[]; used: number; remaining: number; hasKey: boolean };
 const welcomeMessage = "Hi! Ask me anything you’re studying, and I’ll explain it step by step.";
-
-function modelDisplayName(model: string) {
-  if (model === "openai/gpt-oss-20b") return "GPT OSS 20B";
-  const name = model.split("/").at(-1) || model;
-  return name.replace(/[-_]/g, " ").replace(/\b\w/g, character => character.toUpperCase());
-}
 
 function StudentMessage({ content }: { content: string }) {
   const [expanded, setExpanded] = useState(false);
@@ -40,11 +33,10 @@ function logAiTiming(phase: string, details: Record<string, unknown>) {
   if (process.env.NODE_ENV === "development") console.info(`[AI chat timing] ${phase}`, details);
 }
 
-export function ChatWorkspace({ initialHasGroqKey, initialModel }: { initialHasGroqKey: boolean; initialModel: string }) {
+export function ChatWorkspace({ initialHasGroqKey }: { initialHasGroqKey: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const handoffId = searchParams.get("handoff");
-  const modelName = modelDisplayName(initialModel);
   const [state, setState] = useState<State>({ conversationId: null, messages: [], used: 0, remaining: 10, hasKey: initialHasGroqKey });
   const [text, setText] = useState(""); const [pending, setPending] = useState(false); const [resetting, setResetting] = useState(false); const [contextReady, setContextReady] = useState(false); const [error, setError] = useState("");
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
@@ -166,12 +158,12 @@ export function ChatWorkspace({ initialHasGroqKey, initialModel }: { initialHasG
   function send(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void sendMessage(text); }
   const blocked = contextReady && state.remaining <= 0 && !state.hasKey;
   return <section className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-background" aria-label="Study chatbot">
-    <div ref={conversationRef} className="chat-conversation flex-1 space-y-6 overflow-y-auto px-5 pt-8 sm:px-7 sm:pt-10" aria-live="polite" aria-relevant="additions text">
+    <div ref={conversationRef} className="chat-conversation min-h-0 flex-1 space-y-6 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-8 sm:px-7 sm:pt-10" aria-live="polite" aria-relevant="additions text">
       {!contextReady && <p className="text-sm text-muted-foreground">Loading your chat…</p>}
       {state.messages.map(message => <div key={message.id} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>{message.id === streamingMessageId && !message.content ? <AgentLoader stage={loaderStatus.stage} label={loaderStatus.label} className="!min-h-0 !px-0" /> : message.role === "user" ? <StudentMessage content={message.content} /> : <div className="max-w-[90%] min-w-0 px-0 sm:max-w-[85%]"><TutorAnswer content={message.content} />{message.id !== "welcome" && message.id !== streamingMessageId && <AnswerActions answer={message.content} onPreparePrompt={prompt => { setText(prompt); inputRef.current?.focus(); }} />}</div>}</div>)}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {blocked && <div role="status" className="rounded-surface border bg-card p-4"><p className="font-medium">You’ve used your 10 free questions.</p><p className="mt-1 text-sm text-muted-foreground">Add and verify your Groq API key to continue this chat.</p><Link className={`${buttonVariants()} mt-3`} href="/settings#groq-key">Add Groq API key</Link></div>}
     </div>
-    <form onSubmit={send} className="mx-4 mb-4 mt-2 flex shrink-0 items-end gap-2 rounded-2xl border border-foreground/70 bg-card px-3 py-3 shadow-subtle sm:mx-7 sm:mb-6 sm:gap-3 sm:px-5"><label className="sr-only" htmlFor="chat-message">Your message</label><textarea ref={inputRef} id="chat-message" value={text} onChange={event => setText(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} maxLength={4000} rows={1} placeholder={!contextReady ? "Loading your chat…" : blocked ? "Add your Groq key to continue" : "Ask a study question…"} disabled={!contextReady || pending || resetting || blocked} className="chat-input-scrollbar max-h-[120px] min-h-11 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent py-2 text-base leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-0 sm:text-lg"/><Select value={initialModel} onValueChange={() => {}}><SelectTrigger aria-label={`AI model: ${modelName}`} className="h-9 w-36 min-w-0 max-w-36 shrink border-0 bg-transparent px-2 text-xs"><SelectValue className="min-w-0 truncate">{modelName}</SelectValue></SelectTrigger><SelectContent align="end" className="min-w-52"><SelectItem value={initialModel}>{modelName}</SelectItem><SelectSeparator/><SelectItem value="more-models" disabled>More models coming soon</SelectItem></SelectContent></Select><span className="hidden shrink-0 self-center text-xs tabular-nums text-muted-foreground sm:inline">{text.length}/4000</span><Button type="submit" aria-label="Send message" disabled={!text.trim() || !contextReady || pending || resetting || blocked} className="size-11 shrink-0 rounded-full"><Send className="size-5" aria-hidden="true"/><span className="sr-only">Send</span></Button></form>
+    <form onSubmit={send} className="mx-4 mb-4 mt-2 flex shrink-0 items-end gap-2 rounded-2xl border border-foreground/70 bg-card px-3 py-3 shadow-subtle sm:mx-7 sm:mb-6 sm:gap-3 sm:px-5"><label className="sr-only" htmlFor="chat-message">Your message</label><textarea ref={inputRef} id="chat-message" value={text} onChange={event => setText(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} maxLength={4000} rows={1} placeholder={!contextReady ? "Loading your chat…" : blocked ? "Add your Groq key to continue" : "Ask a study question…"} disabled={!contextReady || pending || resetting || blocked} className="chat-input-scrollbar max-h-[120px] min-h-11 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent py-2 text-base leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-0 sm:text-lg"/><span className="hidden shrink-0 self-center text-xs tabular-nums text-muted-foreground sm:inline">{text.length}/4000</span><Button type="submit" aria-label="Send message" disabled={!text.trim() || !contextReady || pending || resetting || blocked} className="size-11 shrink-0 rounded-full"><Send className="size-5" aria-hidden="true"/><span className="sr-only">Send</span></Button></form>
   </section>;
 }

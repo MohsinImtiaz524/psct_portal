@@ -105,7 +105,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
       </Link>;
     });
   }
-  return <div className={cn("flex min-h-dvh w-full bg-transparent", isChatRoute && "h-dvh min-h-0 overflow-hidden")} data-slot="app-shell">
+  return <div className={cn("flex min-h-dvh w-full bg-transparent", isChatRoute && "h-dvh min-h-0 overflow-hidden")} data-slot="app-shell" data-chat-route={isChatRoute ? "true" : undefined}>
     <a href="#main-content" className="sr-only z-[var(--z-overlay)] rounded-control bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
     {!isPracticeRoute && <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar px-5 py-6 lg:flex">
       <SidebarHeader><Link href={home} prefetch="prefetch" className="flex items-center gap-2 text-base font-semibold tracking-tight"><Image src="/pwa-icon.svg" alt="" width={30} height={30} className="rounded-md bg-white p-1" />NSCT Prep Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
@@ -141,7 +141,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
       </header>
       <div aria-hidden="true" className={`lg:hidden ${online ? "h-[calc(3.5rem+env(safe-area-inset-top))]" : "h-[calc(5.25rem+env(safe-area-inset-top))]"}`} />
       {pathname === "/dashboard" && <div className="mx-auto w-full max-w-content px-5 pt-5 sm:px-8"><PwaInstallNotice /></div>}
-      <main id="main-content" tabIndex={-1} className={cn("mx-auto min-w-0 max-w-content space-y-8  outline-none  ", isChatRoute ? "mx-0 flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-none flex-col space-y-0 p-0 lg:h-[calc(100dvh-4.5rem)]" : isPracticeRoute ? "pb-8 lg:pb-10" : "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-10")}>
+      <main id="main-content" tabIndex={-1} className={cn("mx-auto min-w-0 max-w-content space-y-8 outline-none", isChatRoute ? cn("mx-0 flex min-h-0 w-full max-w-none flex-col space-y-0 overflow-hidden p-0 lg:h-[calc(100dvh-4.5rem)]", online ? "h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-5.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]") : isPracticeRoute ? "pb-8 lg:pb-10" : "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-10")}>
         {!online && <div role="status" className="flex items-center justify-center gap-2 rounded-control border border-warning/20 bg-warning-surface px-4 py-2 text-sm text-warning lg:hidden"><WifiOff aria-hidden="true" className="size-4 shrink-0" />You are offline. Unsaved changes may need to be retried.</div>}
         {children}
       </main>

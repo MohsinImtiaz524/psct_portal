@@ -246,6 +246,17 @@
     background-color: var(--background);
   }
 }
+
+html:has([data-chat-route="true"]) {
+  height: 100%;
+  overflow: hidden;
+}
+body:has([data-chat-route="true"]) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .site-breathing-background::before {
   content: "";
   position: fixed;
