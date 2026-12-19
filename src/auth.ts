@@ -61,17 +61,21 @@ export const { handlers, auth } = NextAuth(() => {
     })],
     logger: { error: logAuthenticationFailure, warn(code) { console.warn("Authentication warning:", code); } },
     callbacks: {
-      async jwt({ token, user }) {
+      async jwt({ token, user, trigger }) {
         if (user) { token.sub = user.id; token.authVersion = user.authVersion; }
         if (!z.uuid().safeParse(token.sub).success || typeof token.authVersion !== "number") return null;
         const current = await getDb().user.findUnique({ where: { id: token.sub! }, select: { name: true, email: true, role: true, status: true, authVersion: true, emailVerified: true } });
         if (!current || current.status !== "ACTIVE" || !current.emailVerified || current.authVersion !== token.authVersion) return null;
         token.role = current.role; token.name = current.name; token.email = current.email;
+        if (current.role === "STUDENT" && (user || trigger === "update" || typeof token.hasGroqKey !== "boolean")) {
+          token.hasGroqKey = Boolean(await getDb().aiProviderKey.findFirst({ where: { ownerId: token.sub!, source: "STUDENT", enabled: true }, select: { id: true } }));
+        } else if (current.role !== "STUDENT") token.hasGroqKey = false;
         return token;
       },
       session({ session, token }) {
         session.user.id = token.sub!; session.user.role = token.role === "ADMIN" ? "ADMIN" : "STUDENT";
         session.user.authVersion = Number(token.authVersion);
+        session.user.hasGroqKey = token.hasGroqKey === true;
         return session;
       },
       redirect({ url, baseUrl }) {

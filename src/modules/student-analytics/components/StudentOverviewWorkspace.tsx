@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ArrowRight, Brain, CalendarDays, Check, CircleHelp, Flame, Layers3, Play, RefreshCw, Target, Timer } from "lucide-react";
+import { Activity, ArrowRight, Brain, CalendarDays, Check, CircleHelp, Flame, Layers3, MessageCircle, Play, RefreshCw, Target, Timer } from "lucide-react";
 import { apiRequest } from "@/lib/api-client";
 import { ErrorState, EmptyState } from "@/components/feedback/states";
 import { LoadingState } from "@/components/feedback/loading-state";
@@ -85,6 +85,8 @@ export function StudentOverviewWorkspace({ userId, name }: { userId: string; nam
     <div className="hidden items-end justify-between gap-4 sm:flex"><div><h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</h1><p className="mt-1 text-sm text-muted-foreground">Your study progress at a glance.</p></div><span className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-5" aria-hidden="true" />{currentDate}</span></div>
 
     <div className="grid gap-4 lg:grid-cols-5"><div className="lg:col-span-3"><QuickPractice name={name} /></div><div className="lg:col-span-2"><StreakPanel data={streakQuery.data} isLoading={streakQuery.isPending} isError={streakQuery.isError} onRetry={() => void streakQuery.refetch()} /></div></div>
+
+    <Link href="/chat" onClick={() => sessionStorage.setItem("nsct-ai-start-new", "1")} className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/50"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><MessageCircle className="size-5" aria-hidden="true" /></span><span className="min-w-0 flex-1"><span className="block font-medium">Meet your study chatbot</span><span className="block text-sm text-muted-foreground">Say hi and try a simple conversation. More study help is coming later.</span></span><ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></Link>
 
     <section aria-label="Practice summary" className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
       <SummaryCard icon={Layers3} label="Sessions" value={analyticsQuery.isPending ? "—" : (analytics?.totalAttempts ?? historyQuery.data.total).toLocaleString()} detail="Completed practice sessions" />

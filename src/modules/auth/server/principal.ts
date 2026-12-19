@@ -6,10 +6,11 @@ import { auth } from "@/auth";
 import { DomainError } from "@/lib/server/errors";
 import type { Principal } from "../contracts";
 
+export const currentSession = cache(async () => auth());
 export const currentPrincipal = cache(async (): Promise<Principal | null> => {
-  const session = await auth();
+  const session = await currentSession();
   if (!session?.user?.id || !session.user.email) return null;
-  return { id: session.user.id, email: session.user.email, name: session.user.name ?? null, role: session.user.role, authVersion: session.user.authVersion };
+  return { id: session.user.id, email: session.user.email, name: session.user.name ?? null, role: session.user.role, authVersion: session.user.authVersion, hasGroqKey: session.user.hasGroqKey };
 });
 export async function requirePrincipal(role?: Principal["role"]) {
   const principal = await currentPrincipal();

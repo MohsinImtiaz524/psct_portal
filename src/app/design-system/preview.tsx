@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { LoadingState } from "@/components/feedback/loading-state";
+import { AgentLoader, agentLoaderStages } from "@/components/feedback/agent-loader";
 import { EmptyState, ErrorState, ForbiddenState } from "@/components/feedback/states";
 import { Notice } from "@/components/feedback/notice";
 import { FormField } from "@/components/forms/form-field";
@@ -103,6 +104,10 @@ export function DesignPreview() {
           <ForbiddenState title="This area is restricted" description="Explain the access requirement without revealing private records or replacing server-side authorization." />
         </div>
         {retried && <p role="status" className="text-sm text-info">Preview retry requested. No network request was sent.</p>}
+      </section>
+      <section aria-labelledby="agent-loaders-heading" className="space-y-5 border-t pt-8">
+        <div><h2 id="agent-loaders-heading" className="text-section font-semibold">Agent progress loaders</h2><p className="mt-1 text-sm text-muted-foreground">Reusable states for future assistant work. Motion respects the reduced-motion setting.</p></div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{agentLoaderStages.map(stage => <AgentLoader key={stage} stage={stage} className="border bg-card" />)}</div>
       </section>
       <footer className="border-t pt-5 text-xs leading-relaxed text-muted-foreground">Development fixture. No real student data or performance metrics. Theme values remain adjustable in the canonical stylesheet.</footer>
     </main>

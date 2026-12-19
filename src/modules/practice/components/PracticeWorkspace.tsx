@@ -256,6 +256,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
             <ChevronLeft className="size-4 rotate-180" aria-hidden="true" />
           </Button>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3"><div><p className="font-medium">Want to review an answer with the chatbot?</p><p className="text-sm text-muted-foreground">Ask about any question you got wrong below.</p></div><Link href="/chat" onClick={() => sessionStorage.setItem("nsct-ai-start-new", "1")} className="text-sm font-medium text-primary underline underline-offset-4">Start a new chat</Link></div>
 
         <div className="space-y-4">
           {review.items.map((item) => (
@@ -305,6 +306,16 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
                 <span className="font-medium text-foreground">Explanation: </span>
                 {item.explanation}
               </p>
+              {item.outcome === "INCORRECT" && <Button type="button" variant="outline" size="sm" onClick={() => {
+                const optionText = (option: Option) => option === "A" ? item.optionA : option === "B" ? item.optionB : option === "C" ? item.optionC : item.optionD;
+                const selectedAnswer = item.selectedOption ? `${item.selectedOption}. ${optionText(item.selectedOption)}` : "Skipped";
+                const correctAnswer = `${item.correctOption}. ${optionText(item.correctOption)}`;
+                const message = [`I got this practice question wrong. Please explain the correct answer briefly and why my answer was incorrect.`, `Question: ${item.stem}`, `A. ${item.optionA}`, `B. ${item.optionB}`, `C. ${item.optionC}`, `D. ${item.optionD}`, `My answer: ${selectedAnswer}`, `Correct answer: ${correctAnswer}`, `Review explanation: ${item.explanation}`].join("\n\n");
+                const handoffId = crypto.randomUUID();
+                sessionStorage.setItem("nsct-ai-chat-handoff", JSON.stringify({ id: handoffId, message: message.slice(0, 4000) }));
+                sessionStorage.removeItem("nsct-ai-start-new");
+                router.push(`/chat?handoff=${handoffId}`);
+              }}>Ask tutor about this</Button>}
             </div>
           ))}
         </div>

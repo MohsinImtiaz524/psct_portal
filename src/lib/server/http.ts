@@ -35,8 +35,7 @@ export async function mutationGuard(request: Request, scope: string) {
   checkOrigin(request);
   await getAuthService().limit("network:" + scope, clientAddress(request.headers), 40, 900);
 }
-export function endpoint(work: () => Promise<unknown>) {
-  const requestId = randomUUID();
+export function endpoint(work: () => Promise<unknown>, requestId = randomUUID()) {
   return work().then((data) => Response.json({ data, meta: { requestId } }, { headers: privateHeaders })).catch((error: unknown) => {
     unstable_rethrow(error);
     if (error instanceof ZodError) return Response.json({ error: { code: "VALIDATION", message: "Please check the highlighted fields.", fieldErrors: error.flatten().fieldErrors, requestId } }, { status: 422, headers: privateHeaders });

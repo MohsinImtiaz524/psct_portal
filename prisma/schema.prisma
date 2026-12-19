@@ -190,8 +190,97 @@ model User {
   exportJob_actor                 ExportJob[]               @relation("ExportJob_actor")
   auditLog_actor                  AuditLog[]                @relation("AuditLog_actor")
   appSetting_editor               AppSetting[]              @relation("AppSetting_editor")
+  aiConversations                  AiConversation[]           @relation("AiConversation_student")
+  aiProviderKeys                   AiProviderKey[]            @relation("AiProviderKey_owner")
+  aiTrialReservations              AiTrialReservation[]       @relation("AiTrialReservation_student")
 
   @@map("users")
+}
+
+enum AiProviderKeySource {
+  PLATFORM
+  STUDENT
+}
+
+enum AiTrialReservationStatus {
+  RESERVED
+  COMPLETED
+  RELEASED
+}
+
+model AiProviderKey {
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String? @map("owner_id") @db.Uuid
+  source AiProviderKeySource
+  label String
+  encryptedKey String @map("encrypted_key")
+  keyDigest String @unique @map("key_digest") @db.Char(64)
+  keyVersion Int @default(1) @map("key_version")
+  keySuffix String @map("key_suffix") @db.VarChar(8)
+  enabled Boolean @default(true)
+  verifiedAt DateTime @map("verified_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  cooldownUntil DateTime? @map("cooldown_until") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner User? @relation("AiProviderKey_owner", fields: [ownerId], references: [id], onDelete: Restrict)
+  requests AiRequest[] @relation("AiRequest_providerKey")
+  @@index([source, enabled, cooldownUntil, createdAt])
+  @@index([ownerId, source])
+  @@map("ai_provider_keys")
+}
+
+model AiConversation {
+  id String @id @default(uuid()) @db.Uuid
+  studentId String @map("student_id") @db.Uuid
+  title String @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  student User @relation("AiConversation_student", fields: [studentId], references: [id], onDelete: Restrict)
+  messages AiMessage[] @relation("AiMessage_conversation")
+  @@index([studentId, updatedAt(sort: Desc), id])
+  @@unique([studentId])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id String @id @default(uuid()) @db.Uuid
+  conversationId String @map("conversation_id") @db.Uuid
+  role String @db.VarChar(12)
+  content String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversation AiConversation @relation("AiMessage_conversation", fields: [conversationId], references: [id], onDelete: Cascade)
+  request AiRequest? @relation("AiRequest_assistantMessage")
+  @@index([conversationId, createdAt, id])
+  @@map("ai_messages")
+}
+
+model AiTrialReservation {
+  id String @id @default(uuid()) @db.Uuid
+  studentId String @map("student_id") @db.Uuid
+  requestId String @unique @map("request_id") @db.Uuid
+  status AiTrialReservationStatus @default(RESERVED)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  student User @relation("AiTrialReservation_student", fields: [studentId], references: [id], onDelete: Restrict)
+  request AiRequest @relation("AiRequest_trialReservation", fields: [requestId], references: [id], onDelete: Restrict)
+  @@index([studentId, status])
+  @@map("ai_trial_reservations")
+}
+
+model AiRequest {
+  id String @id @default(uuid()) @db.Uuid
+  providerKeyId String? @map("provider_key_id") @db.Uuid
+  assistantMessageId String? @unique @map("assistant_message_id") @db.Uuid
+  model String @db.VarChar(120)
+  promptTokens Int @default(0) @map("prompt_tokens")
+  completionTokens Int @default(0) @map("completion_tokens")
+  outcome String @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  providerKey AiProviderKey? @relation("AiRequest_providerKey", fields: [providerKeyId], references: [id], onDelete: SetNull)
+  assistantMessage AiMessage? @relation("AiRequest_assistantMessage", fields: [assistantMessageId], references: [id], onDelete: SetNull)
+  trialReservation AiTrialReservation? @relation("AiRequest_trialReservation")
+  @@index([providerKeyId, createdAt])
+  @@map("ai_requests")
 }
 
 model Account {

@@ -1,8 +1,61 @@
 @import "tailwindcss";
+
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "katex/dist/katex.min.css";
+
+.chat-conversation { scrollbar-width: none; }
+.chat-conversation::-webkit-scrollbar { display: none; }
+.chat-input-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 55%, transparent) transparent;
+}
+.chat-input-scrollbar::-webkit-scrollbar { width: 5px; }
+.chat-input-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.chat-input-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+}
+.chat-input-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+}
 
 @custom-variant dark (&:is(.dark *));
+
+/* Reusable agent progress loaders */
+.agent-loader-icon { display:grid; place-items:center; width:2.4rem; height:2rem; flex:none; color:var(--primary); }
+.agent-ring-wrap { position:relative; width:1.65rem; aspect-ratio:1; animation:agent-turn 1.07s linear infinite; }
+.agent-ring-wrap::after { content:""; position:absolute; right:0; top:50%; width:.22rem; height:.22rem; border-radius:50%; background:currentColor; transform:translateY(-50%); }
+.agent-ring { display:block; width:100%; height:100%; border-radius:50%; background:conic-gradient(from 90deg,transparent 0 9%,#777983 32%,#b5b8c6 71%,currentColor 99.8%,transparent 100%); mask:radial-gradient(closest-side,transparent 74%,#000 76%); }
+.agent-reading { position:relative; width:1.8rem; height:1.65rem; overflow:hidden; }
+.agent-reading i { position:absolute; left:0; top:0; height:.2rem; width:100%; border-radius:1rem; background:currentColor; animation:agent-read 2.4s linear infinite; }
+.agent-reading i:nth-child(2){animation-delay:-.6s}.agent-reading i:nth-child(3){animation-delay:-1.2s}.agent-reading i:nth-child(4){animation-delay:-1.8s}
+.agent-wave,.agent-dots { display:flex; align-items:center; gap:.15rem; }
+.agent-wave i { width:.21rem; height:1.7rem; border-radius:1rem; background:currentColor; animation:agent-wave 1.12s ease-in-out infinite; }
+.agent-wave i:nth-child(1){animation-delay:-.88s}.agent-wave i:nth-child(2){animation-delay:-.72s}.agent-wave i:nth-child(3){animation-delay:-.56s}.agent-wave i:nth-child(4){animation-delay:-.4s}.agent-wave i:nth-child(5){animation-delay:-.24s}
+.agent-orbit { position:relative; width:2rem; height:1.1rem; border-radius:50%; box-shadow:inset 0 0 0 .075rem #777983; transform:rotate(-21deg); }
+.agent-orbit::before,.agent-orbit i { content:""; position:absolute; top:50%; left:50%; width:.25rem; height:.25rem; border-radius:50%; background:currentColor; transform:translate(-50%,-50%); opacity:.72; }
+.agent-orbit i { width:.32rem; height:.32rem; offset-path:ellipse(48% 46% at 50% 50%); animation:agent-orbit 1.62s linear infinite; }
+.agent-infinity { width:2.3rem; fill:none; stroke:currentColor; stroke-width:4.4; stroke-linecap:round; stroke-linejoin:round; }
+.agent-base { stroke:#49494e; fill:none; stroke-width:3; }
+.agent-trace { stroke:currentColor; fill:none; stroke-width:3.3; stroke-dasharray:34 66; animation:agent-trace 2s linear infinite; }
+.agent-infinity .agent-base { stroke-width:4.4; stroke:#414145; }.agent-infinity .agent-trace { stroke-width:4.4; stroke-dasharray:28 72; }
+.agent-spokes { display:grid; place-items:center; width:1.8rem; height:1.8rem; }
+.agent-spokes i { grid-area:1/1; width:.19rem; height:.59rem; border-radius:1rem; background:currentColor; transform:rotate(calc(var(--spoke) * 45deg)) translateY(-.6rem); animation:agent-fade .96s linear infinite; animation-delay:calc((var(--spoke) - 8) * .12s); }
+.agent-dots { gap:.17rem; }.agent-dots i { width:.43rem; aspect-ratio:1; border-radius:50%; background:currentColor; animation:agent-hop 1.18s ease-in-out infinite; }.agent-dots i:nth-child(1){animation-delay:-.45s}.agent-dots i:nth-child(2){animation-delay:-.27s}.agent-dots i:nth-child(3){animation-delay:-.09s}
+.agent-scan { position:relative; width:2.24rem; height:.34rem; overflow:hidden; border-radius:1rem; background:#363638; }.agent-scan::before { content:""; display:block; width:46%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#999cae,currentColor 65%); animation:agent-sweep 1.08s ease-in-out infinite alternate; }
+.agent-diamond { width:1.75rem; fill:none; stroke:currentColor; stroke-width:3.3; transform:rotate(45deg); }.agent-diamond .agent-trace { stroke-dasharray:34 66; animation-duration:1.6s; }
+.agent-ripple { display:grid; place-items:center; width:1.86rem; height:1.86rem; }.agent-ripple i,.agent-ripple::before,.agent-ripple::after { grid-area:1/1; border-radius:50%; }.agent-ripple i { width:.36rem; height:.36rem; background:currentColor; }.agent-ripple::before,.agent-ripple::after { content:""; width:100%; height:100%; border:.09rem solid currentColor; animation:agent-ripple 1.96s ease-out infinite; }.agent-ripple::after { animation-delay:-.98s; }
+@keyframes agent-turn { to { transform:rotate(1turn); } }
+@keyframes agent-read { 0%{transform:translateY(1.56rem) scaleX(.65);opacity:0}25%{transform:translateY(1.19rem);opacity:1}50%{transform:translateY(.73rem) scaleX(.92);opacity:.6}75%{transform:translateY(.27rem) scaleX(.64);opacity:.3}100%{transform:translateY(-.19rem) scaleX(.48);opacity:0} }
+@keyframes agent-wave { 0%,100%{transform:scaleY(.26);opacity:.32}50%{transform:scaleY(1);opacity:1} }
+@keyframes agent-orbit { to { offset-distance:100%; } }
+@keyframes agent-trace { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
+@keyframes agent-fade { from { opacity:1; } to { opacity:.17; } }
+@keyframes agent-hop { 0%,46%,100%{transform:translateY(.16rem);opacity:.43}23%{transform:translateY(-.26rem);opacity:1} }
+@keyframes agent-sweep { from { transform:translateX(-6%); } to { transform:translateX(124%); } }
+@keyframes agent-ripple { from { transform:scale(.24);opacity:.96 } to { transform:scale(1);opacity:0 } }
+@media(prefers-reduced-motion:reduce){.agent-loader *,.agent-loader *::before,.agent-loader *::after{animation-play-state:paused!important}.agent-loader-drafting .agent-dots i:first-child{opacity:1}}
 
 @theme inline {
   --color-background: var(--background);

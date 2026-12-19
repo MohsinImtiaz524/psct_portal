@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff } from "lucide-react";
+import { Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff, Plus } from "lucide-react";
 import { useTheme } from "next-themes";
 import { SignOutButton } from "@/modules/auth/components/auth-forms";
 import { accountNavigation } from "./navigation";
@@ -66,6 +66,7 @@ export function AppShell({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
 function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; name: string | null; children: ReactNode }) {
   const pathname = usePathname();
   const isPracticeRoute = pathname.startsWith("/practice/");
+  const isChatRoute = pathname === "/chat";
   const navigation = accountNavigation(role);
   const current = [...navigation].reverse().find((item) => pathname === item.href || pathname.startsWith(item.href + "/"));
   const currentLabel = isPracticeRoute ? "Practice session" : pathname === "/profile" ? "Profile" : pathname === "/settings" ? "Settings" : current?.label || "Workspace";
@@ -97,19 +98,20 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
   function links() {
     return navigation.map(({ href, label, icon: Icon }) => {
       const active = current?.href === href;
-      return <Link key={href} href={href} prefetch="prefetch" aria-current={active ? "page" : undefined} title={label}
+      if (isChatRoute && href === "/chat") return <div key={href} className="flex items-center gap-1 rounded-control bg-secondary text-secondary-foreground"><Link href={href} aria-current="page" onClick={() => window.dispatchEvent(new Event("nsct-chat-new"))} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium"><Icon className="size-4 shrink-0" aria-hidden="true" />{label}</Link><button type="button" aria-label="Start a new chat" title="New chat" onClick={() => window.dispatchEvent(new Event("nsct-chat-new"))} className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><Plus className="size-4" aria-hidden="true" /></button></div>;
+      return <Link key={href} href={href} prefetch="prefetch" onClick={() => { if (href === "/chat") sessionStorage.setItem("nsct-ai-start-new", "1"); }} aria-current={active ? "page" : undefined} title={label}
         className={cn("flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", active ? "bg-secondary text-secondary-foreground" : "text-muted-foreground")}>
         <Icon className="size-4 shrink-0" aria-hidden="true" />{label}
       </Link>;
     });
   }
-  return <div className="flex min-h-dvh w-full bg-transparent" data-slot="app-shell">
+  return <div className={cn("flex min-h-dvh w-full bg-transparent", isChatRoute && "h-dvh min-h-0 overflow-hidden")} data-slot="app-shell">
     <a href="#main-content" className="sr-only z-[var(--z-overlay)] rounded-control bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
     {!isPracticeRoute && <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar px-5 py-6 lg:flex">
       <SidebarHeader><Link href={home} prefetch="prefetch" className="flex items-center gap-2 text-base font-semibold tracking-tight"><Image src="/pwa-icon.svg" alt="" width={30} height={30} className="rounded-md bg-white p-1" />NSCT Prep Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
       <SidebarContent><nav aria-label="Workspace navigation" className="mt-6 space-y-1">{links()}</nav></SidebarContent>
     </Sidebar>}
-    <div className="min-w-0 flex-1">
+    <div className={cn("min-w-0 flex-1", isChatRoute && "flex min-h-0 flex-col overflow-hidden")}>
       <header className="sticky top-0 z-20 hidden border-b bg-background lg:block">
         <div className="mx-auto flex min-h-18 max-w-content items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -139,12 +141,12 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
       </header>
       <div aria-hidden="true" className={`lg:hidden ${online ? "h-[calc(3.5rem+env(safe-area-inset-top))]" : "h-[calc(5.25rem+env(safe-area-inset-top))]"}`} />
       {pathname === "/dashboard" && <div className="mx-auto w-full max-w-content px-5 pt-5 sm:px-8"><PwaInstallNotice /></div>}
-      <main id="main-content" tabIndex={-1} className={cn("mx-auto min-w-0 max-w-content space-y-8 px-5 pt-6 outline-none sm:px-8 sm:pt-8 lg:pt-10", isPracticeRoute ? "pb-8 lg:pb-10" : "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-10")}>
+      <main id="main-content" tabIndex={-1} className={cn("mx-auto min-w-0 max-w-content space-y-8  outline-none  ", isChatRoute ? "mx-0 flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-none flex-col space-y-0 p-0 lg:h-[calc(100dvh-4.5rem)]" : isPracticeRoute ? "pb-8 lg:pb-10" : "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-10")}>
         {!online && <div role="status" className="flex items-center justify-center gap-2 rounded-control border border-warning/20 bg-warning-surface px-4 py-2 text-sm text-warning lg:hidden"><WifiOff aria-hidden="true" className="size-4 shrink-0" />You are offline. Unsaved changes may need to be retried.</div>}
         {children}
       </main>
     </div>
-    {!isPracticeRoute && <MobileBottomNav role={role} />}
+    {!isPracticeRoute && !isChatRoute && <MobileBottomNav role={role} />}
   </div>;
 }
 

@@ -12,6 +12,7 @@ import {
   GraduationCap,
   History,
   LayoutDashboard,
+  MessageCircle,
   Moon,
   Settings,
   ShieldCheck,
@@ -38,6 +39,7 @@ const mobilePrimaryNavigation: Record<Role, MobileNavigationItem[]> = {
     { href: "/dashboard", label: "Overview", shortLabel: "Overview", icon: LayoutDashboard },
     { href: "/subjects", label: "Subjects", shortLabel: "Subjects", icon: BookOpen },
     { href: "/history", label: "History", shortLabel: "History", icon: History },
+    { href: "/chat", label: "Chatbot", shortLabel: "Chat", icon: MessageCircle },
     { href: "/performance", label: "Performance", shortLabel: "Progress", icon: BarChart3 },
   ],
   ADMIN: [
@@ -244,6 +246,7 @@ export function MobileBottomNav({ role }: { role: Role }) {
               key={href}
               href={href}
               prefetch="prefetch"
+              onClick={() => { if (href === "/chat") { if (active) window.dispatchEvent(new Event("nsct-chat-new")); else sessionStorage.setItem("nsct-ai-start-new", "1"); } }}
               aria-label={label}
               aria-current={active ? "page" : undefined}
               title={label}

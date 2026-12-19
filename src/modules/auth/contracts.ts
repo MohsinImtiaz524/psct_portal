@@ -23,5 +23,5 @@ export const adminProfileSchema = z.object({ name }).strict();
 export const changePasswordSchema = z.object({ currentPassword: loginSchema.shape.password, password: passwordSchema, confirmPassword: z.string() }).strict()
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords must match." });
 export const statusSchema = z.object({ status: z.enum(["ACTIVE", "DISABLED"]), expectedAuthVersion: z.number().int().nonnegative() }).strict();
-export type Principal = { id: string; name: string | null; email: string; role: "STUDENT" | "ADMIN"; authVersion: number };
+export type Principal = { id: string; name: string | null; email: string; role: "STUDENT" | "ADMIN"; authVersion: number; hasGroqKey?: boolean };
 export const roleHome = (role: Principal["role"]) => role === "ADMIN" ? "/admin" : "/dashboard";

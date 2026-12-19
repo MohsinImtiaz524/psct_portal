@@ -14,6 +14,7 @@ Colors remain adjustable; this phase does not lock branding or claim full WCAG c
 |---|---|
 | Basic interactive primitives | ui/: existing Button, Input, Select, Checkbox, RadioGroup, Dialog, Sheet, Tabs, Table, Pagination, etc. |
 | Local initial loading | feedback/LoadingState composes existing Skeleton; one named status region; no full-screen overlay or timer |
+| Agent progress | feedback/AgentLoader exposes typed Thinking, Reading, Analyzing, Searching, Reasoning, Churning, Drafting, Checking, Refining and Finalizing states; decorative animation is announced once and respects reduced motion |
 | Pending action | feedback/AsyncButton; pending belongs to the actual mutation owner; prevents duplicate activation; no optimistic submission/success |
 | Empty / no matches | feedback/EmptyState; callers supply distinct text and the useful next action |
 | Failed query / retry | feedback/ErrorState; safe message and explicit retry callback; never replace errors with zero metrics |
