@@ -14,7 +14,7 @@ export function createChatbotService(db: PrismaClient, schema = "public") {
   async function authorize(principal: Principal, role?: Principal["role"]) {
     if (role && principal.role !== role) throw new DomainError("FORBIDDEN", "You do not have access to this area.", 403);
     const account = await db.user.findUnique({ where: { id: principal.id }, select: { role: true, status: true, emailVerified: true, authVersion: true } });
-    if (!account || account.status !== "ACTIVE" || !account.emailVerified || account.authVersion !== principal.authVersion || (role && account.role !== role)) throw new DomainError("UNAUTHENTICATED", "Please sign in again.", 401);
+    if (!account || account.status !== "ACTIVE" || (role === "ADMIN" && !account.emailVerified) || account.authVersion !== principal.authVersion || (role && account.role !== role)) throw new DomainError("UNAUTHENTICATED", "Please sign in again.", 401);
   }
   async function cancelActiveChatRequests(tx: Prisma.TransactionClient, studentId: string) {
     await tx.aiRequest.updateMany({

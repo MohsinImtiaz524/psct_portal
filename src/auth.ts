@@ -29,10 +29,12 @@ function logAuthenticationFailure(error: Error) {
     return;
   }
 
-  const invalidSessionToken = type === "JWTSessionError" &&
-    (underlying?.message === "Invalid JWT" || ["JWEDecryptionFailed", "JWEInvalid", "JWTExpired", "JWTInvalid"].includes(causeName ?? ""));
-  if (invalidSessionToken) {
-    console.warn("Discarding an unreadable authentication session cookie.", { cause: causeName ?? "InvalidJWT" });
+  if (type === "JWTSessionError") {
+    const invalidSessionToken = underlying?.message === "Invalid JWT" || ["JWEDecryptionFailed", "JWEInvalid", "JWTExpired", "JWTInvalid"].includes(causeName ?? "");
+    console.warn(invalidSessionToken ? "Discarding an unreadable authentication session cookie." : "Discarding an authentication session that could not be validated.", {
+      cause: causeName ?? (invalidSessionToken ? "InvalidJWT" : "UnknownSessionError"),
+      causeCode,
+    });
     return;
   }
 
@@ -65,7 +67,7 @@ export const { handlers, auth } = NextAuth(() => {
         if (user) { token.sub = user.id; token.authVersion = user.authVersion; }
         if (!z.uuid().safeParse(token.sub).success || typeof token.authVersion !== "number") return null;
         const current = await getDb().user.findUnique({ where: { id: token.sub! }, select: { name: true, email: true, role: true, status: true, authVersion: true, emailVerified: true } });
-        if (!current || current.status !== "ACTIVE" || !current.emailVerified || current.authVersion !== token.authVersion) return null;
+        if (!current || current.status !== "ACTIVE" || (current.role === "ADMIN" && !current.emailVerified) || current.authVersion !== token.authVersion) return null;
         token.role = current.role; token.name = current.name; token.email = current.email;
         if (current.role === "STUDENT" && (user || trigger === "update" || typeof token.hasGroqKey !== "boolean")) {
           token.hasGroqKey = Boolean(await getDb().aiProviderKey.findFirst({ where: { ownerId: token.sub!, source: "STUDENT", enabled: true }, select: { id: true } }));

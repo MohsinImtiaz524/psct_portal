@@ -8,8 +8,8 @@ const select = { id: true, code: true, name: true, description: true, practiceEn
 export function createStudentDashboard(db: PrismaClient) {
   async function profile(principal: Principal) {
     if (principal.role !== "STUDENT") throw new DomainError("FORBIDDEN", "Student access is required.", 403);
-    const user = await db.user.findUnique({ where: { id: principal.id }, select: { role: true, status: true, emailVerified: true, authVersion: true } });
-    if (!user || user.role !== "STUDENT" || user.status !== "ACTIVE" || !user.emailVerified || user.authVersion !== principal.authVersion) throw new DomainError("UNAUTHENTICATED", "Please sign in again.", 401);
+    const user = await db.user.findUnique({ where: { id: principal.id }, select: { role: true, status: true, authVersion: true } });
+    if (!user || user.role !== "STUDENT" || user.status !== "ACTIVE" || user.authVersion !== principal.authVersion) throw new DomainError("UNAUTHENTICATED", "Please sign in again.", 401);
     return db.studentProfile.findUnique({ where: { userId: principal.id }, select: { programme: { select: { id: true, name: true, lifecycle: true } } } });
   }
   async function enrich(rows: { id: string; code: string; name: string; description: string | null; practiceEnabled: boolean }[], programmeId?: string): Promise<StudentSubject[]> {

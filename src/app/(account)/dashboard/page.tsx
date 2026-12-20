@@ -3,6 +3,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { redirect } from "next/navigation";
 import { pagePrincipal } from "@/modules/auth/server/principal";
 import { StudentOverviewWorkspace } from "@/modules/student-analytics/components/StudentOverviewWorkspace";
-async function AccountContent(){const user=await pagePrincipal();if(user.role==="ADMIN")redirect("/admin");return <StudentOverviewWorkspace userId={user.id} name={user.name}/>;}
+import { getAuthService } from "@/modules/auth/server/runtime";
+async function AccountContent(){const user=await pagePrincipal();if(user.role==="ADMIN")redirect("/admin");const authService=getAuthService();const [profile,authInfo]=await Promise.all([authService.getProfile(user),authService.publicInfo()]);return <StudentOverviewWorkspace userId={user.id} name={user.name} email={profile.email} emailVerified={profile.emailVerified} emailAvailable={authInfo.emailAvailable}/>;}
 
 export default function Page() { return <Suspense fallback={<LoadingState label="Loading dashboard" />}><AccountContent /></Suspense>; }

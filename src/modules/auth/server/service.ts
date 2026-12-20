@@ -21,7 +21,7 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
     return tx.user.findUnique({ where: { id }, select: publicUser });
   }
   function checkActor(user: Awaited<ReturnType<typeof lockUser>>, principal: Principal) {
-    if (!user || user.status !== "ACTIVE" || !user.emailVerified || user.authVersion !== principal.authVersion || user.role !== principal.role)
+    if (!user || user.status !== "ACTIVE" || (user.role === "ADMIN" && !user.emailVerified) || user.authVersion !== principal.authVersion || user.role !== principal.role)
       throw new DomainError("UNAUTHENTICATED", "Please sign in again.", 401);
   }
   async function limit(scope: string, identity: string, maximum = 5, seconds = 3600) {
@@ -31,7 +31,7 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
     if (!mail.ready) throw new DomainError("EMAIL_UNAVAILABLE", "Email service is temporarily unavailable. Please try again later.", 503);
   }
   async function registrationOpen() {
-    if (!registrationEnabled || !mail.ready) return false;
+    if (!registrationEnabled) return false;
     const setting = await db.appSetting.findUnique({ where: { key: "registration.enabled" }, select: { value: true } });
     return !setting || setting.value === true;
   }
@@ -86,7 +86,6 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return requestAcknowledgement;
         throw error;
       }
-      if (!user.emailVerified && user.status === "ACTIVE") await issueEmail(user.id, user.email, "VERIFY_EMAIL");
       return requestAcknowledgement;
     },
     async requestEmail(raw: unknown, purpose: "VERIFY_EMAIL" | "RESET_PASSWORD") {
@@ -94,7 +93,7 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
       const { email } = emailRequestSchema.parse(raw);
       await limit("email:" + purpose, email);
       const user = await db.user.findUnique({ where: { email }, select: { ...publicUser, passwordHash: true } });
-      if (user?.status === "ACTIVE" && ((purpose === "VERIFY_EMAIL" && !user.emailVerified) || (purpose === "RESET_PASSWORD" && user.emailVerified && user.passwordHash)))
+      if (user?.status === "ACTIVE" && ((purpose === "VERIFY_EMAIL" && !user.emailVerified) || (purpose === "RESET_PASSWORD" && user.passwordHash)))
         await issueEmail(user.id, user.email, purpose);
       return requestAcknowledgement;
     },
@@ -104,7 +103,7 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
       await limit("login", parsed.data.email, 8, 900);
       const user = await db.user.findUnique({ where: { email: parsed.data.email }, select: { ...publicUser, passwordHash: true } });
       const matches = await verifyPassword(parsed.data.password, user?.passwordHash);
-      if (!user || !user.passwordHash || !matches || user.status !== "ACTIVE" || !user.emailVerified) return null;
+      if (!user || !user.passwordHash || !matches || user.status !== "ACTIVE" || (user.role === "ADMIN" && !user.emailVerified)) return null;
       // Re-read after password work so a simultaneous revoke/change cannot mint a fresh session.
       const current = await db.user.findUnique({ where: { id: user.id }, select: publicUser });
       if (!current || current.status !== "ACTIVE" || current.authVersion !== user.authVersion) return null;
@@ -129,14 +128,14 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
         if (purpose === "RESET_PASSWORD") await tx.assessmentLease.updateMany({ where: { studentId: user.id, revokedAt: null }, data: { revokedAt: now } });
         await audit(tx, user.id, purpose === "VERIFY_EMAIL" ? "auth.email_verified" : "auth.password_reset");
       }, { timeout: 15000 });
-      return { message: purpose === "VERIFY_EMAIL" ? "Email verified. You can now sign in." : "Password updated. Sign in with your new password." };
+      return { message: purpose === "VERIFY_EMAIL" ? "Email verified." : "Password updated. Sign in with your new password." };
     },
     async getProfile(principal: Principal) {
       const user = await db.user.findUnique({ where: { id: principal.id }, select: publicUser });
       checkActor(user, principal);
       const profile = await db.studentProfile.findUnique({ where: { userId: principal.id }, select: { universityId: true, university: { select: { name: true } }, programmeId: true, semester: true } });
       const programmes = user!.role === "STUDENT" ? await db.programme.findMany({ where: { OR: [{ lifecycle: "ACTIVE" }, ...(profile ? [{ id: profile.programmeId }] : [])] }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" }, take: 100 }) : [];
-      return { id: user!.id, name: user!.name, email: user!.email, role: user!.role, profile: profile && { universityId: profile.universityId, universityName: profile.university.name, programmeId: profile.programmeId, semester: profile.semester }, programmes };
+      return { id: user!.id, name: user!.name, email: user!.email, emailVerified: Boolean(user!.emailVerified), role: user!.role, profile: profile && { universityId: profile.universityId, universityName: profile.university.name, programmeId: profile.programmeId, semester: profile.semester }, programmes };
     },
     async updateProfile(principal: Principal, raw: unknown) {
       const academic = principal.role === "STUDENT" ? studentProfileSchema.parse(raw) : null;

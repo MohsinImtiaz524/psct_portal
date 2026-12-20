@@ -16,7 +16,7 @@ import { LogOut } from "lucide-react";
 import { LoadingState } from "@/components/feedback/loading-state";
 
 type Programme = { id: string; name: string; code: string };
-export type ProfileView = { id: string; name: string | null; email: string; role: "STUDENT" | "ADMIN"; profile: { universityId: string; universityName: string; programmeId: string; semester: number } | null; programmes: Programme[] };
+export type ProfileView = { id: string; name: string | null; email: string; emailVerified: boolean; role: "STUDENT" | "ADMIN"; profile: { universityId: string; universityName: string; programmeId: string; semester: number } | null; programmes: Programme[] };
 const passwordFields = [{ name: "password" as const, label: "New password", type: "password" as const, autoComplete: "new-password", description: "At least 12 characters, up to 72 UTF-8 bytes." }, { name: "confirmPassword" as const, label: "Confirm password", type: "password" as const, autoComplete: "new-password" }];
 
 export function LoginForm() {
@@ -26,18 +26,26 @@ export function LoginForm() {
     onSubmit={async (values) => {
       await clearAccountCache(query);
       const result = await signIn("credentials", { ...values, redirect: false, redirectTo: "/dashboard" });
-      if (result.error) throw new ApiError(result.code === "rate_limited" ? "Too many sign-in attempts. Please try again later." : "Email or password is incorrect, or the account is unavailable. Check that your email is verified.", "SIGNIN_FAILED");
+      if (result.error) throw new ApiError(result.code === "rate_limited" ? "Too many sign-in attempts. Please try again later." : "Email or password is incorrect, or the account is unavailable.", "SIGNIN_FAILED");
       const profile = await apiRequest<ProfileView>("/api/v1/me");
       await clearAccountCache(query); router.replace(roleHome(profile.role)); router.refresh();
     }} />;
 }
 export function SignupForm({ enabled }: { enabled: boolean }) {
+  const router = useRouter(); const query = useQueryClient();
   return <AccountForm schema={signupSchema} disabled={!enabled} hideOnSuccess defaults={{ name: "", email: "", password: "", confirmPassword: "" }} submitLabel="Create student account" pendingLabel="Creating account..."
     fields={[{ name: "name", label: "Full name", autoComplete: "name" }, { name: "email", label: "Email address", type: "email", autoComplete: "email" }, ...passwordFields]}
-    onSubmit={(values) => apiRequest("/api/v1/auth/signup", values)} />;
+    onSubmit={async (values) => {
+      await apiRequest("/api/v1/auth/signup", values);
+      const result = await signIn("credentials", { email: values.email, password: values.password, redirect: false, redirectTo: "/dashboard" });
+      if (result.error) throw new ApiError(result.code === "rate_limited" ? "Your account was created. Please sign in after a short pause." : "Your account was created. Sign in to continue.", "SIGNIN_FAILED");
+      const profile = await apiRequest<ProfileView>("/api/v1/me");
+      await clearAccountCache(query, true); router.replace(roleHome(profile.role)); router.refresh();
+      return { message: "Account created." };
+    }} />;
 }
-export function RequestEmailForm({ purpose, enabled }: { purpose: "recovery" | "resend-verification"; enabled: boolean }) {
-  return <AccountForm schema={emailRequestSchema} disabled={!enabled} defaults={{ email: "" }} submitLabel={purpose === "resend-verification" ? "Send verification email again" : "Request a link"} pendingLabel="Requesting link..."
+export function RequestEmailForm({ purpose, enabled, initialEmail = "" }: { purpose: "recovery" | "resend-verification"; enabled: boolean; initialEmail?: string }) {
+  return <AccountForm schema={emailRequestSchema} disabled={!enabled} defaults={{ email: initialEmail }} submitLabel={purpose === "resend-verification" ? "Send verification email" : "Request a link"} pendingLabel="Requesting link..."
     fields={[{ name: "email", label: "Email address", type: "email", autoComplete: "email" }]}
     onSubmit={(values) => apiRequest(`/api/v1/auth/${purpose}`, values)} />;
 }

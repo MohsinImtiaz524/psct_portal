@@ -9,6 +9,7 @@ import { ErrorState, EmptyState } from "@/components/feedback/states";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { RequestEmailForm } from "@/modules/auth/components/auth-forms";
 import type { StudentAnalyticsDTO, StudentHistoryItemDTO, StudentHistoryPageDTO, StudentStreakDTO } from "../contracts";
 
 function duration(seconds: number) {
@@ -66,7 +67,7 @@ function StreakPanel({ data, isLoading, isError, onRetry }: { data?: StudentStre
   </section>;
 }
 
-export function StudentOverviewWorkspace({ userId, name }: { userId: string; name: string | null }) {
+export function StudentOverviewWorkspace({ userId, name, email, emailVerified, emailAvailable }: { userId: string; name: string | null; email: string; emailVerified: boolean; emailAvailable: boolean }) {
   const historyQuery = useQuery({ queryKey: ["student-overview", userId, "recent-practice"], queryFn: () => apiRequest<StudentHistoryPageDTO>("/api/v1/student/history?page=1&limit=5") });
   const streakQuery = useQuery({ queryKey: ["student-overview", userId, "streak"], queryFn: () => apiRequest<StudentStreakDTO>("/api/v1/student/streak") });
   const analyticsQuery = useQuery({ queryKey: ["student-analytics", userId], queryFn: () => apiRequest<StudentAnalyticsDTO>("/api/v1/student/analytics") });
@@ -82,6 +83,10 @@ export function StudentOverviewWorkspace({ userId, name }: { userId: string; nam
   const subjects = analytics?.bySubject ?? [];
 
   return <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-7">
+    {!emailVerified && <section aria-labelledby="verify-email-title" className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="min-w-0"><h2 id="verify-email-title" className="font-semibold">Verify your email when you’re ready</h2><p className="mt-1 text-sm text-muted-foreground">You can use your account now. Verification helps confirm we have the right address for account messages.</p><p className="mt-1 text-sm font-medium">{email}</p></div>
+      <div className="w-full shrink-0 sm:w-auto">{emailAvailable ? <RequestEmailForm purpose="resend-verification" enabled initialEmail={email} /> : <p className="text-sm text-muted-foreground">Verification emails are temporarily unavailable. You can request one again later.</p>}</div>
+    </section>}
     <div className="hidden items-end justify-between gap-4 sm:flex"><div><h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</h1><p className="mt-1 text-sm text-muted-foreground">Your study progress at a glance.</p></div><span className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-5" aria-hidden="true" />{currentDate}</span></div>
 
     <div className="grid gap-4 lg:grid-cols-5"><div className="lg:col-span-3"><QuickPractice name={name} /></div><div className="lg:col-span-2"><StreakPanel data={streakQuery.data} isLoading={streakQuery.isPending} isError={streakQuery.isError} onRetry={() => void streakQuery.refetch()} /></div></div>
