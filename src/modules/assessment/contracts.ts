@@ -71,6 +71,8 @@ export interface AssessmentItemDTO {
   subjectIdAtStart: string;
   topicIdAtStart: string | null;
   stem: string;
+  codeLanguage: string | null;
+  codeText: string | null;
   optionA: string;
   optionB: string;
   optionC: string;

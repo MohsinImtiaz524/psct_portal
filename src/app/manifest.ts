@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "NSCT Prep Portal",
     short_name: "NSCT Prep Portal",
     description: "Your NSCT preparation and practice workspace.",
-    start_url: "/dashboard",
+    start_url: "/login",
     scope: "/",
     display: "standalone",
     background_color: "#f3f0e8",

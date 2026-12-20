@@ -20,6 +20,8 @@ export interface PracticeReviewItemDTO {
   position: number;
   questionId: string;
   stem: string;
+  codeLanguage: string | null;
+  codeText: string | null;
   optionA: string;
   optionB: string;
   optionC: string;

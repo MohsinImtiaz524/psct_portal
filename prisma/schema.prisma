@@ -515,6 +515,7 @@ model QuestionVersion {
 
   @@unique([questionId, versionNo])
   @@unique([id, questionId])
+  @@index([contentHash, questionId])
   @@index([createdBy])
   @@map("question_versions")
 }

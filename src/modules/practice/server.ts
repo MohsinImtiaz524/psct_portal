@@ -235,6 +235,8 @@ export async function getPracticeReview(
           questionVersion: {
             select: {
               stem: true,
+              codeLanguage: true,
+              codeText: true,
               optionA: true,
               optionB: true,
               optionC: true,
@@ -280,6 +282,8 @@ export async function getPracticeReview(
       position: item.position,
       questionId: item.questionId,
       stem: item.questionVersion.stem,
+      codeLanguage: item.questionVersion.codeLanguage,
+      codeText: item.questionVersion.codeText,
       optionA: item.questionVersion.optionA,
       optionB: item.questionVersion.optionB,
       optionC: item.questionVersion.optionC,

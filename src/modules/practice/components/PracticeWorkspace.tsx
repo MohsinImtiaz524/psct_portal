@@ -262,9 +262,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           {review.items.map((item) => (
             <div key={item.id} className="space-y-3 rounded-xl border bg-card p-5">
               <div className="flex items-start justify-between gap-3">
-                <p className="font-medium">
-                  Q{item.position}. {item.stem}
-                </p>
+                <div className="min-w-0 flex-1 space-y-2"><p className="whitespace-pre-wrap font-medium">Q{item.position}. {item.stem}</p>{item.codeText && <pre tabIndex={0} aria-label={`Code example${item.codeLanguage ? ` (${item.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control bg-muted p-4 text-sm"><code>{item.codeText}</code></pre>}</div>
                 <StatusBadge>
                   {item.outcome === "CORRECT" ? (
                     <span className="inline-flex items-center gap-1 text-emerald-600">
@@ -384,7 +382,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           </Button>
         </div>
 
-        <p className="text-base leading-relaxed">{currentItem.stem}</p>
+        <div className="space-y-3"><p className="whitespace-pre-wrap text-base leading-relaxed">{currentItem.stem}</p>{currentItem.codeText && <pre tabIndex={0} aria-label={`Code example${currentItem.codeLanguage ? ` (${currentItem.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control bg-muted p-4 text-sm"><code>{currentItem.codeText}</code></pre>}</div>
 
         <div className="space-y-2.5">
           {(["A", "B", "C", "D"] as const).map((opt) => {

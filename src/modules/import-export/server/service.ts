@@ -115,7 +115,7 @@ export function createTransferService(db: PrismaClient, schema = "public") {
         if (skipped.length) await tx.importRow.updateMany({ where: { jobId: id, rowNo: { in: skipped } }, data: { state: "SKIPPED", errorsJson: ["Duplicate skipped; existing content retained."] } });
         await tx.importJob.update({ where: { id }, data: { status: "COMPLETED", committedCount: accepted.length, skippedCount: skipped.length, validCount: accepted.length } });
         await audit(tx, principal, input.publish ? "commit_publish" : "commit", id, accepted.length); return { id, committedCount: accepted.length, published: Boolean(input.publish) };
-      }, { timeout: 20000, maxWait: 10000 }); }
+      }, { timeout: 50000, maxWait: 10000 }); }
       catch (error) { if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new DomainError("CONFLICT", "Another upload used one of these IDs. Nothing was imported. Preview again.", 409); throw error; }
     },
     async cancel(principal: Principal, id: string) {

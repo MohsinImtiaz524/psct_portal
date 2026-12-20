@@ -20,6 +20,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState, EmptyState } from "@/components/feedback/states";
 import { Notice } from "@/components/feedback/notice";
 import { DownloadAction } from "@/modules/import-export/components/download-action";
+import { CopyQuestionPrompt } from "@/modules/import-export/components/copy-question-prompt";
 
 const contentFields: FieldSpec<QuestionContent>[] = [
   { name: "stem", label: "Question", type: "textarea" },
@@ -78,7 +79,7 @@ export function QuestionBank({ userId }: { userId: string }) {
       {([ ["status", "Status", ["DRAFT", "PUBLISHED", "ARCHIVED"]], ["review", "Review", ["DRAFT", "APPROVED", "REJECTED"]], ["difficulty", "Difficulty", ["EASY", "MEDIUM", "HARD"]], ["visibility", "Visibility", ["PRACTICE", "MOCK_ONLY"]] ] as const).map(([key, label, values]) => <Filter key={key} label={label} value={params.get(key) || ""} options={values.map(id => ({ id, name: id }))} onChange={v => filter(key, v)} />)}
       <SearchField label="Search questions" value={search} onValueChange={v => filter("search", v)} /><SearchField label="Search source" value={params.get("source") || ""} onValueChange={v => filter("source", v)} />
     </div>
-    <div className="flex flex-wrap gap-3"><DownloadAction label="Export this page as JSON" href={`/api/v1/admin/transfers/file?kind=export&format=JSON&${params}`} /><DownloadAction label="Export this page as Excel" href={`/api/v1/admin/transfers/file?kind=export&format=EXCEL&${params}`} /><Link className="self-center text-sm underline" href="/admin/imports">Import questions</Link></div>
+    <div className="flex flex-wrap items-center gap-3"><DownloadAction label="Export this page as JSON" href={`/api/v1/admin/transfers/file?kind=export&format=JSON&${params}`} /><DownloadAction label="Export this page as Excel" href={`/api/v1/admin/transfers/file?kind=export&format=EXCEL&${params}`} /><Link className="self-center text-sm underline" href="/admin/imports">Import questions</Link>{subjectId && <CopyQuestionPrompt key={`${userId}-${subjectId}`} subjectId={subjectId} />}</div>
     <p className="text-xs text-muted-foreground">Choose an active subject and topic to create an MCQ. Academic selectors show the first 100 records; open a topic from Subjects to target it directly.</p>
     {context.isError && <ErrorState title="Topic unavailable" description="Choose a topic belonging to the selected subject, or retry." onRetry={() => void context.refetch()} />}
     {(subjects.isError || programmes.isError || topics.isError) && <ErrorState title="Academic choices unavailable" description="Retry loading the academic structure." onRetry={() => { void subjects.refetch(); void programmes.refetch(); if (subjectId) void topics.refetch(); }} />}

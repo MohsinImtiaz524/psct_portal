@@ -162,6 +162,8 @@ export async function getActiveAttempt(
           questionVersion: {
             select: {
               stem: true,
+                codeLanguage: true,
+                codeText: true,
               optionA: true,
               optionB: true,
               optionC: true,
@@ -199,6 +201,8 @@ export async function getActiveAttempt(
       subjectIdAtStart: item.subjectIdAtStart,
       topicIdAtStart: item.topicIdAtStart,
       stem: item.questionVersion.stem,
+      codeLanguage: item.questionVersion.codeLanguage,
+      codeText: item.questionVersion.codeText,
       optionA: item.questionVersion.optionA,
       optionB: item.questionVersion.optionB,
       optionC: item.questionVersion.optionC,
