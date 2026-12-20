@@ -336,7 +336,7 @@ details{transition:background .2s}details:hover{background:#f3f5ea}
 @media(min-width:1200px){html{font-size:12.5px}}
 
 /* ===== v4: 75% desktop scale + interactive background ===== */
-@media(min-width:1100px){body{zoom:.75}}
+@media(min-width:1100px){.qz{zoom:.825}}
 #bgfx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .hero-bg:before,.deco:before{display:none}
 .proof{background:#eef0e5b3}.qz{background:#e8eed6b8}.faq{background:#fbfbf2a6}.routine{background:transparent}
@@ -463,18 +463,18 @@ const ph=()=>hero.style.setProperty('--ph',proof.offsetHeight+'px');ph();new Res
 const sc=()=>root.classList.toggle('scrolled',scrollY>24);addEventListener('scroll',sc,{passive:true});sc();
 const b=document.querySelector('.proof-grid b');if(b&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&b.firstChild&&b.firstChild.nodeType===3){const t=b.firstChild;t.textContent='0';const run=()=>{const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/1400);t.textContent=Math.round(22000*(1-Math.pow(1-k,3))).toLocaleString('en-US');if(k<1)requestAnimationFrame(f)})(t0)};const arm=()=>setTimeout(run,1100);if(root.classList.contains('hero-go'))arm();else new MutationObserver((_,o)=>{if(root.classList.contains('hero-go')){o.disconnect();arm()}}).observe(root,{attributes:true,attributeFilter:['class']})}})();</script><script>(()=>{
 const c=document.createElement('canvas');c.id='bgfx';c.setAttribute('aria-hidden','true');document.documentElement.appendChild(c);
-const x=c.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,S=26,R=170;
+const x=c.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,S=26,R=120;
 let W=0,H=0,px=-999,py=-999,tx=-999,ty=-999,act=0,goal=0,rip=[];
 function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
 function draw(t){
- x.clearRect(0,0,W,H);act+=(goal-act)*.08;px+=(tx-px)*.14;py+=(ty-py)*.14;
- rip=rip.filter(q=>{q.r+=5;q.a=1-q.r/380;return q.a>0});
- if(act>.01){const g=x.createRadialGradient(px,py,0,px,py,240);g.addColorStop(0,'rgba(180,214,110,'+.3*act+')');g.addColorStop(1,'rgba(180,214,110,0)');x.fillStyle=g;x.fillRect(px-240,py-240,480,480)}
+ x.clearRect(0,0,W,H);act+=(goal-act)*.08;px+=(tx-px)*.12;py+=(ty-py)*.12;
+ rip=rip.filter(q=>{q.r+=4;q.a=1-q.r/240;return q.a>0});
+ if(act>.01){const g=x.createRadialGradient(px,py,0,px,py,200);g.addColorStop(0,'rgba(180,214,110,'+.12*act+')');g.addColorStop(1,'rgba(180,214,110,0)');x.fillStyle=g;x.fillRect(px-200,py-200,400,400)}
  const off=(scrollY*.18)%S;
  for(let j=-1;j*S<H+S;j++){const Y0=j*S-off;for(let i=-1;i*S<W+S;i++){
   let X=i*S+((j&1)?S/2:0),Y=Y0,r=1.15+Math.sin(t*.0008+X*.011+Y*.009)*.25,a=.2,k=0;
-  if(act>.01){const dx=X-px,dy=Y-py,d=Math.hypot(dx,dy);if(d<R){k=Math.pow(1-d/R,2)*act;r+=k*2.3;a+=k*.3;X+=dx/(d||1)*k*12;Y+=dy/(d||1)*k*12}}
-  for(const q of rip){const e=Math.abs(Math.hypot(X-q.x,Y-q.y)-q.r);if(e<46){const m=(1-e/46)*q.a;r+=m*2.2;a+=m*.28}}
+  if(act>.01){const dx=X-px,dy=Y-py,d=Math.hypot(dx,dy);if(d<R){k=Math.pow(1-d/R,2)*act;r+=k*.9;a+=k*.14;X+=dx/(d||1)*k*3.5;Y+=dy/(d||1)*k*3.5}}
+  for(const q of rip){const e=Math.abs(Math.hypot(X-q.x,Y-q.y)-q.r);if(e<40){const m=(1-e/40)*q.a;r+=m*.85;a+=m*.12}}
   x.fillStyle=(k>.05?'rgba(94,134,52,':'rgba(43,58,42,')+Math.min(a,.75)+')';
   x.beginPath();x.arc(X,Y,Math.max(.4,r),0,6.283);x.fill()}}}
 size();
