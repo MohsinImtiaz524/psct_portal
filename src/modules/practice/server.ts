@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomInt } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/server/db";
 import { DomainError } from "@/lib/server/errors";
 import type {
@@ -10,15 +11,6 @@ import type {
 } from "./contracts";
 
 const PRACTICE_BATCH_SIZE = 10;
-
-function shuffle<T>(items: T[]): T[] {
-  const shuffled = [...items];
-  for (let index = shuffled.length - 1; index > 0; index--) {
-    const swapIndex = randomInt(index + 1);
-    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
-  }
-  return shuffled;
-}
 
 export async function startOrResumePractice(
   studentId: string,
@@ -74,7 +66,7 @@ export async function startOrResumePractice(
 
     const subject = await tx.subject.findUnique({
       where: { id: input.subjectId },
-      select: { id: true, lifecycle: true, practiceEnabled: true },
+      select: { id: true, lifecycle: true, practiceEnabled: true, nextSequence: true },
     });
 
     if (!subject || subject.lifecycle !== "ACTIVE" || !subject.practiceEnabled) {
@@ -99,6 +91,9 @@ export async function startOrResumePractice(
         select: { questionId: true },
       });
       questionIds = mistakes.map((m) => m.questionId);
+      if (questionIds.length === 0) {
+        throw new DomainError("NO_QUESTIONS_AVAILABLE", "No mistakes or skipped questions found to revise", 404);
+      }
     }
 
     const questionWhere = {
@@ -121,16 +116,48 @@ export async function startOrResumePractice(
       { createdAt: "asc" as const },
       { id: "asc" as const },
     ];
-    const candidates = await tx.question.findMany({
-      where: questionWhere,
-      orderBy: candidateOrder,
-      ...(input.mode === "SEQUENTIAL" ? { take: PRACTICE_BATCH_SIZE } : {}),
-      select: {
-        id: true,
-        topicId: true,
-        currentPublishedVersionId: true,
-      },
-    });
+    let candidates: { id: string; topicId: string | null; currentPublishedVersionId: string | null }[];
+    if (input.mode === "RANDOM" && !input.mistakeRevision) {
+      // Rotate through the indexed append-only practice sequence. This avoids
+      // sorting the whole bank with ORDER BY random(); at most two small index
+      // range reads produce a batch, including when the random pivot is near
+      // the end of the subject's sequence.
+      const pivot = randomInt(Math.max(1, subject.nextSequence - 1)) + 1;
+      const readRange = (operator: ">=" | "<", limit: number) => tx.$queryRaw<typeof candidates>(Prisma.sql`
+        SELECT id, topic_id AS "topicId", current_published_version_id AS "currentPublishedVersionId"
+        FROM questions
+        WHERE subject_id = ${input.subjectId}::uuid
+          ${input.topicId ? Prisma.sql`AND topic_id = ${input.topicId}::uuid` : Prisma.empty}
+          AND practice_sequence ${Prisma.raw(operator)} ${pivot}
+          AND status = 'PUBLISHED' AND visibility = 'PRACTICE'
+          AND current_published_version_id IS NOT NULL
+        ORDER BY practice_sequence ASC, id ASC
+        LIMIT ${limit}
+      `);
+      candidates = await readRange(">=", PRACTICE_BATCH_SIZE);
+      if (candidates.length < PRACTICE_BATCH_SIZE) {
+        candidates.push(...await readRange("<", PRACTICE_BATCH_SIZE - candidates.length));
+      }
+    } else if (input.mode === "RANDOM") {
+      // Revision has at most one candidate per recent mistake, so sorting that
+      // bounded set is cheap and preserves a random revision order.
+      candidates = await tx.question.findMany({
+        where: questionWhere,
+        orderBy: { practiceSequence: "asc" },
+        select: { id: true, topicId: true, currentPublishedVersionId: true },
+      });
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = randomInt(i + 1);
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+    } else {
+      candidates = await tx.question.findMany({
+          where: questionWhere,
+          orderBy: candidateOrder,
+          take: PRACTICE_BATCH_SIZE,
+          select: { id: true, topicId: true, currentPublishedVersionId: true },
+        });
+    }
 
     if (candidates.length === 0) {
       throw new DomainError(
@@ -142,10 +169,7 @@ export async function startOrResumePractice(
       );
     }
 
-    const selected =
-      input.mode === "RANDOM"
-        ? shuffle(candidates).slice(0, PRACTICE_BATCH_SIZE)
-        : candidates.slice(0, PRACTICE_BATCH_SIZE);
+    const selected = input.mode === "RANDOM" ? candidates : candidates.slice(0, PRACTICE_BATCH_SIZE);
 
     const attempt = await tx.attempt.create({
       data: {

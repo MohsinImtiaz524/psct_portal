@@ -164,6 +164,45 @@ export function ChatWorkspace({ initialHasGroqKey }: { initialHasGroqKey: boolea
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {blocked && <div role="status" className="rounded-surface border bg-card p-4"><p className="font-medium">You’ve used your 10 free questions.</p><p className="mt-1 text-sm text-muted-foreground">Add and verify your Groq API key to continue this chat.</p><Link className={`${buttonVariants()} mt-3`} href="/settings#groq-key">Add Groq API key</Link></div>}
     </div>
-    <form onSubmit={send} className="mx-4 mb-4 mt-2 flex shrink-0 items-end gap-2 rounded-2xl border border-foreground/70 bg-card px-3 py-3 shadow-subtle sm:mx-7 sm:mb-6 sm:gap-3 sm:px-5"><label className="sr-only" htmlFor="chat-message">Your message</label><textarea ref={inputRef} id="chat-message" value={text} onChange={event => setText(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} maxLength={4000} rows={1} placeholder={!contextReady ? "Loading your chat…" : blocked ? "Add your Groq key to continue" : "Ask a study question…"} disabled={!contextReady || pending || resetting || blocked} className="chat-input-scrollbar max-h-[120px] min-h-11 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent py-2 text-base leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-0 sm:text-lg"/><span className="hidden shrink-0 self-center text-xs tabular-nums text-muted-foreground sm:inline">{text.length}/4000</span><Button type="submit" aria-label="Send message" disabled={!text.trim() || !contextReady || pending || resetting || blocked} className="size-11 shrink-0 rounded-full"><Send className="size-5" aria-hidden="true"/><span className="sr-only">Send</span></Button></form>
+    <form
+      onSubmit={send}
+      className="mx-3 mb-3 mt-2 flex shrink-0 flex-col gap-1 rounded-2xl border border-foreground/70 bg-card px-3 py-2 shadow-subtle sm:mx-7 sm:mb-6 sm:flex-row sm:items-end sm:gap-3 sm:px-5 sm:py-3"
+    >
+      <label className="sr-only" htmlFor="chat-message">Your message</label>
+      <textarea
+        ref={inputRef}
+        id="chat-message"
+        value={text}
+        onChange={event => setText(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+        maxLength={4000}
+        rows={1}
+        placeholder={!contextReady ? "Loading your chat…" : blocked ? "Add your Groq key to continue" : "Ask a study question…"}
+        disabled={!contextReady || pending || resetting || blocked}
+        className="chat-input-scrollbar max-h-[120px] min-h-11 w-full min-w-0 resize-none overflow-y-hidden bg-transparent py-2 text-base leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-0 sm:w-auto sm:flex-1 sm:text-lg"
+      />
+      <div className="flex min-h-11 w-full items-center justify-between gap-3 sm:contents">
+        <span className="min-w-0 truncate text-xs text-muted-foreground sm:hidden">
+          Enter to send · Shift+Enter for a new line
+        </span>
+        <span className="hidden shrink-0 self-center text-xs tabular-nums text-muted-foreground sm:inline">
+          {text.length}/4000
+        </span>
+        <Button
+          type="submit"
+          aria-label="Send message"
+          disabled={!text.trim() || !contextReady || pending || resetting || blocked}
+          className="size-11 shrink-0 rounded-full"
+        >
+          <Send className="size-5" aria-hidden="true" />
+          <span className="sr-only">Send</span>
+        </Button>
+      </div>
+    </form>
   </section>;
 }
