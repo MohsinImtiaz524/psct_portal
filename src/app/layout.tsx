@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: "Independent NSCT preparation and mock testing.",
   applicationName: "NSCT Prep Portal",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "NSCT Prep Portal" },
-  icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/logo.svg", type: "image/svg+xml" }, { url: "/favicon.ico" }], apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#f3f0e8", width: "device-width", initialScale: 1, viewportFit: "cover" };
