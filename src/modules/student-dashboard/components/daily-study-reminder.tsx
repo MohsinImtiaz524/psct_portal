@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { BellRing, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/feedback/notice";
+
+export function StudyReminderNotice({ onDismiss }: { onDismiss: () => void }) {
+  return <Notice tone="reminder" title="A little practice today goes a long way." compactTitle="Time for a little practice." hideDescriptionOnCompact onDismiss={onDismiss} dismissLabel="Dismiss today's reminder"
+    action={<Link href="/subjects" className="inline-flex min-h-8 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Choose a subject</Link>}>
+    Take a few minutes to keep your preparation moving.
+  </Notice>;
+}
 
 function localDayKey() {
   const now = new Date();
@@ -11,28 +17,31 @@ function localDayKey() {
 }
 
 export function DailyStudyReminder({ userId }: { userId: string }) {
-  const [visible, setVisible] = useState(false);
-  const [day, setDay] = useState("");
-
-  useEffect(() => {
-    const today = localDayKey();
-    setDay(today);
+  const [dismissedFor, setDismissedFor] = useState("");
+  const visible = useSyncExternalStore(subscribeReminder, () => {
     try {
-      setVisible(localStorage.getItem(`nsct-study-reminder:${userId}`) !== today);
+      return localStorage.getItem(`nsct-study-reminder:${userId}`) !== localDayKey();
     } catch {
-      setVisible(true);
+      return true;
     }
-  }, [userId]);
+  }, () => false);
 
   function dismiss() {
+    const day = localDayKey();
     try { localStorage.setItem(`nsct-study-reminder:${userId}`, day); } catch { /* Keep dismissal for this view. */ }
-    setVisible(false);
+    setDismissedFor(`${userId}:${day}`);
+    window.dispatchEvent(new Event("nsct-study-reminder-change"));
   }
 
-  if (!visible) return null;
-  return <aside aria-label="Daily study reminder" className="relative flex items-center gap-4 overflow-hidden rounded-surface border border-primary/15 bg-gradient-to-r from-primary/[0.08] via-card to-chart-5/[0.07] p-4 shadow-subtle sm:p-5">
-    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><BellRing className="size-5" aria-hidden="true" /></span>
-    <div className="min-w-0 flex-1"><p className="font-semibold">A little practice today goes a long way.</p><p className="mt-0.5 text-sm text-muted-foreground">Take a few minutes to keep your preparation moving.</p><Link href="/subjects" className="mt-2 inline-flex text-sm font-medium text-primary underline underline-offset-4">Choose a subject</Link></div>
-    <Button type="button" variant="ghost" size="icon" aria-label="Dismiss today's reminder" onClick={dismiss}><X className="size-4" aria-hidden="true" /></Button>
-  </aside>;
+  if (!visible || dismissedFor === `${userId}:${localDayKey()}`) return null;
+  return <aside aria-label="Daily study reminder"><StudyReminderNotice onDismiss={dismiss} /></aside>;
+}
+
+function subscribeReminder(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("nsct-study-reminder-change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("nsct-study-reminder-change", callback);
+  };
 }

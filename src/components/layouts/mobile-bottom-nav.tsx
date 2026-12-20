@@ -100,7 +100,7 @@ function ActivePillIndicator() {
     initial={{ scaleX: 0.18, scaleY: 0.2, opacity: 0.65 }}
     animate={{ scaleX: 1, scaleY: 1, opacity: 1 }}
     transition={transition}
-    className="absolute inset-0 z-0 origin-center rounded-full border border-primary/50 bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_2px_8px_rgb(0_0_0/0.16)]"
+    className="absolute inset-0 z-0 origin-center rounded-full border border-foreground/15 bg-secondary shadow-subtle dark:border-primary/40 dark:bg-primary"
   />;
 }
 
@@ -150,7 +150,7 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive, previousActive }:
             aria-expanded={open}
             className={cn(
               "relative isolate flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-0.5 text-[0.625rem] font-medium leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none active:scale-[0.97]",
-              moreSelected ? "text-primary-foreground"
+              moreSelected ? "text-secondary-foreground dark:text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted/70",
             )}
           />
@@ -232,7 +232,7 @@ export function MobileBottomNav({ role }: { role: Role }) {
       <nav
         aria-label="Primary mobile navigation"
         className={cn(
-          "grid gap-0.5 rounded-[2rem] border border-border/70 bg-background/80 px-1.5 py-1.5 shadow-popup ring-1 ring-border/30 backdrop-blur-lg backdrop-saturate-150",
+          "grid gap-0.5 rounded-[2rem] border border-border bg-card px-1.5 py-1.5 shadow-popup",
           columnsClass,
         )}
       >
@@ -253,7 +253,7 @@ export function MobileBottomNav({ role }: { role: Role }) {
               className={cn(
                 "relative isolate flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-0.5 text-[0.625rem] font-medium leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none active:scale-[0.97]",
                 active
-                  ? "text-primary-foreground"
+                  ? "text-secondary-foreground dark:text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted/70",
               )}
             >

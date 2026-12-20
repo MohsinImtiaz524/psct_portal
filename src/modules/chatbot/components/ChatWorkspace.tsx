@@ -21,7 +21,7 @@ function StudentMessage({ content }: { content: string }) {
     ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 6, overflow: "hidden" }
     : undefined;
 
-  return <div className="max-w-[85%] rounded-2xl bg-primary px-5 py-3 text-base leading-relaxed text-primary-foreground sm:text-lg">
+  return <div className="max-w-[85%] rounded-2xl border border-foreground/15 bg-brand-lavender/45 px-5 py-3 text-base leading-relaxed text-foreground shadow-subtle sm:text-lg dark:border-brand-lavender/30 dark:bg-brand-lavender/20 dark:text-foreground">
     <p style={collapsedStyle} className="whitespace-pre-wrap break-words">{content}</p>
     {isLong && <button type="button" onClick={() => setExpanded(value => !value)} className="mt-2 text-sm font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
       {expanded ? "See less" : "See more"}

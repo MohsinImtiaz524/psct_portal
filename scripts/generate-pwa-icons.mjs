@@ -8,8 +8,8 @@ async function renderIcon(size) {
   const margin = Math.round(size * 0.12);
   return sharp(source)
     .resize(size - margin * 2, size - margin * 2, { fit: "contain" })
-    .extend({ top: margin, bottom: margin, left: margin, right: margin, background: "#ffffff" })
-    .flatten({ background: "#ffffff" })
+    .extend({ top: margin, bottom: margin, left: margin, right: margin, background: "#f7f7ee" })
+    .flatten({ background: "#f7f7ee" })
     .ensureAlpha()
     .png()
     .toBuffer();

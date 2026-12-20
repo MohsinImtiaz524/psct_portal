@@ -32,17 +32,17 @@ function SubjectCard({ subject }: { subject: StudentCatalogue["items"][number] }
   const name = subject.name.toLowerCase();
   const Icon = name.includes("network") ? Network : name.includes("algorithm") || name.includes("machine learning") ? Cpu : name.includes("database") || name.includes("data structures") ? Database : name.includes("security") ? ShieldCheck : name.includes("operating") ? Settings : name.includes("language") ? Globe2 : name.includes("programming fundamentals") ? Calculator : name.includes("object oriented") ? Box : name.includes("computer") ? Laptop : name.includes("intelligence") ? Brain : BookOpen;
   return <Link href={`/subjects/${subject.id}`} className="group block h-full rounded-surface outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-    <article className="flex h-full min-h-[18rem] min-w-0 flex-col rounded-surface border border-primary/10 bg-card p-5 shadow-subtle transition-all duration-200 group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:bg-primary/[0.02] group-hover:shadow-md group-active:translate-y-0 group-active:scale-[0.99] sm:p-6">
+    <article className="flex h-full min-h-[18rem] min-w-0 flex-col rounded-surface border border-border bg-card p-5 shadow-subtle transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-foreground/30 group-hover:shadow-feature group-active:translate-y-0 sm:p-6">
     <div className="flex items-start justify-between gap-3">
-      <span className="flex size-20 shrink-0 items-center justify-center rounded-[1.5rem] bg-primary/10 text-primary transition-all duration-200 group-hover:scale-[1.04] group-hover:bg-primary/15"><Icon className="size-10" strokeWidth={1.8} aria-hidden="true" /></span>
+      <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-foreground/10 bg-secondary/65 text-foreground transition-transform duration-200 group-hover:scale-[1.04] dark:border-border dark:bg-secondary"><Icon className="size-8" strokeWidth={1.8} aria-hidden="true" /></span>
+      <span className={cn("shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium", subject.practiceEnabled ? "border-success/25 bg-success-surface text-success" : "border-border bg-muted text-muted-foreground")}>{subject.practiceEnabled ? "Active" : "Disabled"}</span>
     </div>
-    <h3 className="mt-5 line-clamp-2 min-h-14 text-xl font-semibold leading-7 tracking-tight transition-colors group-hover:text-primary">{subject.name}</h3>
-    <p className="mt-1 truncate text-xs uppercase tracking-wide text-muted-foreground">{subject.code}</p>
-    <p className="mt-5 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground"><span className="inline-flex items-center gap-2"><BookOpen className="size-5 shrink-0 text-foreground" aria-hidden="true" />{subject.topicCount} {subject.topicCount === 1 ? "Topic" : "Topics"}</span><span aria-hidden="true">·</span><span className="inline-flex items-center gap-2"><CircleHelp className="size-5 shrink-0 text-foreground" aria-hidden="true" />{subject.publishedCount} {subject.publishedCount === 1 ? "Question" : "Questions"}</span></p>
-    <div className="mt-auto flex min-h-14 items-center gap-3 border-t border-primary/10 pt-4">
-      <Icon className="size-7 shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
-      <span className="min-w-0 truncate font-medium text-primary">{subject.classification === "CORE" ? "Shared Core" : subject.classification === "DOMAIN" ? "Domain" : "Subject"}</span>
-      <span className={cn("ml-auto shrink-0 text-right text-xs", subject.practiceEnabled ? "text-success" : "text-muted-foreground")}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</span>
+    <h3 className="mt-5 line-clamp-2 min-h-14 text-xl font-bold leading-7 tracking-tight text-foreground">{subject.name}</h3>
+    <p className="mt-1 truncate text-xs font-medium uppercase tracking-wide text-muted-foreground">{subject.code}</p>
+    <p className="mt-4 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1.5"><BookOpen className="size-4 shrink-0 text-brand-green" aria-hidden="true" />{subject.topicCount} {subject.topicCount === 1 ? "Topic" : "Topics"}</span><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1.5"><CircleHelp className="size-4 shrink-0 text-brand-green" aria-hidden="true" />{subject.publishedCount} {subject.publishedCount === 1 ? "Question" : "Questions"}</span></p>
+    <div className="mt-auto flex min-h-12 items-center gap-2 border-t border-border pt-4">
+      <span className="min-w-0 truncate text-sm font-semibold text-brand-green">{subject.classification === "CORE" ? "Shared Core" : subject.classification === "DOMAIN" ? "Domain" : "Subject"}</span>
+      <span className="ml-auto shrink-0 text-xs font-semibold text-foreground transition-transform group-hover:translate-x-0.5">Open →</span>
     </div>
     </article>
   </Link>;

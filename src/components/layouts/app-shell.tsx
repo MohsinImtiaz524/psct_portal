@@ -9,9 +9,9 @@ import { SignOutButton } from "@/modules/auth/components/auth-forms";
 import { accountNavigation } from "./navigation";
 import { cn } from "@/lib/utils";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarProvider } from "@/components/ui/sidebar";
-import { PwaInstallNotice, PwaInstallProvider } from "@/components/layouts/pwa-install-prompt";
+import { PwaInstallNotice, PwaInstallProvider, PwaUpdateButton } from "@/components/layouts/pwa-install-prompt";
 import { MobileBottomNav } from "@/components/layouts/mobile-bottom-nav";
-import Image from "next/image";
+import { BrandLogo } from "@/components/brand-logo";
 import { openPushReminderControls } from "@/components/layouts/push-reminder-opt-in";
 
 function subscribeConnection(callback: () => void) {
@@ -98,9 +98,9 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
   function links() {
     return navigation.map(({ href, label, icon: Icon }) => {
       const active = current?.href === href;
-      if (isChatRoute && href === "/chat") return <div key={href} className="flex items-center gap-1 rounded-control bg-secondary text-secondary-foreground"><Link href={href} aria-current="page" onClick={() => window.dispatchEvent(new Event("nsct-chat-new"))} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium"><Icon className="size-4 shrink-0" aria-hidden="true" />{label}</Link><button type="button" aria-label="Start a new chat" title="New chat" onClick={() => window.dispatchEvent(new Event("nsct-chat-new"))} className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><Plus className="size-4" aria-hidden="true" /></button></div>;
+      if (isChatRoute && href === "/chat") return <div key={href} className="flex items-center gap-1 rounded-control border border-foreground/15 bg-sidebar-accent text-sidebar-accent-foreground dark:border-primary/30"><Link href={href} aria-current="page" onClick={() => window.dispatchEvent(new Event("nsct-chat-new"))} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold"><Icon className="size-4 shrink-0" aria-hidden="true" />{label}</Link><button type="button" aria-label="Start a new chat" title="New chat" onClick={() => window.dispatchEvent(new Event("nsct-chat-new"))} className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-sidebar-accent-foreground/80 hover:bg-background/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><Plus className="size-4" aria-hidden="true" /></button></div>;
       return <Link key={href} href={href} prefetch="prefetch" onClick={() => { if (href === "/chat") sessionStorage.setItem("nsct-ai-start-new", "1"); }} aria-current={active ? "page" : undefined} title={label}
-        className={cn("flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", active ? "bg-secondary text-secondary-foreground" : "text-muted-foreground")}>
+        className={cn("flex min-h-11 items-center gap-3 rounded-control border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", active ? "border-foreground/15 bg-sidebar-accent font-semibold text-sidebar-accent-foreground dark:border-primary/30" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground")}>
         <Icon className="size-4 shrink-0" aria-hidden="true" />{label}
       </Link>;
     });
@@ -108,18 +108,18 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
   return <div className={cn("flex min-h-dvh w-full bg-transparent", isChatRoute && "h-dvh min-h-0 overflow-hidden")} data-slot="app-shell" data-chat-route={isChatRoute ? "true" : undefined}>
     <a href="#main-content" className="sr-only z-[var(--z-overlay)] rounded-control bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
     {!isPracticeRoute && <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar px-5 py-6 lg:flex">
-      <SidebarHeader><Link href={home} prefetch="prefetch" className="flex items-center gap-2 text-base font-semibold tracking-tight"><Image src="/pwa-icon.svg" alt="" width={30} height={30} className="rounded-md bg-white p-1" />NSCT Prep Portal</Link><p className="pt-2 text-xs text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
+      <SidebarHeader><Link href={home} prefetch="prefetch" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-sidebar-foreground"><BrandLogo size={26} showText={false} className="shrink-0 text-sidebar-foreground" /><span>NSCT<span className="font-normal">Prep</span></span></Link><p className="pt-1.5 text-xs font-medium text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
       <SidebarContent><nav aria-label="Workspace navigation" className="mt-6 space-y-1">{links()}</nav></SidebarContent>
     </Sidebar>}
     <div className={cn("min-w-0 flex-1", isChatRoute && "flex min-h-0 flex-col overflow-hidden")}>
-      <header className="sticky top-0 z-20 hidden border-b bg-background lg:block">
+      <header className="sticky top-0 z-20 hidden border-b border-border bg-card/90 lg:block">
         <div className="mx-auto flex min-h-18 max-w-content items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <nav aria-label="Breadcrumb" className="min-w-0 text-sm">
               <ol className="flex min-w-0 items-center gap-2"><li className="hidden sm:block"><Link href={home} prefetch="prefetch" className="text-muted-foreground hover:text-foreground">{roleLabel}</Link></li><li aria-hidden="true" className="hidden sm:block"><ChevronRight className="size-3 text-muted-foreground" /></li>{isPracticeRoute ? <><li><Link href="/subjects" prefetch="prefetch" className="text-muted-foreground hover:text-foreground">Subjects</Link></li><li aria-hidden="true"><ChevronRight className="size-3 text-muted-foreground" /></li><li aria-current="page" className="truncate font-medium">Practice session</li></> : <li aria-current="page" className="truncate font-medium">{currentLabel}</li>}</ol>
             </nav>
           </div>
-          <div className="flex shrink-0 items-center gap-2"><div className="min-w-0 sm:min-w-44"><AccountMenu name={name} /></div></div>
+          <div className="flex shrink-0 items-center gap-2"><PwaUpdateButton /><div className="min-w-0 sm:min-w-44"><AccountMenu name={name} /></div></div>
         </div>
         {!online && <div role="status" className="flex items-center justify-center gap-2 border-t bg-warning-surface px-5 py-2 text-sm text-warning"><WifiOff aria-hidden="true" className="size-4" />You are offline. Unsaved changes may need to be retried.</div>}
       </header>
@@ -130,6 +130,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
             <p aria-current="page" className="min-w-0 truncate px-2 text-sm font-semibold">{currentLabel}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <PwaUpdateButton compact />
             <button type="button" disabled aria-label="Notifications are not available yet" title="Notifications are not available yet"
               className="flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed">
               <Bell className="size-5" aria-hidden="true" />
@@ -141,7 +142,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
       </header>
       <div aria-hidden="true" className={`lg:hidden ${online ? "h-[calc(3.5rem+env(safe-area-inset-top))]" : "h-[calc(5.25rem+env(safe-area-inset-top))]"}`} />
       {pathname === "/dashboard" && <div className="mx-auto w-full max-w-content px-5 pt-5 sm:px-8"><PwaInstallNotice /></div>}
-      <main id="main-content" tabIndex={-1} className={cn("mx-auto min-w-0 max-w-content space-y-8 outline-none", isChatRoute ? cn("mx-0 flex min-h-0 w-full max-w-none flex-col space-y-0 overflow-hidden p-0 lg:h-[calc(100dvh-4.5rem)]", online ? "h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-5.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]") : isPracticeRoute ? "pb-8 lg:pb-10" : "pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-10")}>
+      <main id="main-content" tabIndex={-1} className={cn("mx-auto min-w-0 max-w-content space-y-8 outline-none", isChatRoute ? cn("mx-0 flex min-h-0 w-full max-w-none flex-col space-y-0 overflow-hidden p-0 lg:h-[calc(100dvh-4.5rem)]", online ? "h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-5.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]") : isPracticeRoute ? "px-5 pt-5 pb-8 sm:px-8 sm:pt-6 lg:pb-10" : "px-5 pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-8 lg:pb-10")}>
         {!online && <div role="status" className="flex items-center justify-center gap-2 rounded-control border border-warning/20 bg-warning-surface px-4 py-2 text-sm text-warning lg:hidden"><WifiOff aria-hidden="true" className="size-4 shrink-0" />You are offline. Unsaved changes may need to be retried.</div>}
         {children}
       </main>

@@ -241,39 +241,39 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     return (
       <div className="space-y-6">
         <StreakCelebrationDialog streak={streakCelebration} onClose={() => setStreakCelebration(null)} />
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-foreground/20 bg-brand-lime/45 p-6 shadow-feature dark:border-border dark:bg-card">
           <div>
-            <h1 className="text-xl font-semibold">Practice Results</h1>
-            <p className="text-sm text-muted-foreground">
-              Score: {review.correctCount} / {review.assignedCount} · Correct: {review.correctCount} · Incorrect: {review.incorrectCount} · Skipped: {review.skippedCount}
+            <h1 className="text-2xl font-bold tracking-tight">Practice Results</h1>
+            <p className="mt-1 text-sm text-foreground/80 dark:text-muted-foreground">
+              Score: <span className="font-semibold tabular-nums text-foreground">{review.correctCount} / {review.assignedCount}</span> · Correct: {review.correctCount} · Incorrect: {review.incorrectCount} · Skipped: {review.skippedCount}
             </p>
           </div>
           <Button
-            variant="outline"
+            variant="default"
             onClick={() => router.replace(review.subjectId ? `/subjects/${review.subjectId}` : "/subjects")}
           >
             Continue
             <ChevronLeft className="size-4 rotate-180" aria-hidden="true" />
           </Button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3"><div><p className="font-medium">Want to review an answer with the chatbot?</p><p className="text-sm text-muted-foreground">Ask about any question you got wrong below.</p></div><Link href="/chat" onClick={() => sessionStorage.setItem("nsct-ai-start-new", "1")} className="text-sm font-medium text-primary underline underline-offset-4">Start a new chat</Link></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/15 bg-brand-lavender/35 px-4 py-3.5 dark:border-border dark:bg-card"><div><p className="font-semibold">Want to review an answer with the chatbot?</p><p className="text-sm text-foreground/75 dark:text-muted-foreground">Ask about any question you got wrong below.</p></div><Link href="/chat" onClick={() => sessionStorage.setItem("nsct-ai-start-new", "1")} className="text-sm font-semibold text-foreground underline underline-offset-4 hover:text-brand-green">Start a new chat</Link></div>
 
         <div className="space-y-4">
           {review.items.map((item) => (
-            <div key={item.id} className="space-y-3 rounded-xl border bg-card p-5">
+            <div key={item.id} className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-subtle">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-2"><p className="whitespace-pre-wrap font-medium">Q{item.position}. {item.stem}</p>{item.codeText && <pre tabIndex={0} aria-label={`Code example${item.codeLanguage ? ` (${item.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control bg-muted p-4 text-sm"><code>{item.codeText}</code></pre>}</div>
-                <StatusBadge>
+                <div className="min-w-0 flex-1 space-y-2"><p className="whitespace-pre-wrap font-semibold">Q{item.position}. {item.stem}</p>{item.codeText && <pre tabIndex={0} aria-label={`Code example${item.codeLanguage ? ` (${item.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control border border-border bg-muted p-4 text-sm"><code>{item.codeText}</code></pre>}</div>
+                <StatusBadge tone={item.outcome === "CORRECT" ? "success" : item.outcome === "INCORRECT" ? "danger" : "neutral"}>
                   {item.outcome === "CORRECT" ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-600">
+                    <span className="inline-flex items-center gap-1">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Correct
                     </span>
                   ) : item.outcome === "INCORRECT" ? (
-                    <span className="inline-flex items-center gap-1 text-destructive">
+                    <span className="inline-flex items-center gap-1">
                       <XCircle className="h-3.5 w-3.5" /> Incorrect
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
                       <MinusCircle className="h-3.5 w-3.5" /> Skipped
                     </span>
                   )}
@@ -287,21 +287,22 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
                   return (
                     <div
                       key={opt}
-                      className={`rounded-lg border p-2.5 ${
+                      className={`flex items-start gap-2.5 rounded-xl border p-3 ${
                         isCorrect
-                          ? "border-emerald-500 bg-emerald-500/10"
+                          ? "border-success/50 bg-success-surface text-foreground"
                           : isSelected
-                            ? "border-destructive bg-destructive/10"
-                            : "border-border"
+                            ? "border-destructive/50 bg-destructive-surface text-foreground"
+                            : "border-border bg-background/60"
                       }`}
                     >
-                      <span className="font-semibold">{opt}.</span> {text}
+                      <span className="grid size-6 shrink-0 place-items-center rounded-md border border-current/20 text-xs font-bold">{opt}</span>
+                      <span>{text}</span>
                     </div>
                   );
                 })}
               </div>
-              <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">Explanation: </span>
+              <p className="rounded-xl border border-border/70 bg-muted/60 p-3.5 text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">Explanation: </span>
                 {item.explanation}
               </p>
               {item.outcome === "INCORRECT" && <Button type="button" variant="outline" size="sm" onClick={() => {
@@ -336,7 +337,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
       {notice ? <Notice tone="info" title="Session notice">{notice}</Notice> : null}
       {error ? <Notice tone="error" title="Error">{error}</Notice> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-subtle">
         <div className="flex flex-wrap gap-1.5">
           {attempt.items.map((item, idx) => {
             const answered = Boolean(answers[item.id]);
@@ -346,12 +347,12 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
                 key={item.id}
                 type="button"
                 onClick={() => setCurrentIndex(idx)}
-                className={`h-8 w-8 rounded-md text-xs font-medium transition ${
+                className={`h-8 w-8 rounded-lg border text-xs font-semibold transition ${
                   isCurrent
-                    ? "bg-primary text-primary-foreground"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : answered
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                      : "bg-muted text-muted-foreground"
+                      ? "border-foreground/15 bg-secondary text-secondary-foreground dark:border-primary/30"
+                      : "border-border bg-muted text-muted-foreground hover:bg-muted/70"
                 }`}
               >
                 {idx + 1}
@@ -366,23 +367,28 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border bg-card p-6">
-        <div className="flex items-start justify-between gap-4">
-          <h2 className="text-base font-medium">
-            Question {currentItem.position} of {attempt.assignedCount}
-          </h2>
-          <Button
-            type="button"
-            variant={isFlagged ? "secondary" : "outline"}
-            size="sm"
-            onClick={() => setFlagged((prev) => ({ ...prev, [currentItem.id]: !isFlagged }))}
-          >
-            <Flag className="mr-1.5 h-3.5 w-3.5" />
-            {isFlagged ? "Flagged" : "Flag"}
-          </Button>
+      <div className="space-y-5 rounded-2xl border border-foreground/20 bg-card p-5 shadow-feature sm:p-7 dark:border-border">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Question {currentItem.position} of {attempt.assignedCount}
+            </h2>
+            <Button
+              type="button"
+              variant={isFlagged ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => setFlagged((prev) => ({ ...prev, [currentItem.id]: !isFlagged }))}
+            >
+              <Flag className="mr-1.5 h-3.5 w-3.5" />
+              {isFlagged ? "Flagged" : "Flag"}
+            </Button>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <div className="h-full rounded-full bg-brand-green transition-[width] duration-300" style={{ width: `${((currentIndex + 1) / attempt.assignedCount) * 100}%` }} />
+          </div>
         </div>
 
-        <div className="space-y-3"><p className="whitespace-pre-wrap text-base leading-relaxed">{currentItem.stem}</p>{currentItem.codeText && <pre tabIndex={0} aria-label={`Code example${currentItem.codeLanguage ? ` (${currentItem.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control bg-muted p-4 text-sm"><code>{currentItem.codeText}</code></pre>}</div>
+        <div className="space-y-3"><p className="whitespace-pre-wrap text-lg font-medium leading-relaxed tracking-tight">{currentItem.stem}</p>{currentItem.codeText && <pre tabIndex={0} aria-label={`Code example${currentItem.codeLanguage ? ` (${currentItem.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control border border-border bg-muted p-4 text-sm"><code>{currentItem.codeText}</code></pre>}</div>
 
         <div className="space-y-2.5">
           {(["A", "B", "C", "D"] as const).map((opt) => {
@@ -398,11 +404,13 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
                     setCurrentIndex((i) => Math.min(attempt.items.length - 1, i + 1));
                   }
                 }}
-                className={`flex w-full items-start gap-3 rounded-lg border p-3.5 text-left text-sm transition ${
-                  active ? "border-primary bg-primary/5 font-medium" : "border-border hover:bg-muted/40"
+                className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left text-sm transition sm:text-base ${
+                  active
+                    ? "border-foreground/30 bg-secondary font-medium text-secondary-foreground dark:border-primary/40"
+                    : "border-border bg-background/60 hover:border-brand-lavender hover:bg-brand-lavender/20"
                 }`}
               >
-                <span className="font-semibold">{opt}.</span>
+                <span className={`grid size-7 shrink-0 place-items-center rounded-md border text-xs font-bold ${active ? "border-foreground/25 bg-card text-foreground dark:bg-primary dark:text-primary-foreground" : "border-border bg-muted text-foreground"}`}>{opt}</span>
                 <span>{text}</span>
               </button>
             );

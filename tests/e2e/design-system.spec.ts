@@ -1,5 +1,44 @@
 import { expect, test } from "@playwright/test";
 
+for (const theme of ["light", "dark"] as const) {
+  for (const viewport of [{ width: 360, height: 480 }, { width: 1024, height: 480 }]) {
+    test(`notification reminder stays compact in ${theme} at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+      await page.goto("/design-system");
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+      const reminder = page.getByTestId("study-reminder-example");
+      await expect(reminder.getByText("Time for a little practice.", { exact: true })).toBeVisible();
+      await expect(reminder.getByText("Take a few minutes to keep your preparation moving.")).toBeHidden();
+      const box = await reminder.boundingBox();
+      expect(box!.height).toBeLessThanOrEqual(130);
+      expect(await reminder.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(reminder.getByRole("link", { name: "Choose a subject" })).toHaveAttribute("href", "/subjects");
+      await reminder.screenshot({ path: `test-results/notification-${theme}-${viewport.width}.png` });
+      await reminder.getByRole("button", { name: "Dismiss today's reminder" }).click();
+      await expect(reminder.getByRole("button", { name: "Show study reminder" })).toBeVisible();
+    });
+  }
+
+  test(`notification toast and inline notice use the same ${theme} accent surface`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+    await page.goto("/design-system");
+    await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+    for (const tone of ["info", "success", "warning", "error"] as const) {
+      await page.getByRole("button", { name: tone[0].toUpperCase() + tone.slice(1), exact: true }).click();
+      await page.getByRole("button", { name: "Preview notification toast" }).click();
+      const notification = page.locator(`[data-sonner-toast][data-type="${tone}"]`).last();
+      await expect(notification).toBeVisible();
+      const inline = page.getByTestId("notice-example").getByRole(tone === "error" ? "alert" : "status");
+      expect(await notification.evaluate(element => getComputedStyle(element).backgroundColor))
+        .toBe(await inline.evaluate(element => getComputedStyle(element).backgroundColor));
+      expect(await notification.evaluate(element => element.getBoundingClientRect().width)).toBeLessThanOrEqual(336);
+      await notification.getByRole("button", { name: "Close toast" }).click();
+    }
+  });
+}
+
 test("preview stays closed in production without the explicit development-test flag", async ({ page }) => {
   await page.goto("http://127.0.0.1:3101/design-system");
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible();

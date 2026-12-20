@@ -22,7 +22,7 @@ const components: Components = {
   ol: ({ children }) => <ol className="mb-3 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
   li: ({ children }) => <li className="pl-1 leading-7">{children}</li>,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-  blockquote: ({ children }) => <blockquote className="my-3 border-l-2 border-primary/40 pl-4 text-muted-foreground">{children}</blockquote>,
+  blockquote: ({ children }) => <blockquote className="my-3 border-l-2 border-brand-lavender pl-4 text-muted-foreground">{children}</blockquote>,
   hr: () => <hr className="my-4 border-border" />,
   table: ({ children }) => <div className="my-3 max-w-full overflow-x-auto rounded-lg border"><table className="w-full border-collapse text-sm">{children}</table></div>,
   thead: ({ children }) => <thead className="bg-muted/70 text-left">{children}</thead>,

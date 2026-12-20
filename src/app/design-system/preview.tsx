@@ -16,6 +16,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { SearchField } from "@/components/shared/search-field";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { StudyReminderNotice } from "@/modules/student-dashboard/components/daily-study-reminder";
+import { toast } from "sonner";
 
 const notices = {
   info: ["Background refresh", "Keep existing content visible while checking for updates."],
@@ -34,6 +36,7 @@ export function DesignPreview() {
   const [tone, setTone] = useState<keyof typeof notices>("info");
   const [confirmed, setConfirmed] = useState(false);
   const [retried, setRetried] = useState(false);
+  const [reminderVisible, setReminderVisible] = useState(true);
   const failOnce = useRef(true);
   const samples = ["Draft example", "Published example", "Archived example"].filter((label) => label.toLowerCase().includes(query.toLowerCase()));
 
@@ -88,10 +91,13 @@ export function DesignPreview() {
 
       <section aria-labelledby="feedback-heading" className="space-y-5 border-t pt-8">
         <h2 id="feedback-heading" className="text-section font-semibold">Keep people informed</h2>
+        <p className="text-sm text-muted-foreground">Lime reminders, lavender information, mint success, peach warnings, and distinct error feedback. Optional reminder copy shortens in narrow containers and short windows.</p>
+        <div className="max-w-reading" data-testid="study-reminder-example">{reminderVisible ? <StudyReminderNotice onDismiss={() => setReminderVisible(false)} /> : <Button variant="outline" onClick={() => setReminderVisible(true)}>Show study reminder</Button>}</div>
         <div className="flex flex-wrap gap-2" aria-label="Choose feedback example">
           {(Object.keys(notices) as (keyof typeof notices)[]).map((key) => <Button key={key} type="button" variant={tone === key ? "secondary" : "outline"} aria-pressed={tone === key} onClick={() => setTone(key)}>{key[0].toUpperCase() + key.slice(1)}</Button>)}
         </div>
-        <Notice tone={tone} title={notices[tone][0]}>{notices[tone][1]}</Notice>
+        <div data-testid="notice-example"><Notice tone={tone} title={notices[tone][0]}>{notices[tone][1]}</Notice></div>
+        <Button variant="outline" onClick={() => toast[tone === "offline" ? "warning" : tone](notices[tone][0], { description: notices[tone][1] })}>Preview notification toast</Button>
         <Notice tone="warning" title="A newer version is available">Keep the current draft while reviewing the latest saved version. Never overwrite unsaved work silently.</Notice>
       </section>
 
