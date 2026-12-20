@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { LogOut } from "lucide-react";
 import { LoadingState } from "@/components/feedback/loading-state";
+import { toast } from "sonner";
 
 type Programme = { id: string; name: string; code: string };
 export type ProfileView = { id: string; name: string | null; email: string; emailVerified: boolean; role: "STUDENT" | "ADMIN"; profile: { universityId: string; universityName: string; programmeId: string; semester: number } | null; programmes: Programme[] };
@@ -47,16 +48,23 @@ export function SignupForm({ enabled }: { enabled: boolean }) {
 export function RequestEmailForm({ purpose, enabled, initialEmail = "" }: { purpose: "recovery" | "resend-verification"; enabled: boolean; initialEmail?: string }) {
   return <AccountForm schema={emailRequestSchema} disabled={!enabled} defaults={{ email: initialEmail }} submitLabel={purpose === "resend-verification" ? "Send verification email" : "Request a link"} pendingLabel="Requesting link..."
     fields={[{ name: "email", label: "Email address", type: "email", autoComplete: "email" }]}
-    onSubmit={(values) => apiRequest(`/api/v1/auth/${purpose}`, values)} />;
+    onSubmit={async (values) => {
+      const result = await apiRequest<{ message: string }>(`/api/v1/auth/${purpose}`, values);
+      if (purpose === "resend-verification") {
+        toast.success("Verification email requested", { description: "Check your inbox and click the verification link." });
+        return;
+      }
+      return result;
+    }} />;
 }
 const subscribeHash = (callback: () => void) => { window.addEventListener("hashchange", callback); return () => window.removeEventListener("hashchange", callback); };
 const readToken = () => new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
-export function TokenForm({ purpose }: { purpose: "verify" | "reset" }) {
+export function TokenForm({ purpose, emailAvailable = true }: { purpose: "verify" | "reset"; emailAvailable?: boolean }) {
   const query = useQueryClient();
   const token = useSyncExternalStore(subscribeHash, readToken, () => "");
   const [message, setMessage] = useRouteFeedbackState<string | undefined>(undefined); const [failure, setFailure] = useRouteFeedbackState<string | undefined>(undefined); const [pending, setPending] = useState(false);
   if (message) return <div className="space-y-5"><Notice tone="success" title="Account updated">{message}</Notice><Link className="text-sm underline underline-offset-4" href="/login">Return to sign in</Link></div>;
-  if (!token) return <Notice title="Open your email link">Use the link from your email. If it has expired, request a new link below.</Notice>;
+  if (!token) return <div className="space-y-4"><Notice title="Open your email link">Use the link from your email to verify your address.</Notice>{purpose === "verify" && <div className="space-y-3 border-t pt-4"><h2 className="text-sm font-medium">Need another verification link?</h2>{emailAvailable ? <RequestEmailForm purpose="resend-verification" enabled /> : <p className="text-sm text-muted-foreground">Email requests are temporarily unavailable. Please try again later.</p>}</div>}</div>;
   if (purpose === "reset") return <AccountForm schema={resetSchema} defaults={{ token, password: "", confirmPassword: "" }} fields={passwordFields} submitLabel="Reset password" pendingLabel="Updating password..." hideOnSuccess
     onSubmit={async (values) => { const result = await apiRequest<{message:string}>("/api/v1/auth/reset-password", values); await clearAccountCache(query, true); history.replaceState(null, "", location.pathname); setMessage(result.message); }} />;
   return <div className="space-y-5">{failure && <Notice tone="error" title="Could not verify email">{failure}</Notice>}

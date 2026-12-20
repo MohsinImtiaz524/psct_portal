@@ -83,9 +83,9 @@ export function StudentOverviewWorkspace({ userId, name, email, emailVerified, e
   const subjects = analytics?.bySubject ?? [];
 
   return <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-7">
-    {!emailVerified && <section aria-labelledby="verify-email-title" className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-      <div className="min-w-0"><h2 id="verify-email-title" className="font-semibold">Verify your email when you’re ready</h2><p className="mt-1 text-sm text-muted-foreground">You can use your account now. Verification helps confirm we have the right address for account messages.</p><p className="mt-1 text-sm font-medium">{email}</p></div>
-      <div className="w-full shrink-0 sm:w-auto">{emailAvailable ? <RequestEmailForm purpose="resend-verification" enabled initialEmail={email} /> : <p className="text-sm text-muted-foreground">Verification emails are temporarily unavailable. You can request one again later.</p>}</div>
+    {!emailVerified && <section aria-labelledby="verify-email-title" className="flex min-w-0 flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:gap-6 sm:p-4">
+      <div className="min-w-0 flex-1"><h2 id="verify-email-title" className="text-sm font-semibold sm:text-base">Verify your email when you’re ready</h2><p className="mt-1 text-xs text-muted-foreground sm:hidden">Check your inbox and click the verification link.</p><p className="mt-1 hidden text-sm text-muted-foreground sm:block">You can use your account now. Verification helps confirm we have the right address for account messages.</p><p className="mt-1 break-all text-xs font-medium sm:text-sm">{email}</p></div>
+      <div className="w-full min-w-0 sm:w-80 sm:shrink-0">{emailAvailable ? <RequestEmailForm purpose="resend-verification" enabled initialEmail={email} /> : <p className="text-sm text-muted-foreground">Verification emails are temporarily unavailable. You can request one again later.</p>}</div>
     </section>}
     <div className="hidden items-end justify-between gap-4 sm:flex"><div><h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{firstName ? `Welcome back, ${firstName}` : "Welcome back"}</h1><p className="mt-1 text-sm text-muted-foreground">Your study progress at a glance.</p></div><span className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-5" aria-hidden="true" />{currentDate}</span></div>
 

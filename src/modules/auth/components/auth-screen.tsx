@@ -30,8 +30,7 @@ async function Content({mode}:{mode:Mode}) {
   {mode==="login" && <LoginForm />}
   {mode==="signup" && <SignupForm enabled={Boolean(info?.registrationEnabled)} />}
   {mode==="forgot-password" && <><RequestEmailForm purpose="recovery" enabled={info?.emailAvailable !== false} />{info?.emailAvailable === false && <Notice title="Email service unavailable">Password recovery is temporarily unavailable. Please try again later.</Notice>}</>}
-  {(mode==="verify-email"||mode==="reset-password") && <TokenForm purpose={mode==="verify-email"?"verify":"reset"} />}
-  {mode==="verify-email" && <div className="space-y-4 border-t pt-5"><h2 className="text-sm font-medium">Need another verification link?</h2><RequestEmailForm purpose="resend-verification" enabled={info?.emailAvailable !== false} />{info?.emailAvailable === false && <p className="text-sm text-muted-foreground">Email requests are temporarily unavailable.</p>}</div>}
+  {(mode==="verify-email"||mode==="reset-password") && <TokenForm purpose={mode==="verify-email"?"verify":"reset"} emailAvailable={info?.emailAvailable !== false} />}
   <nav aria-label="Account help" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t pt-4 text-sm sm:justify-start sm:gap-x-5 sm:pt-5">
    {mode!=="login" && <Link className="underline underline-offset-4" href="/login">Sign in</Link>}
    {mode==="login" && <><Link className="underline underline-offset-4" href="/verify-email">Verify email</Link><Link className="underline underline-offset-4" href="/forgot-password">Forgot password?</Link></>}
