@@ -125,6 +125,11 @@ export interface FinalizeAttemptResultDTO {
   assignedCount: number;
   durationSeconds: number;
   streakDayEarned: boolean;
+  arena?: {
+    xpEarned: number;
+    badges: string[];
+    quests: string[];
+  };
 }
 
 export interface IncidentReportResultDTO {

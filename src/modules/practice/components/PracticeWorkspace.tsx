@@ -20,6 +20,9 @@ import type { PracticeReviewDTO } from "@/modules/practice/contracts";
 import type { StudentStreakDTO } from "@/modules/student-analytics/contracts";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { ARENA_BADGES, type ArenaBadgeCode } from "@/modules/arena/badges";
+import { ArenaBadgeArt } from "@/modules/arena/components/ArenaBadgeArt";
 
 export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const router = useRouter();
@@ -29,6 +32,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const [lease, setLease] = useState<LeaseStateDTO | null>(null);
   const [review, setReview] = useState<PracticeReviewDTO | null>(null);
   const [streakCelebration, setStreakCelebration] = useState<{ currentStreak: number | null; bestStreak: number | null } | null>(null);
+  const [badgeCelebrations, setBadgeCelebrations] = useState<string[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, Option | null>>({});
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
@@ -197,10 +201,38 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           items,
         },
       );
+      if (result.arena) {
+        if (result.arena.xpEarned > 0) {
+          toast.success(`+${result.arena.xpEarned} XP earned!`, {
+            description: "Your Arena progress has been updated.",
+            duration: 5000,
+          });
+        }
+        const questNames: Record<string, string> = {
+          DAILY_QUEST_NEW: "New questions quest",
+          DAILY_QUEST_FIX: "Mistake-fix quest",
+          DAILY_QUEST_TOPIC: "Topic-set quest",
+          DAILY_QUEST_ALL: "All daily quests",
+        };
+        for (const quest of result.arena.quests) {
+          toast.success(`${questNames[quest] ?? "Daily quest"} completed!`, {
+            description: "Your quest bonus has been added to Arena.",
+            duration: 5500,
+          });
+        }
+        for (const badge of result.arena.badges) {
+          toast.success(`Badge unlocked: ${badge.replaceAll("_", " ")} 🎉`, {
+            description: "You earned a new Arena achievement.",
+            duration: 7000,
+          });
+        }
+        if (result.arena.badges.length > 0) setBadgeCelebrations(result.arena.badges);
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["student-overview"] }),
         queryClient.invalidateQueries({ queryKey: ["student-history"] }),
         queryClient.invalidateQueries({ queryKey: ["student-analytics"] }),
+        queryClient.invalidateQueries({ queryKey: ["arena-overview"] }),
       ]);
       if (result.streakDayEarned) {
         try {
@@ -240,7 +272,14 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     if (!review) return <LoadingState label="Loading practice review" />;
     return (
       <div className="space-y-6">
-        <StreakCelebrationDialog streak={streakCelebration} onClose={() => setStreakCelebration(null)} />
+        <BadgeCelebrationDialog
+          badgeCode={badgeCelebrations[0]}
+          onClose={() => setBadgeCelebrations((current) => current.slice(1))}
+        />
+        <StreakCelebrationDialog
+          streak={badgeCelebrations.length > 0 ? null : streakCelebration}
+          onClose={() => setStreakCelebration(null)}
+        />
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-foreground/20 bg-brand-lime/45 p-6 shadow-feature dark:border-border dark:bg-card">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Practice Results</h1>
@@ -486,4 +525,29 @@ function StreakCelebrationDialog({ streak, onClose }: {
       </DialogFooter>
     </DialogContent>
   </Dialog>;
+}
+
+function BadgeCelebrationDialog({ badgeCode, onClose }: { badgeCode?: string; onClose: () => void }) {
+  const badge = badgeCode && badgeCode in ARENA_BADGES
+    ? ARENA_BADGES[badgeCode as ArenaBadgeCode]
+    : null;
+  return (
+    <Dialog open={Boolean(badge)} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="overflow-hidden border-foreground/15 p-0 sm:max-w-md">
+        <div className="bg-brand-lime/60 px-6 pb-5 pt-8 text-center dark:bg-secondary">
+          <span className="mx-auto flex size-24 items-center justify-center rounded-full border-2 border-foreground/15 bg-card text-brand-green shadow-feature">
+            <ArenaBadgeArt code={badgeCode ?? ""} unlocked size={80} />
+          </span>
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-brand-green">Achievement unlocked</p>
+          <DialogTitle className="mt-1 text-2xl">{badge?.name} 🎉</DialogTitle>
+          <DialogDescription className="mx-auto mt-2 max-w-sm text-foreground/75 dark:text-muted-foreground">
+            {badge?.description}
+          </DialogDescription>
+        </div>
+        <DialogFooter className="p-5 sm:justify-center">
+          <Button className="w-full sm:w-auto sm:min-w-40" onClick={onClose}>Continue your run</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

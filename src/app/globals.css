@@ -5,6 +5,11 @@
 @import "katex/dist/katex.min.css";
 
 .chat-conversation { scrollbar-width: none; }
+.arena-badge-art-unlocked { transform-origin: 50% 52%; animation: arena-badge-bob 2.4s ease-in-out infinite; }
+.arena-badge-flame { transform-origin: 24px 25px; animation: arena-badge-flicker .9s ease-in-out infinite; }
+@keyframes arena-badge-bob { 0%, 100% { transform: translateY(0) rotate(-1deg) scale(1); } 50% { transform: translateY(-3px) rotate(1deg) scale(1.035); } }
+@keyframes arena-badge-flicker { 0%, 100% { transform: translateY(1px) scale(.96, 1.05) rotate(-2deg); } 45% { transform: translateY(-2px) scale(1.04, .97) rotate(2deg); } 70% { transform: translateY(0) scale(.98, 1.03) rotate(-1deg); } }
+@media (prefers-reduced-motion: reduce) { .arena-badge-art-unlocked, .arena-badge-flame { animation: none; } }
 .chat-conversation::-webkit-scrollbar { display: none; }
 .chat-input-scrollbar {
   scrollbar-width: thin;

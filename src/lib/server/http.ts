@@ -40,7 +40,12 @@ export function endpoint(work: () => Promise<unknown>, requestId = randomUUID())
     unstable_rethrow(error);
     if (error instanceof ZodError) return Response.json({ error: { code: "VALIDATION", message: "Please check the highlighted fields.", fieldErrors: error.flatten().fieldErrors, requestId } }, { status: 422, headers: privateHeaders });
     if (error instanceof DomainError) return Response.json({ error: { code: error.code, message: error.message, requestId } }, { status: error.status, headers: { ...privateHeaders, ...(error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {}) } });
-    console.error("Request failed", requestId); // Never log request bodies, SQL, tokens or account data.
+    const diagnostic = error && typeof error === "object" ? error as { name?: unknown; code?: unknown } : undefined;
+    console.error("Request failed", {
+      requestId,
+      name: typeof diagnostic?.name === "string" ? diagnostic.name : "UnknownError",
+      code: typeof diagnostic?.code === "string" ? diagnostic.code : undefined,
+    }); // Never log request bodies, SQL, tokens or account data.
     return Response.json({ error: { code: "UNAVAILABLE", message: "Something went wrong. Please try again.", requestId } }, { status: 503, headers: privateHeaders });
   });
 }

@@ -193,6 +193,10 @@ model User {
   aiConversations                  AiConversation[]           @relation("AiConversation_student")
   aiProviderKeys                   AiProviderKey[]            @relation("AiProviderKey_owner")
   aiTrialReservations              AiTrialReservation[]       @relation("AiTrialReservation_student")
+  arenaState                       ArenaStudentState?         @relation("ArenaStudentState_student")
+  arenaXpAwards                    ArenaXpAward[]             @relation("ArenaXpAward_student")
+  arenaDailyProgress               ArenaDailyProgress[]       @relation("ArenaDailyProgress_student")
+  arenaBadges                      ArenaBadgeAward[]          @relation("ArenaBadgeAward_student")
 
   @@map("users")
 }
@@ -1003,4 +1007,103 @@ model RateLimitBucket {
 
   @@index([expiresAt])
   @@map("rate_limit_buckets")
+}
+
+enum ArenaXpEventType {
+  FIRST_ATTEMPT_CORRECT
+  MISTAKE_FIXED
+  TOPIC_SET_COMPLETED
+  TOPIC_MASTERED
+  MOCK_COMPLETED
+  STREAK_7_DAY
+  DAILY_QUEST_NEW
+  DAILY_QUEST_FIX
+  DAILY_QUEST_TOPIC
+  DAILY_QUEST_ALL
+}
+
+model ArenaStudentState {
+  studentId                String    @id @map("student_id") @db.Uuid
+  totalXp                  Int       @default(0) @map("total_xp")
+  currentStreak            Int       @default(0) @map("current_streak")
+  bestStreak               Int       @default(0) @map("best_streak")
+  shields                  Int       @default(0)
+  lastCountedDate          String?   @map("last_counted_date") @db.VarChar(10)
+  lastEvaluatedDate        String?   @map("last_evaluated_date") @db.VarChar(10)
+  restDayOfWeek            Int?      @map("rest_day_of_week")
+  pendingRestDayOfWeek     Int?      @map("pending_rest_day_of_week")
+  pendingRestEffectiveWeek String?   @map("pending_rest_effective_week") @db.VarChar(10)
+  sparkName                String?   @map("spark_name") @db.VarChar(24)
+  sparkColor               String?   @map("spark_color") @db.VarChar(16)
+  examDate                 String?   @map("exam_date") @db.VarChar(10)
+  welcomeCompletedAt       DateTime? @map("welcome_completed_at") @db.Timestamptz(3)
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  student                  User      @relation("ArenaStudentState_student", fields: [studentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@map("arena_student_states")
+}
+
+model ArenaXpAward {
+  id             String           @id @default(uuid()) @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  eventType      ArenaXpEventType @map("event_type")
+  xp             Int
+  idempotencyKey String           @map("idempotency_key") @db.VarChar(128)
+  activityDate   String           @map("activity_date") @db.VarChar(10)
+  questionId     String?          @map("question_id") @db.Uuid
+  topicId        String?          @map("topic_id") @db.Uuid
+  attemptId      String?          @map("attempt_id") @db.Uuid
+  awardedAt      DateTime         @default(now()) @map("awarded_at") @db.Timestamptz(3)
+  student        User             @relation("ArenaXpAward_student", fields: [studentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([studentId, idempotencyKey])
+  @@index([studentId, activityDate])
+  @@index([studentId, awardedAt(sort: Desc)])
+  @@map("arena_xp_awards")
+}
+
+model ArenaDailyProgress {
+  studentId           String    @map("student_id") @db.Uuid
+  activityDate        String    @map("activity_date") @db.VarChar(10)
+  answeredCount       Int       @default(0) @map("answered_count")
+  newAnsweredCount    Int       @default(0) @map("new_answered_count")
+  correctCount        Int       @default(0) @map("correct_count")
+  mistakesFixedCount  Int       @default(0) @map("mistakes_fixed_count")
+  topicSetCompleted   Boolean   @default(false) @map("topic_set_completed")
+  useFallbackNewQuest Boolean   @default(false) @map("use_fallback_new_quest")
+  useFallbackFixQuest Boolean   @default(false) @map("use_fallback_fix_quest")
+  streakCounted       Boolean   @default(false) @map("streak_counted")
+  questNewAwardedAt   DateTime? @map("quest_new_awarded_at") @db.Timestamptz(3)
+  questFixAwardedAt   DateTime? @map("quest_fix_awarded_at") @db.Timestamptz(3)
+  questTopicAwardedAt DateTime? @map("quest_topic_awarded_at") @db.Timestamptz(3)
+  questAllAwardedAt   DateTime? @map("quest_all_awarded_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  student             User      @relation("ArenaDailyProgress_student", fields: [studentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([studentId, activityDate])
+  @@map("arena_daily_progress")
+}
+
+enum ArenaBadgeCode {
+  FIRST_FLAME
+  SHARP_MIND
+  UNSTOPPABLE
+  CONCEPT_MASTER
+  SUBJECT_SCHOLAR
+  EXAM_CONQUEROR
+  COMEBACK_HERO
+  PHOENIX
+}
+
+model ArenaBadgeAward {
+  id        String         @id @default(uuid()) @db.Uuid
+  studentId String         @map("student_id") @db.Uuid
+  badgeCode ArenaBadgeCode @map("badge_code")
+  awardedAt DateTime       @default(now()) @map("awarded_at") @db.Timestamptz(3)
+  student   User           @relation("ArenaBadgeAward_student", fields: [studentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([studentId, badgeCode])
+  @@index([studentId, awardedAt(sort: Desc)])
+  @@map("arena_badge_awards")
 }

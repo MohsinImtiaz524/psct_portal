@@ -4,6 +4,9 @@ import { createHash, randomBytes } from "node:crypto";
 import type { AttemptStatus, IncidentOutcome, Outcome, Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/server/db";
 import { DomainError } from "@/lib/server/errors";
+import { awardEligibleBadges, recordArenaProgressAndXp } from "@/modules/arena/server";
+import { evaluateAnswerXp, type XpAwardCandidate } from "@/modules/arena/xp";
+import { karachiDateKey } from "@/modules/arena/time";
 import type {
   AssessmentAttemptDTO,
   FinalizeAttemptInput,
@@ -295,6 +298,7 @@ export async function finalizeAttempt(
 ): Promise<FinalizeAttemptResultDTO> {
   const now = new Date();
   const reqHash = hashRequest({ attemptId, targetStatus });
+  let arenaFeedback: FinalizeAttemptResultDTO["arena"];
 
   return getDb().$transaction(async (tx) => {
     const existingIdem = await tx.idempotencyRecord.findUnique({
@@ -353,7 +357,10 @@ export async function finalizeAttempt(
         attemptItem_attempt: {
           select: {
             id: true,
+            questionId: true,
             selectedOption: true,
+            subjectIdAtStart: true,
+            topicIdAtStart: true,
             questionVersion: {
               select: { correctOption: true },
             },
@@ -477,6 +484,108 @@ export async function finalizeAttempt(
       data: itemResults,
     });
 
+    // Practice progress and Arena rewards are committed with the assessment
+    // result. A replay of the same finalizer sees the terminal result above;
+    // the XP ledger's unique idempotency keys also protect concurrent retries.
+    if (attempt.kind === "PRACTICE") {
+      const questionIds = attempt.attemptItem_attempt.map((item) => item.questionId);
+      const previous = await tx.studentQuestionProgress.findMany({
+        where: { studentId, questionId: { in: questionIds } },
+        select: { questionId: true, lastOutcome: true, timesAnswered: true, timesCorrect: true, lastFinalizedAt: true },
+      });
+      const previousByQuestion = new Map(previous.map((row) => [row.questionId, row]));
+      const activityDate = karachiDateKey(now);
+      const arenaAwards: XpAwardCandidate[] = [];
+      let newAnsweredCount = 0;
+      let mistakesFixedCount = 0;
+      let sameTopicId: string | null = null;
+      let sameTopic = true;
+
+      for (const [index, item] of attempt.attemptItem_attempt.entries()) {
+        const result = itemResults[index];
+        const old = previousByQuestion.get(item.questionId);
+        const isFirstEverAttempt = !old;
+        if (isFirstEverAttempt) newAnsweredCount += result.outcome === "SKIPPED" ? 0 : 1;
+        if (sameTopicId === null) sameTopicId = item.topicIdAtStart;
+        else if (sameTopicId !== item.topicIdAtStart) sameTopic = false;
+
+        if (result.outcome === "CORRECT") {
+          const award = evaluateAnswerXp({
+            questionId: item.questionId,
+            attemptId,
+            activityDate,
+            isFirstEverAttempt,
+            isCorrect: true,
+            latestMissAt: old?.lastOutcome === "INCORRECT" || old?.lastOutcome === "SKIPPED" ? old.lastFinalizedAt : null,
+            alreadyAwardedMistakeFix: false,
+            answeredAt: now,
+          });
+          if (award) {
+            arenaAwards.push(award);
+            if (award.eventType === "MISTAKE_FIXED") mistakesFixedCount += 1;
+          }
+        }
+
+        await tx.studentQuestionProgress.upsert({
+          where: { studentId_questionId: { studentId, questionId: item.questionId } },
+          create: {
+            studentId,
+            questionId: item.questionId,
+            subjectId: item.subjectIdAtStart,
+            covered: targetStatus === "SUBMITTED" || result.outcome !== "SKIPPED",
+            lastPracticeAttemptId: attemptId,
+            lastOutcome: result.outcome,
+            timesAnswered: result.outcome === "SKIPPED" ? 0 : 1,
+            timesCorrect: result.outcome === "CORRECT" ? 1 : 0,
+            lastFinalizedAt: now,
+          },
+          update: {
+            covered: targetStatus === "SUBMITTED" || result.outcome !== "SKIPPED" ? true : undefined,
+            lastPracticeAttemptId: attemptId,
+            lastOutcome: result.outcome,
+            timesAnswered: { increment: result.outcome === "SKIPPED" ? 0 : 1 },
+            timesCorrect: { increment: result.outcome === "CORRECT" ? 1 : 0 },
+            lastFinalizedAt: now,
+          },
+        });
+      }
+
+      const arenaResult = await recordArenaProgressAndXp({
+        studentId,
+        now,
+        deltaAnswered: answeredQuestionCount,
+        deltaNewAnswered: newAnsweredCount,
+        deltaCorrect: correctCount,
+        deltaMistakesFixed: mistakesFixedCount,
+        completedTopicSet: sameTopic && Boolean(sameTopicId) && attempt.assignedCount >= 10 && answeredQuestionCount >= attempt.assignedCount,
+        hasNoNewQuestionsLeft: false,
+        oldMistakesAvailableCount: previous.filter((row) => row.lastOutcome === "INCORRECT" || row.lastOutcome === "SKIPPED").length,
+        answerAndSetAwards: arenaAwards,
+      }, tx);
+
+      const qualifyingQuestionCount = await tx.studentQuestionProgress.count({ where: { studentId, covered: true } });
+      const mistakeFixCount = await tx.arenaXpAward.count({ where: { studentId, eventType: "MISTAKE_FIXED" } });
+      const newlyEarnedBadges = await awardEligibleBadges(studentId, {
+        hasCompletedFirstSetOf10: qualifyingQuestionCount >= 10,
+        maxConsecutiveFirstCorrect: 0,
+        bestStreakDays: arenaResult?.state.bestStreak ?? 0,
+        masteredTopicCount: await tx.arenaXpAward.count({ where: { studentId, eventType: "TOPIC_MASTERED" } }),
+        hasMasteredFullSubject: false,
+        chronologicalFullMockScores: [],
+        mistakesFixedTotal: mistakeFixCount,
+      }, tx);
+      arenaFeedback = {
+        xpEarned: arenaResult?.paidXp ?? 0,
+        badges: newlyEarnedBadges,
+        quests: [
+          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_NEW") ? ["DAILY_QUEST_NEW"] : []),
+          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_FIX") ? ["DAILY_QUEST_FIX"] : []),
+          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_TOPIC") ? ["DAILY_QUEST_TOPIC"] : []),
+          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_ALL") ? ["DAILY_QUEST_ALL"] : []),
+        ],
+      };
+    }
+
     if (!existingIdem) {
       await tx.idempotencyRecord.create({
         data: {
@@ -501,6 +610,7 @@ export async function finalizeAttempt(
       assignedCount: attempt.assignedCount,
       durationSeconds,
       streakDayEarned,
+      arena: arenaFeedback,
     };
   }, { maxWait: 10000, timeout: 20000 });
 }

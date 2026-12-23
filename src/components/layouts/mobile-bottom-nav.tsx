@@ -213,14 +213,14 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive, previousActive }:
   );
 }
 
-export function MobileBottomNav({ role }: { role: Role }) {
+export function MobileBottomNav({ role, arenaEnabled = false }: { role: Role; arenaEnabled?: boolean }) {
   const pathname = usePathname();
   const compact = useSyncExternalStore(subscribeToSmallMobile, isSmallMobile, () => false);
   const compactOnlyHref = role === "STUDENT" ? "/performance" : "/admin/reports";
   const primary = mobilePrimaryNavigation[role].filter((item) => !compact || item.href !== compactOnlyHref);
   const columnsClass = primary.length === 3 ? "grid-cols-4" : primary.length === 4 ? "grid-cols-5" : "grid-cols-6";
   const primaryHrefs = new Set(primary.map((item) => item.href));
-  const secondaryLinks = accountNavigation(role).filter((item) => !primaryHrefs.has(item.href));
+  const secondaryLinks = accountNavigation(role, arenaEnabled).filter((item) => !primaryHrefs.has(item.href));
   const moreActive =
     pathname === "/settings" ||
     secondaryLinks.some((item) => isRouteActive(pathname, item.href));

@@ -5,6 +5,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { AppShell } from "@/components/layouts/app-shell";
 import { currentSession } from "@/modules/auth/server/principal";
 import { AccountSessionProvider } from "@/modules/auth/components/account-session-provider";
+import { isArenaEnabled } from "@/modules/arena/flag";
 
 async function AccountFrame({ children }: { children: ReactNode }) {
   // Authentication reads can use Web Crypto. Make this account route request-time
@@ -15,7 +16,7 @@ async function AccountFrame({ children }: { children: ReactNode }) {
 
   return (
     <AccountSessionProvider session={session}>
-      <AppShell role={user.role} name={user.name}>
+      <AppShell role={user.role} name={user.name} arenaEnabled={user.role === "STUDENT" && isArenaEnabled()}>
         {children}
       </AppShell>
     </AccountSessionProvider>

@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff, Plus } from "lucide-react";
+import { Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff, Plus, Sparkles } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useQuery } from "@tanstack/react-query";
 import { SignOutButton } from "@/modules/auth/components/auth-forms";
 import { accountNavigation } from "./navigation";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,14 @@ function AccountMenu({ name, onNavigate }: { name: string | null; onNavigate?: (
   </details>;
 }
 
+function ArenaXpPill({ xp, mobile = false }: { xp: number; mobile?: boolean }) {
+  return <Link href="/arena" aria-label={`${xp.toLocaleString()} Arena XP`} title="Open Learning Arena"
+    className={cn("flex shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 font-semibold text-primary outline-none transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring", mobile ? "min-h-9 px-2.5 text-xs" : "min-h-10 px-3 text-sm")}>
+    <Sparkles className={mobile ? "size-3.5" : "size-4"} aria-hidden="true" />
+    <span>{xp.toLocaleString()} XP</span>
+  </Link>;
+}
+
 function MobileProfileLink() {
   const pathname = usePathname();
   return <Link href="/profile" aria-label="Open profile" aria-current={pathname === "/profile" ? "page" : undefined} title="Profile"
@@ -59,20 +68,31 @@ function MobileProfileLink() {
   </Link>;
 }
 
-export function AppShell({ role, name, children }: { role: "STUDENT" | "ADMIN"; name: string | null; children: ReactNode }) {
-  return <PwaInstallProvider><SidebarProvider className="block"><AppShellContent role={role} name={name}>{children}</AppShellContent></SidebarProvider></PwaInstallProvider>;
+export function AppShell({ role, name, children, arenaEnabled = false }: { role: "STUDENT" | "ADMIN"; name: string | null; children: ReactNode; arenaEnabled?: boolean }) {
+  return <PwaInstallProvider><SidebarProvider className="block"><AppShellContent role={role} name={name} arenaEnabled={arenaEnabled}>{children}</AppShellContent></SidebarProvider></PwaInstallProvider>;
 }
 
-function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; name: string | null; children: ReactNode }) {
+function AppShellContent({ role, name, children, arenaEnabled }: { role: "STUDENT" | "ADMIN"; name: string | null; children: ReactNode; arenaEnabled: boolean }) {
   const pathname = usePathname();
   const isPracticeRoute = pathname.startsWith("/practice/");
   const isChatRoute = pathname === "/chat";
-  const navigation = accountNavigation(role);
+  const navigation = accountNavigation(role, arenaEnabled);
   const current = [...navigation].reverse().find((item) => pathname === item.href || pathname.startsWith(item.href + "/"));
   const currentLabel = isPracticeRoute ? "Practice session" : pathname === "/profile" ? "Profile" : pathname === "/settings" ? "Settings" : current?.label || "Workspace";
   const home = navigation[0].href;
   const online = useSyncExternalStore(subscribeConnection, () => navigator.onLine, () => true);
   const roleLabel = role === "ADMIN" ? "Administrator" : "Student";
+  const arenaQuery = useQuery<{ data?: { state?: { totalXp?: number } } }>({
+    queryKey: ["arena-overview"],
+    enabled: role === "STUDENT" && arenaEnabled,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const response = await fetch("/api/v1/arena/overview", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error("Arena XP unavailable");
+      return response.json() as Promise<{ data?: { state?: { totalXp?: number } } }>;
+    },
+  });
+  const arenaXp = arenaQuery.data?.data?.state?.totalXp;
   const [mobileHeaderVisible, setMobileHeaderVisible] = useState(true);
 
   useEffect(() => {
@@ -119,7 +139,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
               <ol className="flex min-w-0 items-center gap-2"><li className="hidden sm:block"><Link href={home} prefetch="prefetch" className="text-muted-foreground hover:text-foreground">{roleLabel}</Link></li><li aria-hidden="true" className="hidden sm:block"><ChevronRight className="size-3 text-muted-foreground" /></li>{isPracticeRoute ? <><li><Link href="/subjects" prefetch="prefetch" className="text-muted-foreground hover:text-foreground">Subjects</Link></li><li aria-hidden="true"><ChevronRight className="size-3 text-muted-foreground" /></li><li aria-current="page" className="truncate font-medium">Practice session</li></> : <li aria-current="page" className="truncate font-medium">{currentLabel}</li>}</ol>
             </nav>
           </div>
-          <div className="flex shrink-0 items-center gap-2"><PwaUpdateButton /><div className="min-w-0 sm:min-w-44"><AccountMenu name={name} /></div></div>
+          <div className="flex shrink-0 items-center gap-2"><PwaUpdateButton />{arenaXp !== undefined && <ArenaXpPill xp={arenaXp} />}<div className="min-w-0 sm:min-w-44"><AccountMenu name={name} /></div></div>
         </div>
         {!online && <div role="status" className="flex items-center justify-center gap-2 border-t bg-warning-surface px-5 py-2 text-sm text-warning"><WifiOff aria-hidden="true" className="size-4" />You are offline. Unsaved changes may need to be retried.</div>}
       </header>
@@ -135,7 +155,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
               className="flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed">
               <Bell className="size-5" aria-hidden="true" />
             </button>
-            <MobileProfileLink />
+            {arenaXp !== undefined && <ArenaXpPill xp={arenaXp} mobile />}<MobileProfileLink />
           </div>
         </div>
         {!online && <div role="status" className="flex items-center justify-center gap-2 border-t bg-warning-surface px-4 py-1.5 text-xs text-warning"><WifiOff aria-hidden="true" className="size-4 shrink-0" />You are offline. Unsaved changes may need to be retried.</div>}
@@ -147,7 +167,7 @@ function AppShellContent({ role, name, children }: { role: "STUDENT" | "ADMIN"; 
         {children}
       </main>
     </div>
-    {!isPracticeRoute && !isChatRoute && <MobileBottomNav role={role} />}
+    {!isPracticeRoute && !isChatRoute && <MobileBottomNav role={role} arenaEnabled={arenaEnabled} />}
   </div>;
 }
 

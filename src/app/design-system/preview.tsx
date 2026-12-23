@@ -18,6 +18,8 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StudyReminderNotice } from "@/modules/student-dashboard/components/daily-study-reminder";
 import { toast } from "sonner";
+import { ArenaBadgeArt } from "@/modules/arena/components/ArenaBadgeArt";
+import { ARENA_BADGES } from "@/modules/arena/badges";
 
 const notices = {
   info: ["Background refresh", "Keep existing content visible while checking for updates."],
@@ -101,6 +103,21 @@ export function DesignPreview() {
         <Notice tone="warning" title="A newer version is available">Keep the current draft while reviewing the latest saved version. Never overwrite unsaved work silently.</Notice>
       </section>
 
+      <section aria-labelledby="arena-badges-heading" className="space-y-5 border-t pt-8">
+        <div><h2 id="arena-badges-heading" className="text-section font-semibold">Learning Arena badges</h2><p className="mt-1 text-sm text-muted-foreground">The supplied animated badge artwork. The left card shows an unlocked badge; the right card shows the locked treatment.</p></div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Object.values(ARENA_BADGES).map((badge) => (
+            <div key={badge.code} className="rounded-xl border bg-card p-4 text-center">
+              <div className="flex items-end justify-center gap-3">
+                <div><ArenaBadgeArt code={badge.code} unlocked size={82} /><p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-success">Unlocked</p></div>
+                <div className="rounded-lg border border-dashed bg-muted/50 p-2"><ArenaBadgeArt code={badge.code} unlocked={false} size={58} /><p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Locked</p></div>
+              </div>
+              <p className="mt-3 text-sm font-bold">{badge.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{badge.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <section aria-labelledby="states-heading" className="space-y-5">
         <h2 id="states-heading" className="text-section font-semibold">Useful states, quiet presentation</h2>
         <div className="grid gap-5 md:grid-cols-2">
