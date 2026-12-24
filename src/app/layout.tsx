@@ -27,6 +27,7 @@ export const metadata: Metadata = {
   applicationName: "OpenMind",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "OpenMind" },
   icons: { icon: [{ url: "/brand/openmind-favicon.svg", type: "image/svg+xml" }], apple: "/brand/openmind-favicon.svg" },
+  ...(process.env.NEXT_PUBLIC_SITE_URL ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL), alternates: { canonical: "/" }, openGraph: { type: "website", siteName: "OpenMind", title: "OpenMind", description: "Learning, practice, progress, and study momentum in one place.", images: [{ url: "/brand/openmind-logo.svg", alt: "OpenMind" }] }, twitter: { card: "summary", title: "OpenMind", description: "Learning, practice, progress, and study momentum in one place.", images: ["/brand/openmind-logo.svg"] } } : {}),
 };
 
 export const viewport: Viewport = { themeColor: "#f7f7ee", width: "device-width", initialScale: 1, viewportFit: "cover" };
