@@ -159,6 +159,22 @@ enum IncidentOutcome {
   TERMINATED
 }
 
+model FriendConnection {
+  id          String                 @id @default(uuid()) @db.Uuid
+  requesterId String                 @map("requester_id") @db.Uuid
+  addresseeId String                 @map("addressee_id") @db.Uuid
+  status      FriendConnectionStatus @default(PENDING)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  requester   User                   @relation("FriendConnection_requester", fields: [requesterId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  addressee   User                   @relation("FriendConnection_addressee", fields: [addresseeId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+  @@index([requesterId, status])
+  @@map("friend_connections")
+}
+
 model User {
   id                              String                    @id @default(uuid()) @db.Uuid
   name                            String?
@@ -171,11 +187,14 @@ model User {
   authVersion                     Int                       @default(0) @map("auth_version")
   createdAt                       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                       DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  termsAcceptedAt                 DateTime?                 @map("terms_accepted_at") @db.Timestamptz(3)
+  privacyAcceptedAt               DateTime?                 @map("privacy_accepted_at") @db.Timestamptz(3)
+  analyticsConsent                Boolean                   @default(false) @map("analytics_consent")
   account_user                    Account[]                 @relation("Account_user")
   session_user                    Session[]                 @relation("Session_user")
   authToken_user                  AuthToken[]               @relation("AuthToken_user")
   studentProfile_user             StudentProfile[]          @relation("StudentProfile_user")
-  practiceDays_student             StudentPracticeDay[]      @relation("StudentPracticeDay_student")
+  practiceDays_student            StudentPracticeDay[]      @relation("StudentPracticeDay_student")
   question_creator                Question[]                @relation("Question_creator")
   questionVersion_creator         QuestionVersion[]         @relation("QuestionVersion_creator")
   mockTest_creator                MockTest[]                @relation("MockTest_creator")
@@ -190,13 +209,17 @@ model User {
   exportJob_actor                 ExportJob[]               @relation("ExportJob_actor")
   auditLog_actor                  AuditLog[]                @relation("AuditLog_actor")
   appSetting_editor               AppSetting[]              @relation("AppSetting_editor")
-  aiConversations                  AiConversation[]           @relation("AiConversation_student")
-  aiProviderKeys                   AiProviderKey[]            @relation("AiProviderKey_owner")
-  aiTrialReservations              AiTrialReservation[]       @relation("AiTrialReservation_student")
-  arenaState                       ArenaStudentState?         @relation("ArenaStudentState_student")
-  arenaXpAwards                    ArenaXpAward[]             @relation("ArenaXpAward_student")
-  arenaDailyProgress               ArenaDailyProgress[]       @relation("ArenaDailyProgress_student")
-  arenaBadges                      ArenaBadgeAward[]          @relation("ArenaBadgeAward_student")
+  aiConversations                 AiConversation[]          @relation("AiConversation_student")
+  aiProviderKeys                  AiProviderKey[]           @relation("AiProviderKey_owner")
+  aiTrialReservations             AiTrialReservation[]      @relation("AiTrialReservation_student")
+  arenaState                      ArenaStudentState?        @relation("ArenaStudentState_student")
+  arenaXpAwards                   ArenaXpAward[]            @relation("ArenaXpAward_student")
+  arenaDailyProgress              ArenaDailyProgress[]      @relation("ArenaDailyProgress_student")
+  arenaBadges                     ArenaBadgeAward[]         @relation("ArenaBadgeAward_student")
+  profileDraft                    StudentProfileDraft?
+  friendRequestsSent              FriendConnection[]        @relation("FriendConnection_requester")
+  friendRequestsReceived          FriendConnection[]        @relation("FriendConnection_addressee")
+  pushSubscriptions               PushSubscription[]
 
   @@map("users")
 }
@@ -206,6 +229,12 @@ enum AiProviderKeySource {
   STUDENT
 }
 
+enum FriendConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 enum AiTrialReservationStatus {
   RESERVED
   COMPLETED
@@ -213,76 +242,81 @@ enum AiTrialReservationStatus {
 }
 
 model AiProviderKey {
-  id String @id @default(uuid()) @db.Uuid
-  ownerId String? @map("owner_id") @db.Uuid
-  source AiProviderKeySource
-  label String
-  encryptedKey String @map("encrypted_key")
-  keyDigest String @unique @map("key_digest") @db.Char(64)
-  keyVersion Int @default(1) @map("key_version")
-  keySuffix String @map("key_suffix") @db.VarChar(8)
-  enabled Boolean @default(true)
-  verifiedAt DateTime @map("verified_at") @db.Timestamptz(3)
-  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
-  cooldownUntil DateTime? @map("cooldown_until") @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  owner User? @relation("AiProviderKey_owner", fields: [ownerId], references: [id], onDelete: Restrict)
-  requests AiRequest[] @relation("AiRequest_providerKey")
+  id            String              @id @default(uuid()) @db.Uuid
+  ownerId       String?             @map("owner_id") @db.Uuid
+  source        AiProviderKeySource
+  label         String
+  encryptedKey  String              @map("encrypted_key")
+  keyDigest     String              @unique @map("key_digest") @db.Char(64)
+  keyVersion    Int                 @default(1) @map("key_version")
+  keySuffix     String              @map("key_suffix") @db.VarChar(8)
+  enabled       Boolean             @default(true)
+  verifiedAt    DateTime            @map("verified_at") @db.Timestamptz(3)
+  lastUsedAt    DateTime?           @map("last_used_at") @db.Timestamptz(3)
+  cooldownUntil DateTime?           @map("cooldown_until") @db.Timestamptz(3)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner         User?               @relation("AiProviderKey_owner", fields: [ownerId], references: [id], onDelete: Restrict)
+  requests      AiRequest[]         @relation("AiRequest_providerKey")
+
   @@index([source, enabled, cooldownUntil, createdAt])
   @@index([ownerId, source])
   @@map("ai_provider_keys")
 }
 
 model AiConversation {
-  id String @id @default(uuid()) @db.Uuid
-  studentId String @map("student_id") @db.Uuid
-  title String @db.VarChar(120)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  student User @relation("AiConversation_student", fields: [studentId], references: [id], onDelete: Restrict)
-  messages AiMessage[] @relation("AiMessage_conversation")
-  @@index([studentId, updatedAt(sort: Desc), id])
+  id        String      @id @default(uuid()) @db.Uuid
+  studentId String      @map("student_id") @db.Uuid
+  title     String      @db.VarChar(120)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  student   User        @relation("AiConversation_student", fields: [studentId], references: [id], onDelete: Restrict)
+  messages  AiMessage[] @relation("AiMessage_conversation")
+
   @@unique([studentId])
+  @@index([studentId, updatedAt(sort: Desc), id])
   @@map("ai_conversations")
 }
 
 model AiMessage {
-  id String @id @default(uuid()) @db.Uuid
-  conversationId String @map("conversation_id") @db.Uuid
-  role String @db.VarChar(12)
-  content String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  conversation AiConversation @relation("AiMessage_conversation", fields: [conversationId], references: [id], onDelete: Cascade)
-  request AiRequest? @relation("AiRequest_assistantMessage")
+  id             String         @id @default(uuid()) @db.Uuid
+  conversationId String         @map("conversation_id") @db.Uuid
+  role           String         @db.VarChar(12)
+  content        String
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversation   AiConversation @relation("AiMessage_conversation", fields: [conversationId], references: [id], onDelete: Cascade)
+  request        AiRequest?     @relation("AiRequest_assistantMessage")
+
   @@index([conversationId, createdAt, id])
   @@map("ai_messages")
 }
 
 model AiTrialReservation {
-  id String @id @default(uuid()) @db.Uuid
-  studentId String @map("student_id") @db.Uuid
-  requestId String @unique @map("request_id") @db.Uuid
-  status AiTrialReservationStatus @default(RESERVED)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
-  student User @relation("AiTrialReservation_student", fields: [studentId], references: [id], onDelete: Restrict)
-  request AiRequest @relation("AiRequest_trialReservation", fields: [requestId], references: [id], onDelete: Restrict)
+  id          String                   @id @default(uuid()) @db.Uuid
+  studentId   String                   @map("student_id") @db.Uuid
+  requestId   String                   @unique @map("request_id") @db.Uuid
+  status      AiTrialReservationStatus @default(RESERVED)
+  createdAt   DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt DateTime?                @map("completed_at") @db.Timestamptz(3)
+  student     User                     @relation("AiTrialReservation_student", fields: [studentId], references: [id], onDelete: Restrict)
+  request     AiRequest                @relation("AiRequest_trialReservation", fields: [requestId], references: [id], onDelete: Restrict)
+
   @@index([studentId, status])
   @@map("ai_trial_reservations")
 }
 
 model AiRequest {
-  id String @id @default(uuid()) @db.Uuid
-  providerKeyId String? @map("provider_key_id") @db.Uuid
-  assistantMessageId String? @unique @map("assistant_message_id") @db.Uuid
-  model String @db.VarChar(120)
-  promptTokens Int @default(0) @map("prompt_tokens")
-  completionTokens Int @default(0) @map("completion_tokens")
-  outcome String @db.VarChar(24)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  providerKey AiProviderKey? @relation("AiRequest_providerKey", fields: [providerKeyId], references: [id], onDelete: SetNull)
-  assistantMessage AiMessage? @relation("AiRequest_assistantMessage", fields: [assistantMessageId], references: [id], onDelete: SetNull)
-  trialReservation AiTrialReservation? @relation("AiRequest_trialReservation")
+  id                 String              @id @default(uuid()) @db.Uuid
+  providerKeyId      String?             @map("provider_key_id") @db.Uuid
+  assistantMessageId String?             @unique @map("assistant_message_id") @db.Uuid
+  model              String              @db.VarChar(120)
+  promptTokens       Int                 @default(0) @map("prompt_tokens")
+  completionTokens   Int                 @default(0) @map("completion_tokens")
+  outcome            String              @db.VarChar(24)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  providerKey        AiProviderKey?      @relation("AiRequest_providerKey", fields: [providerKeyId], references: [id], onDelete: SetNull)
+  assistantMessage   AiMessage?          @relation("AiRequest_assistantMessage", fields: [assistantMessageId], references: [id], onDelete: SetNull)
+  trialReservation   AiTrialReservation? @relation("AiRequest_trialReservation")
+
   @@index([providerKeyId, createdAt])
   @@map("ai_requests")
 }
@@ -350,6 +384,7 @@ model Programme {
   createdAt                      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                      DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   studentProfile_programme       StudentProfile[]       @relation("StudentProfile_programme")
+  studentProfileDraft_programme  StudentProfileDraft[]
   programmeSubject_programme     ProgrammeSubject[]     @relation("ProgrammeSubject_programme")
   mockDraftProgramme_programme   MockDraftProgramme[]   @relation("MockDraftProgramme_programme")
   mockVersionProgramme_programme MockVersionProgramme[] @relation("MockVersionProgramme_programme")
@@ -359,38 +394,59 @@ model Programme {
 }
 
 model StudentProfile {
-  userId      String    @id @map("user_id") @db.Uuid
-  universityId String   @map("university_id") @db.Uuid
-  programmeId String    @map("programme_id") @db.Uuid
-  semester    Int
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user        User      @relation("StudentProfile_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  programme   Programme @relation("StudentProfile_programme", fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  university  University @relation("StudentProfile_university", fields: [universityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  userId       String     @id @map("user_id") @db.Uuid
+  universityId String     @map("university_id") @db.Uuid
+  programmeId  String     @map("programme_id") @db.Uuid
+  semester     Int
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user         User       @relation("StudentProfile_user", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  programme    Programme  @relation("StudentProfile_programme", fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  university   University @relation("StudentProfile_university", fields: [universityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([programmeId, userId])
   @@map("student_profiles")
 }
 
+model StudentProfileDraft {
+  userId            String      @id @map("user_id") @db.Uuid
+  universityId      String?     @map("university_id") @db.Uuid
+  programmeId       String?     @map("programme_id") @db.Uuid
+  semester          Int?
+  lastPromptedField String?     @map("last_prompted_field")
+  lastShownAt       DateTime?   @map("last_shown_at") @db.Timestamptz(3)
+  skippedUntil      DateTime?   @map("skipped_until") @db.Timestamptz(3)
+  skipCount         Int         @default(0) @map("skip_count")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  programme         Programme?  @relation(fields: [programmeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  university        University? @relation(fields: [universityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([programmeId])
+  @@index([universityId])
+  @@map("student_profile_drafts")
+}
+
 model University {
-  id        String           @id @default(uuid()) @db.Uuid
-  name      String           @unique
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  profiles  StudentProfile[] @relation("StudentProfile_university")
+  id        String                @id @default(uuid()) @db.Uuid
+  name      String                @unique
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profiles  StudentProfile[]      @relation("StudentProfile_university")
+  drafts    StudentProfileDraft[]
 
   @@index([name, id])
   @@map("universities")
 }
 
 model StudentPracticeDay {
-  studentId             String   @map("student_id") @db.Uuid
-  activityDate          DateTime @map("activity_date") @db.Date
-  qualifyingAttemptCount Int     @map("qualifying_attempt_count")
-  answeredQuestionCount Int      @map("answered_question_count")
-  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  student               User     @relation("StudentPracticeDay_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  studentId              String   @map("student_id") @db.Uuid
+  activityDate           DateTime @map("activity_date") @db.Date
+  qualifyingAttemptCount Int      @map("qualifying_attempt_count")
+  answeredQuestionCount  Int      @map("answered_question_count")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  student                User     @relation("StudentPracticeDay_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@id([studentId, activityDate], map: "student_practice_days_pkey")
   @@map("student_practice_days")
@@ -704,9 +760,9 @@ model Attempt {
   mode                                        PracticeMode?
   mockTestId                                  String?                   @map("mock_test_id") @db.Uuid
   mockVersionId                               String?                   @map("mock_version_id") @db.Uuid
-  programmeIdAtStart                          String                    @map("programme_id_at_start") @db.Uuid
-  universityAtStart                           String                    @map("university_at_start")
-  semesterAtStart                             Int                       @map("semester_at_start")
+  programmeIdAtStart                          String?                   @map("programme_id_at_start") @db.Uuid
+  universityAtStart                           String?                   @map("university_at_start")
+  semesterAtStart                             Int?                      @map("semester_at_start")
   startedAt                                   DateTime                  @default(now()) @map("started_at") @db.Timestamptz(3)
   expiresAt                                   DateTime?                 @map("expires_at") @db.Timestamptz(3)
   finalizedAt                                 DateTime?                 @map("finalized_at") @db.Timestamptz(3)
@@ -721,7 +777,7 @@ model Attempt {
   topic                                       Topic?                    @relation("Attempt_topic", fields: [topicId, practiceSubjectId], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "attempts_topic_subject_fk")
   mockTest                                    MockTest?                 @relation("Attempt_mockTest", fields: [mockTestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   mockVersion                                 MockTestVersion?          @relation("Attempt_mockVersion", fields: [mockVersionId, mockTestId], references: [id, mockTestId], onDelete: Restrict, onUpdate: Restrict, map: "attempts_mock_version_parent_fk")
-  programmeAtStart                            Programme                 @relation("Attempt_programmeAtStart", fields: [programmeIdAtStart], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  programmeAtStart                            Programme?                @relation("Attempt_programmeAtStart", fields: [programmeIdAtStart], references: [id], onDelete: Restrict, onUpdate: Restrict)
   attemptItem_attempt                         AttemptItem[]             @relation("AttemptItem_attempt")
   attemptResult_attempt                       AttemptResult[]           @relation("AttemptResult_attempt")
   studentQuestionProgress_lastPracticeAttempt StudentQuestionProgress[] @relation("StudentQuestionProgress_lastPracticeAttempt")
@@ -740,16 +796,19 @@ model Attempt {
 }
 
 model PushSubscription {
-  id               String   @id @default(uuid()) @db.Uuid
-  endpoint         String   @unique @db.Text
-  p256dh           String   @map("p256dh_key")
-  auth             String   @map("auth_key")
-  timezone         String   @default("UTC") @db.VarChar(100)
-  lastSentLocalDay String?  @map("last_sent_local_day") @db.VarChar(10)
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String?   @map("user_id") @db.Uuid
+  endpoint         String    @unique @db.Text
+  p256dh           String    @map("p256dh_key")
+  auth             String    @map("auth_key")
+  timezone         String    @default("UTC") @db.VarChar(100)
+  lastSentLocalDay String?   @map("last_sent_local_day") @db.VarChar(10)
   claimedAt        DateTime? @map("claimed_at") @db.Timestamptz(3)
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user             User?     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
+  @@index([userId])
   @@index([claimedAt, lastSentLocalDay, createdAt])
   @@map("push_subscriptions")
 }

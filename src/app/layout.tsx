@@ -22,11 +22,11 @@ const playfairDisplay = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "NSCT Prep Portal",
-  description: "Independent NSCT preparation and mock testing.",
-  applicationName: "NSCT Prep Portal",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "NSCT Prep Portal" },
-  icons: { icon: [{ url: "/logo.svg?v=2", type: "image/svg+xml" }, { url: "/favicon.ico?v=2" }], apple: "/apple-touch-icon.png?v=2" },
+  title: "OpenMind",
+  description: "OpenMind learning, practice, and mock testing.",
+  applicationName: "OpenMind",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "OpenMind" },
+  icons: { icon: [{ url: "/brand/openmind-favicon.svg", type: "image/svg+xml" }], apple: "/brand/openmind-favicon.svg" },
 };
 
 export const viewport: Viewport = { themeColor: "#f7f7ee", width: "device-width", initialScale: 1, viewportFit: "cover" };

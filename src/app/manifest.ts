@@ -6,9 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     // Keep `id` stable so installed PWAs update in place instead of requiring reinstall.
     id: "/dashboard",
-    name: "NSCT Prep Portal",
-    short_name: "NSCT Prep",
-    description: "Your NSCT preparation and practice workspace.",
+    name: "OpenMind",
+    short_name: "OpenMind",
+    description: "Your OpenMind learning and practice workspace.",
     start_url: "/login",
     scope: "/",
     display: "standalone",

@@ -30,7 +30,7 @@ self.addEventListener("message", (event) => {
 self.addEventListener("push", (event) => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
-  const title = payload.title || "NSCT Prep Portal";
+  const title = payload.title || "OpenMind";
   const options = {
     body: payload.body || "A little practice today goes a long way.",
     icon: payload.icon || DEFAULT_ICON,

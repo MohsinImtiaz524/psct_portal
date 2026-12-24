@@ -233,6 +233,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         queryClient.invalidateQueries({ queryKey: ["student-history"] }),
         queryClient.invalidateQueries({ queryKey: ["student-analytics"] }),
         queryClient.invalidateQueries({ queryKey: ["arena-overview"] }),
+        queryClient.invalidateQueries({ queryKey: ["arena-pending-practice"] }),
       ]);
       if (result.streakDayEarned) {
         try {

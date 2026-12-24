@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Compass, Home, Search } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Page not found | NSCT Prep Portal",
+  title: "Page not found | OpenMind",
   robots: { index: false, follow: false },
 };
 
@@ -82,7 +82,7 @@ export default function NotFound() {
                 <span className="block h-2.5 w-2/5 rounded-full bg-foreground/10" />
               </div>
             </div>
-            <p className="mt-4 text-center text-xs text-muted-foreground">NSCT Prep Portal</p>
+            <p className="mt-4 text-center text-xs text-muted-foreground">OpenMind</p>
           </div>
         </div>
       </div>

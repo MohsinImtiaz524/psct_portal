@@ -22,7 +22,7 @@ export async function sendReminderWelcome(subscription: { endpoint: string; p256
     { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
     JSON.stringify({
       title: "Your daily study reminder is ready",
-      body: "We’ll send a gentle nudge each day to help you keep your NSCT preparation moving.",
+      body: "We’ll send a gentle nudge each day to help you keep your OpenMind practice moving.",
       icon: "/pwa-icon-192.png",
       badge: "/pwa-icon-192.png",
       tag: `nsct-reminder-welcome-${randomUUID()}`,
@@ -32,7 +32,7 @@ export async function sendReminderWelcome(subscription: { endpoint: string; p256
   );
 }
 
-type ClaimedSubscription = { id: string; endpoint: string; p256dh: string; auth: string; timezone: string; localDay: string };
+type ClaimedSubscription = { id: string; userId: string | null; endpoint: string; p256dh: string; auth: string; timezone: string; localDay: string };
 const BATCH_SIZE = 1000;
 const SEND_CONCURRENCY = 100;
 const MAX_BATCHES_PER_RUN = 20;
@@ -64,7 +64,7 @@ async function claimDueBatch(): Promise<ClaimedSubscription[]> {
     SET claimed_at = CURRENT_TIMESTAMP
     FROM due
     WHERE subscription.id = due.id
-    RETURNING subscription.id, subscription.endpoint, subscription.p256dh_key AS p256dh,
+    RETURNING subscription.id, subscription.user_id AS "userId", subscription.endpoint, subscription.p256dh_key AS p256dh,
       subscription.auth_key AS auth, subscription.timezone, due.local_day AS "localDay"
   `, { timeout: 10000 });
 }
@@ -82,15 +82,26 @@ export async function sendDailyReminders() {
     processed += batch.length;
     const outcomes = await withConcurrency(batch, SEND_CONCURRENCY, async (subscription) => {
       try {
+        const localWeekday = new Date(`${subscription.localDay}T00:00:00Z`).getUTCDay();
+        const friendUpdate = Boolean(subscription.userId && (localWeekday === 3 || localWeekday === 6));
+        let friendBody = "Your Study Circle is making progress. Open Arena to see where your friends have reached.";
+        if (friendUpdate) {
+          const friend = await getDb().friendConnection.findFirst({ where: { status: "ACCEPTED", OR: [{ requesterId: subscription.userId!, addresseeId: { not: subscription.userId! } }, { addresseeId: subscription.userId!, requesterId: { not: subscription.userId! } }] }, orderBy: { updatedAt: "desc" }, select: { requesterId: true, addresseeId: true } });
+          if (friend) {
+            const friendId = friend.requesterId === subscription.userId ? friend.addresseeId : friend.requesterId;
+            const friendStats = await getDb().user.findUnique({ where: { id: friendId }, select: { name: true, arenaState: { select: { totalXp: true, currentStreak: true } } } });
+            if (friendStats) friendBody = `${friendStats.name || "A friend"} is at ${friendStats.arenaState?.totalXp ?? 0} XP with a ${friendStats.arenaState?.currentStreak ?? 0}-day streak. Open Arena to cheer them on.`;
+          }
+        }
         await webPush.sendNotification(
           { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
           JSON.stringify({
-            title: "Your daily NSCT study moment",
-            body: "A little practice today goes a long way. Pick up where you left off.",
+      title: "Your daily OpenMind study moment",
+            body: friendUpdate ? friendBody : "A little practice today goes a long way. Pick up where you left off.",
             icon: "/pwa-icon-192.png",
             badge: "/pwa-icon-192.png",
-            tag: "nsct-daily-study-reminder",
-            data: { url: "/subjects" },
+            tag: friendUpdate ? "openmind-friend-progress" : "nsct-daily-study-reminder",
+            data: { url: friendUpdate ? "/arena" : "/subjects" },
           }),
           { TTL: 60 * 60 * 8 },
         );

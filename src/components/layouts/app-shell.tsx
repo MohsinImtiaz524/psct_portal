@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, Moon, Settings, Sun, UserRound, WifiOff, Plus, Sparkles } from "lucide-react";
+import { Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, LockKeyhole, Moon, Settings, Sun, UserRound, WifiOff, Plus, Sparkles } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
 import { SignOutButton } from "@/modules/auth/components/auth-forms";
@@ -60,6 +60,14 @@ function ArenaXpPill({ xp, mobile = false }: { xp: number; mobile?: boolean }) {
   </Link>;
 }
 
+function ProfileCompletionPill({ percent, mobile = false }: { percent: number; mobile?: boolean }) {
+  if (percent >= 100) return null;
+  return <Link href="/profile" aria-label={`Profile ${percent}% complete`} title="Complete your profile"
+    className={cn("flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-muted/70 font-medium text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", mobile ? "min-h-9 px-2 text-[11px]" : "min-h-10 px-2.5 text-xs")}>
+    <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />{percent}% profile
+  </Link>;
+}
+
 function MobileProfileLink() {
   const pathname = usePathname();
   return <Link href="/profile" aria-label="Open profile" aria-current={pathname === "/profile" ? "page" : undefined} title="Profile"
@@ -93,6 +101,18 @@ function AppShellContent({ role, name, children, arenaEnabled }: { role: "STUDEN
     },
   });
   const arenaXp = arenaQuery.data?.data?.state?.totalXp;
+  const profileProgressQuery = useQuery<{ completionPercent: number }>({
+    queryKey: ["profile-progress"],
+    enabled: role === "STUDENT",
+    staleTime: 30_000,
+    queryFn: async () => {
+      const response = await fetch("/api/v1/me/profile-progress", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error("Profile progress unavailable");
+      const body = await response.json() as { data: { completionPercent: number } };
+      return body.data;
+    },
+  });
+  const profilePercent = profileProgressQuery.data?.completionPercent;
   const [mobileHeaderVisible, setMobileHeaderVisible] = useState(true);
 
   useEffect(() => {
@@ -128,8 +148,8 @@ function AppShellContent({ role, name, children, arenaEnabled }: { role: "STUDEN
   return <div className={cn("flex min-h-dvh w-full bg-transparent", isChatRoute && "h-dvh min-h-0 overflow-hidden")} data-slot="app-shell" data-chat-route={isChatRoute ? "true" : undefined}>
     <a href="#main-content" className="sr-only z-[var(--z-overlay)] rounded-control bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
     {!isPracticeRoute && <Sidebar collapsible="none" className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar px-5 py-6 lg:flex">
-      <SidebarHeader><Link href={home} prefetch="prefetch" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-sidebar-foreground"><BrandLogo size={26} showText={false} className="shrink-0 text-sidebar-foreground" /><span>NSCT<span className="font-normal">Prep</span></span></Link><p className="pt-1.5 text-xs font-medium text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
-      <SidebarContent><nav aria-label="Workspace navigation" className="mt-6 space-y-1">{links()}</nav></SidebarContent>
+      <SidebarHeader><Link href={home} prefetch="prefetch" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-sidebar-foreground"><BrandLogo size={26} showText={false} className="shrink-0" /><span>OpenMind</span></Link><p className="pt-1.5 text-xs font-medium text-muted-foreground">{roleLabel} workspace</p></SidebarHeader>
+      <SidebarContent><nav aria-label="Workspace navigation" className="mt-6 space-y-1">{links()}<div className="flex min-h-11 items-center gap-3 rounded-control border border-border bg-muted/45 px-3 py-2 text-sm font-medium text-muted-foreground" aria-label="Mock Tests locked"><LockKeyhole className="size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">Mock Tests</span><span className="rounded-full border border-border bg-background px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide">Soon</span></div></nav></SidebarContent>
     </Sidebar>}
     <div className={cn("min-w-0 flex-1", isChatRoute && "flex min-h-0 flex-col overflow-hidden")}>
       <header className="sticky top-0 z-20 hidden border-b border-border bg-card/90 lg:block">
@@ -139,7 +159,7 @@ function AppShellContent({ role, name, children, arenaEnabled }: { role: "STUDEN
               <ol className="flex min-w-0 items-center gap-2"><li className="hidden sm:block"><Link href={home} prefetch="prefetch" className="text-muted-foreground hover:text-foreground">{roleLabel}</Link></li><li aria-hidden="true" className="hidden sm:block"><ChevronRight className="size-3 text-muted-foreground" /></li>{isPracticeRoute ? <><li><Link href="/subjects" prefetch="prefetch" className="text-muted-foreground hover:text-foreground">Subjects</Link></li><li aria-hidden="true"><ChevronRight className="size-3 text-muted-foreground" /></li><li aria-current="page" className="truncate font-medium">Practice session</li></> : <li aria-current="page" className="truncate font-medium">{currentLabel}</li>}</ol>
             </nav>
           </div>
-          <div className="flex shrink-0 items-center gap-2"><PwaUpdateButton />{arenaXp !== undefined && <ArenaXpPill xp={arenaXp} />}<div className="min-w-0 sm:min-w-44"><AccountMenu name={name} /></div></div>
+          <div className="flex shrink-0 items-center gap-2"><PwaUpdateButton />{profilePercent !== undefined && <ProfileCompletionPill percent={profilePercent} />}{arenaXp !== undefined && <ArenaXpPill xp={arenaXp} />}<div className="min-w-0 sm:min-w-44"><AccountMenu name={name} /></div></div>
         </div>
         {!online && <div role="status" className="flex items-center justify-center gap-2 border-t bg-warning-surface px-5 py-2 text-sm text-warning"><WifiOff aria-hidden="true" className="size-4" />You are offline. Unsaved changes may need to be retried.</div>}
       </header>
@@ -155,7 +175,7 @@ function AppShellContent({ role, name, children, arenaEnabled }: { role: "STUDEN
               className="flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed">
               <Bell className="size-5" aria-hidden="true" />
             </button>
-            {arenaXp !== undefined && <ArenaXpPill xp={arenaXp} mobile />}<MobileProfileLink />
+            {profilePercent !== undefined && <ProfileCompletionPill percent={profilePercent} mobile />}{arenaXp !== undefined && <ArenaXpPill xp={arenaXp} mobile />}<MobileProfileLink />
           </div>
         </div>
         {!online && <div role="status" className="flex items-center justify-center gap-2 border-t bg-warning-surface px-4 py-1.5 text-xs text-warning"><WifiOff aria-hidden="true" className="size-4 shrink-0" />You are offline. Unsaved changes may need to be retried.</div>}

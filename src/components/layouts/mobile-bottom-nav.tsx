@@ -12,6 +12,7 @@ import {
   GraduationCap,
   History,
   LayoutDashboard,
+  LockKeyhole,
   MessageCircle,
   Moon,
   Settings,
@@ -172,6 +173,11 @@ function MoreSheet({ role, pathname, secondaryLinks, isActive, previousActive }:
           <SheetDescription>Other pages and account options.</SheetDescription>
         </SheetHeader>
         <nav aria-label="More navigation" className="space-y-1 px-4">
+          <div className="flex min-h-12 items-center gap-3 rounded-control border border-border bg-muted/45 px-3 py-2 text-sm font-medium text-muted-foreground" aria-label="Mock Tests locked">
+            <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">Mock Tests</span>
+            <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Coming soon</span>
+          </div>
           {secondaryLinks.map(({ href, label, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
             return (

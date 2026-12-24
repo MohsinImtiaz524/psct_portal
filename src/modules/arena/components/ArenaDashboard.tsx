@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Flame, Play, Shield, Sparkles } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { ArrowRight, CheckCircle2, Flame, Play, Shield, Sparkles, Users } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState } from "@/components/feedback/states";
@@ -14,6 +15,7 @@ import { ArenaSettings } from "./ArenaSettings";
 import { ArenaBadgeArt } from "./ArenaBadgeArt";
 import { ArenaLoadError, retryArenaOverview } from "../client";
 import { Notice } from "@/components/feedback/notice";
+import type { PendingPractice } from "@/modules/student-dashboard/contracts";
 
 interface ArenaOverviewResponse {
   data: {
@@ -76,6 +78,16 @@ export function ArenaDashboard() {
       if (!res.ok) throw new ArenaLoadError(res.status);
       return (await res.json()) as ArenaOverviewResponse;
     },
+  });
+  const pendingPractice = useQuery({
+    queryKey: ["arena-pending-practice"],
+    queryFn: () => fetch("/api/v1/student/practice/pending", { credentials: "same-origin", cache: "no-store" }).then(async (response) => {
+      if (!response.ok) throw new Error("Pending practice unavailable");
+      const body = await response.json() as { data: PendingPractice[] };
+      return body.data;
+    }),
+    enabled: query.data?.data?.enabled === true,
+    staleTime: 15_000,
   });
 
   if (query.isPending) return <LoadingState label="Loading your Learning Arena" />;
@@ -147,6 +159,7 @@ export function ArenaDashboard() {
   ];
 
   const allQuestsDone = quests.every((q) => q.done);
+  const resumePractice = pendingPractice.data?.[0];
   const parts = [
     { label: "Coverage", weight: "25%", ...readiness.coverage },
     { label: "Accuracy", weight: "30%", ...readiness.accuracy },
@@ -157,6 +170,7 @@ export function ArenaDashboard() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
       <header><h1 className="text-3xl font-bold tracking-tight">Learning Arena</h1><p className="mt-1 text-sm text-muted-foreground">Your practice, progress and study companion in one place.</p></header>
+      <StudyCircle />
 
       {newBadges.map((badge) => (
         <Notice key={badge.code} tone="success" title={`Badge unlocked: ${badge.name} 🎉`}>
@@ -229,13 +243,18 @@ export function ArenaDashboard() {
           </p>
         </div>
         <Link
-          href={state.welcomeCompletedAt ? "/subjects" : "/arena/welcome"}
+          href={!state.welcomeCompletedAt ? "/arena/welcome" : resumePractice ? `/practice/${resumePractice.attemptId}` : "/subjects"}
           className={buttonVariants({ variant: "default", size: "lg", className: "w-full rounded-xl sm:w-auto" })}
         >
           <Play className="size-4 fill-current" aria-hidden="true" />
-          {state.welcomeCompletedAt ? "Start today's run" : "Begin welcome"}
+          {!state.welcomeCompletedAt ? "Begin welcome" : resumePractice ? "Resume today's run" : "Start today's run"}
         </Link>
       </section>
+      {state.welcomeCompletedAt && resumePractice && (
+        <p className="-mt-2 text-sm text-muted-foreground">
+          {resumePractice.subjectName}{resumePractice.topicName ? ` · ${resumePractice.topicName}` : ""} — {resumePractice.answeredCount}/{resumePractice.assignedCount} answered.
+        </p>
+      )}
 
       {/* 3. Streak */}
       <section
@@ -373,4 +392,21 @@ export function ArenaDashboard() {
       </section>
     </div>
   );
+}
+
+function StudyCircle() {
+  const queryClient = useQueryClient();
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const friends = useQuery({ queryKey: ["arena-friends"], queryFn: () => fetch("/api/v1/arena/friends", { credentials: "same-origin", cache: "no-store" }).then(async (response) => { if (!response.ok) throw new Error("Friends unavailable"); return response.json() as Promise<{ data: { friends: Array<{ connectionId: string; name: string; totalXp: number; currentStreak: number }>; incoming: Array<{ connectionId: string; name: string }> } }>; }) });
+  const directory = useQuery({ queryKey: ["arena-friend-directory", email], enabled: email.trim().length >= 2 && !email.includes("@"), queryFn: () => fetch(`/api/v1/arena/friends?q=${encodeURIComponent(email.trim())}`, { credentials: "same-origin", cache: "no-store" }).then((response) => response.json() as Promise<{ data?: { people?: Array<{ id: string; name: string }> } }> ) });
+  async function mutate(body: Record<string, string>) { setMessage(null); const response = await fetch("/api/v1/arena/friends", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }); const result = await response.json() as { data?: { message?: string }; error?: { message?: string } }; if (!response.ok) { setMessage(result.error?.message || "Could not update your Study Circle."); return; } setMessage(result.data?.message || "Updated."); setEmail(""); await queryClient.invalidateQueries({ queryKey: ["arena-friends"] }); }
+  return <section className="rounded-2xl border border-border bg-card p-5 shadow-subtle" aria-labelledby="study-circle-title">
+    <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5" aria-hidden="true" /></span><div><h2 id="study-circle-title" className="font-bold">Study Circle</h2><p className="mt-1 text-sm text-muted-foreground">See where your friends are in their learning journey.</p></div></div>
+    <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); if (email.trim()) void mutate({ action: "request", email: email.trim() }); }}><input className="min-h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" value={email} onChange={(event) => setEmail(event.target.value)} type="text" placeholder="Search a name or enter email" aria-label="Search a friend" /><button className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={!email.trim()}>Add friend</button></form>
+    {directory.data?.data?.people?.length ? <div className="mt-2 space-y-1 rounded-lg border border-border bg-background p-2">{directory.data.data.people.map((person) => <div key={person.id} className="flex items-center gap-2 rounded-md px-2 py-2 text-left text-sm"><span className="flex size-7 items-center justify-center rounded-full bg-primary/15 font-semibold text-primary">{person.name.charAt(0).toUpperCase()}</span><span className="min-w-0 flex-1 truncate">{person.name}</span><button type="button" className="rounded-md bg-secondary px-2.5 py-1 font-semibold" onClick={() => void mutate({ action: "request", targetId: person.id })}>Add</button></div>)}</div> : null}
+    {friends.data?.data.incoming?.length ? <div className="mt-4 space-y-2"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Friend requests</p>{friends.data.data.incoming.map((request) => <div key={request.connectionId} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm"><span>{request.name} wants to study together</span><button className="rounded-md bg-secondary px-3 py-1.5 font-semibold" onClick={() => void mutate({ action: "accept", connectionId: request.connectionId })}>Accept</button></div>)}</div> : null}
+    {friends.data?.data.friends?.length ? <div className="mt-4 grid gap-2 sm:grid-cols-2">{friends.data.data.friends.map((friend) => <div key={friend.connectionId} className="rounded-lg border border-border p-3"><p className="font-semibold">{friend.name}</p><p className="mt-1 text-xs text-muted-foreground">{friend.totalXp.toLocaleString()} XP · {friend.currentStreak}-day streak</p></div>)}</div> : <p className="mt-4 text-sm text-muted-foreground">Add a friend to compare progress privately and keep each other motivated.</p>}
+    {message && <p className="mt-3 text-sm text-muted-foreground" role="status">{message}</p>}
+  </section>;
 }

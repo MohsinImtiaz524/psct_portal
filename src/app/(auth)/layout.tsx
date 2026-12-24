@@ -12,9 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           className="inline-flex items-center gap-2 rounded-control border border-border bg-card px-3.5 py-2 text-base font-bold tracking-tight text-foreground shadow-subtle transition-colors hover:bg-muted"
         >
           <BrandLogo size={24} showText={false} className="auth-brand-icon text-foreground" />
-          <span>
-            NSCT<span className="font-normal">Prep</span>
-          </span>
+          <span>OpenMind</span>
         </Link>
         <ThemeToggle />
       </header>

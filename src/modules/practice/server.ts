@@ -56,14 +56,6 @@ export async function startOrResumePractice(
       select: { programmeId: true, university: { select: { name: true } }, semester: true },
     });
 
-    if (!profile) {
-      throw new DomainError(
-        "PROFILE_REQUIRED",
-        "Complete your academic profile before starting practice",
-        400,
-      );
-    }
-
     const subject = await tx.subject.findUnique({
       where: { id: input.subjectId },
       select: { id: true, lifecycle: true, practiceEnabled: true, nextSequence: true },
@@ -179,9 +171,9 @@ export async function startOrResumePractice(
         practiceSubjectId: input.subjectId,
         topicId: input.topicId ?? null,
         mode: input.mode,
-        programmeIdAtStart: profile.programmeId,
-        universityAtStart: profile.university.name,
-        semesterAtStart: profile.semester,
+        programmeIdAtStart: profile?.programmeId ?? null,
+        universityAtStart: profile?.university.name ?? null,
+        semesterAtStart: profile?.semester ?? null,
         assignedCount: selected.length,
         policyVersion: "1.0",
         policySnapshot: { maxIncidents: 3 },

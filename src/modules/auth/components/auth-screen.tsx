@@ -11,7 +11,7 @@ import { Notice } from "@/components/feedback/notice";
 
 type Mode = "login" | "signup" | "forgot-password" | "reset-password" | "verify-email";
 const copy: Record<Mode, [string, string, string]> = {
-  login: ["Welcome back", "Sign in to continue.", "NSCT Prep Portal"],
+  login: ["Welcome back", "Sign in to continue.", "OpenMind"],
   signup: ["Create your account", "Start using the portal right away. You can verify your email later from your overview.", "Get started"],
   "forgot-password": ["Forgot your password?", "Request a private, single-use link to choose a new password.", "Account recovery"],
   "reset-password": ["Choose a new password", "Use at least 12 characters. Your other sessions will be signed out.", "Security"],

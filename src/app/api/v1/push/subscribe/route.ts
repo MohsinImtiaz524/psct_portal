@@ -4,6 +4,7 @@ import { getDb } from "@/lib/server/db";
 import { Prisma } from "@/generated/prisma/client";
 import { DomainError } from "@/lib/server/errors";
 import { sendReminderWelcome } from "@/modules/push/server";
+import { currentPrincipal } from "@/modules/auth/server/principal";
 
 const subscriptionSchema = z.object({
   endpoint: z.url().refine((value) => {
@@ -25,11 +26,12 @@ export function POST(request: Request) {
   return endpoint(async () => {
     await mutationGuard(request, "push-subscribe");
     const input = subscriptionSchema.parse(await jsonBody(request, 8192));
+    const principal = await currentPrincipal().catch(() => null);
     try {
       const saved = await getDb().pushSubscription.upsert({
         where: { endpoint: input.endpoint },
-        create: { endpoint: input.endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth, timezone: input.timezone, lastSentLocalDay: null },
-        update: { p256dh: input.keys.p256dh, auth: input.keys.auth, timezone: input.timezone },
+        create: { endpoint: input.endpoint, userId: principal?.id, p256dh: input.keys.p256dh, auth: input.keys.auth, timezone: input.timezone, lastSentLocalDay: null },
+        update: { userId: principal?.id, p256dh: input.keys.p256dh, auth: input.keys.auth, timezone: input.timezone },
         select: { id: true },
       });
       if (!input.enableNotice) return { ...saved, noticeDelivered: null };

@@ -355,6 +355,7 @@ details{transition:background .2s}details:hover{background:#f3f5ea}
 .proof-grid>div:before{display:none}.proof-grid>div{padding-top:6px}
 </style>
 <script>document.documentElement.classList.add("js")</script>
+<script src="/openmind-landing.js" defer></script>
 </head>
 <body><div id="page-loader" role="status" aria-live="polite" aria-label="Loading NSCT Prep"><div class="loader-inner"><div class="loader-brand"><span class="loader-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>NSCT Prep</span></div><div class="loader-track" aria-hidden="true"><i></i></div><p>Getting your next question ready</p></div></div><noscript><style>#page-loader{display:none!important}</style></noscript><a class="skip" href="#main">Skip to content</a>
 <header id="top"><nav class="wrap nav" aria-label="Main navigation"><a class="brand" href="#top"><span class="mark"><i></i><i></i><i></i><i></i></span>NSCT<span>Prep</span></a><div class="links" id="navlinks"><a href="#sample-quiz">Practice</a><a href="#learning">How it works</a><a href="#faq">FAQs</a></div><a class="button navcta" href="/login">Open portal</a><button class="hamburger" aria-label="Open menu" aria-controls="navlinks" aria-expanded="false"><i></i><i></i></button></nav></header>
@@ -499,4 +500,4 @@ else{
  addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')goal=0},{passive:true});
  document.documentElement.addEventListener('mouseleave',()=>{goal=0});
  (function loop(t){if(!document.hidden)draw(t);requestAnimationFrame(loop)})(0)}
-})();</script></body></html>
+})();</script><script>(function(){document.title=document.title.replace(/NSCT Prep/gi,'OpenMind');var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var n;while(n=w.nextNode()){n.nodeValue=n.nodeValue.replace(/NSCT Prep/gi,'OpenMind').replace(/NSCTPrep/g,'OpenMind').replace(/NSCT prep/gi,'OpenMind practice')}var icon=document.querySelector('link[rel="icon"]');if(icon)icon.href='/brand/openmind-favicon.svg'})();</script></body></html>

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { DomainError } from "@/lib/server/errors";
-import { adminProfileSchema, changePasswordSchema, emailRequestSchema, loginSchema, resetSchema, signupSchema, statusSchema, studentProfileSchema, verifySchema, type Principal } from "../contracts";
+import { adminProfileSchema, changePasswordSchema, emailRequestSchema, loginSchema, profileFieldSchema, resetSchema, signupSchema, statusSchema, studentProfileSchema, verifySchema, type Principal } from "../contracts";
 import { hashPassword, verifyPassword } from "./password";
 import { consumeLimit, tableIdentifier } from "./rate-limit";
 import type { Mailer } from "./mail";
@@ -73,12 +73,11 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
       const data = signupSchema.parse(raw);
       await limit("signup", data.email);
       const passwordHash = await hashPassword(data.password);
-      let user;
       try {
-        user = await db.$transaction(async tx => {
+        await db.$transaction(async tx => {
           const existing = await tx.user.findUnique({ where: { email: data.email }, select: publicUser });
           if (existing) return existing;
-          const created = await tx.user.create({ data: { name: data.name, email: data.email, passwordHash, role: "STUDENT" }, select: publicUser });
+          const created = await tx.user.create({ data: { email: data.email, passwordHash, role: "STUDENT" }, select: publicUser });
           await audit(tx, created.id, "auth.signup");
           return created;
         }, { timeout: 15000 });
@@ -133,9 +132,63 @@ export function createAuthService({ db, mail, secret, appUrl, registrationEnable
     async getProfile(principal: Principal) {
       const user = await db.user.findUnique({ where: { id: principal.id }, select: publicUser });
       checkActor(user, principal);
-      const profile = await db.studentProfile.findUnique({ where: { userId: principal.id }, select: { universityId: true, university: { select: { name: true } }, programmeId: true, semester: true } });
-      const programmes = user!.role === "STUDENT" ? await db.programme.findMany({ where: { OR: [{ lifecycle: "ACTIVE" }, ...(profile ? [{ id: profile.programmeId }] : [])] }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" }, take: 100 }) : [];
-      return { id: user!.id, name: user!.name, email: user!.email, emailVerified: Boolean(user!.emailVerified), role: user!.role, profile: profile && { universityId: profile.universityId, universityName: profile.university.name, programmeId: profile.programmeId, semester: profile.semester }, programmes };
+      const [profile, draft] = await Promise.all([
+        db.studentProfile.findUnique({ where: { userId: principal.id }, select: { universityId: true, university: { select: { name: true } }, programmeId: true, semester: true } }),
+        db.studentProfileDraft.findUnique({ where: { userId: principal.id }, select: { universityId: true, programmeId: true, semester: true, university: { select: { name: true } } } }),
+      ]);
+      const source = profile ?? draft;
+      const programmes = user!.role === "STUDENT" ? await db.programme.findMany({ where: { OR: [{ lifecycle: "ACTIVE" }, ...(source?.programmeId ? [{ id: source.programmeId }] : [])] }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" }, take: 100 }) : [];
+      return { id: user!.id, name: user!.name, email: user!.email, emailVerified: Boolean(user!.emailVerified), role: user!.role, profile: source && { universityId: source.universityId, universityName: source.university?.name ?? null, programmeId: source.programmeId, semester: source.semester }, programmes };
+    },
+    async getProfileProgress(principal: Principal) {
+      const user = await db.user.findUnique({ where: { id: principal.id }, select: publicUser });
+      checkActor(user, principal);
+      const [profile, draft] = await Promise.all([
+        db.studentProfile.findUnique({ where: { userId: principal.id }, select: { universityId: true, programmeId: true, semester: true } }),
+        db.studentProfileDraft.findUnique({ where: { userId: principal.id }, select: { universityId: true, programmeId: true, semester: true, skippedUntil: true, skipCount: true, lastPromptedField: true } }),
+      ]);
+      const consent = await db.user.findUnique({ where: { id: principal.id }, select: { termsAcceptedAt: true, privacyAcceptedAt: true } });
+      const values = { name: user!.name, universityId: profile?.universityId ?? draft?.universityId ?? null, programmeId: profile?.programmeId ?? draft?.programmeId ?? null, semester: profile?.semester ?? draft?.semester ?? null, policies: Boolean(consent?.termsAcceptedAt && consent.privacyAcceptedAt) };
+      const fields = (["name", "universityId", "programmeId", "semester", "policies"] as const);
+      const missingFields = fields.filter((field) => !values[field]);
+      const nextField = missingFields[0] ?? null;
+      const promptVisible = Boolean(nextField) && (!draft?.skippedUntil || draft.skippedUntil <= new Date());
+      return { completionPercent: Math.round(((fields.length - missingFields.length) / fields.length) * 100), completedFields: fields.filter((field) => Boolean(values[field])), missingFields, nextField, promptVisible, skippedUntil: draft?.skippedUntil ?? null, lastPromptedField: draft?.lastPromptedField ?? null, skipCount: draft?.skipCount ?? 0 };
+    },
+    async saveProfileField(principal: Principal, raw: unknown) {
+      if (principal.role !== "STUDENT") throw new DomainError("FORBIDDEN", "Only students can update this profile.", 403);
+      const input = profileFieldSchema.parse(raw);
+      await db.$transaction(async tx => {
+        checkActor(await lockUser(tx, principal.id), principal);
+        if (input.field === "name") {
+          await tx.user.update({ where: { id: principal.id }, data: { name: input.value } });
+        } else if (input.field === "policies") {
+          await tx.user.update({ where: { id: principal.id }, data: { termsAcceptedAt: new Date(), privacyAcceptedAt: new Date(), analyticsConsent: input.value.analytics } });
+        } else {
+          if (input.field === "universityId" && !await tx.university.findUnique({ where: { id: input.value }, select: { id: true } })) throw new DomainError("UNIVERSITY_UNAVAILABLE", "Choose a university from the available list.", 422);
+          if (input.field === "programmeId") {
+            const programme = await tx.programme.findUnique({ where: { id: input.value }, select: { lifecycle: true } });
+            if (!programme || programme.lifecycle !== "ACTIVE") throw new DomainError("PROGRAMME_UNAVAILABLE", "Choose an available programme.", 422);
+          }
+          await tx.studentProfileDraft.upsert({ where: { userId: principal.id }, update: {}, create: { userId: principal.id } });
+          const data = input.field === "universityId" ? { universityId: input.value } : input.field === "programmeId" ? { programmeId: input.value } : { semester: input.value };
+          await tx.studentProfileDraft.update({ where: { userId: principal.id }, data: { ...data, skippedUntil: null, lastPromptedField: null } });
+          const latest = await tx.studentProfileDraft.findUnique({ where: { userId: principal.id }, select: { universityId: true, programmeId: true, semester: true } });
+          if (latest?.universityId && latest.programmeId && latest.semester) {
+            await tx.studentProfile.upsert({ where: { userId: principal.id }, update: { universityId: latest.universityId, programmeId: latest.programmeId, semester: latest.semester }, create: { userId: principal.id, universityId: latest.universityId, programmeId: latest.programmeId, semester: latest.semester } });
+            await tx.studentProfileDraft.delete({ where: { userId: principal.id } });
+          }
+        }
+      }, { timeout: 15000 });
+      return { message: "Profile updated.", progress: await this.getProfileProgress(principal) };
+    },
+    async skipProfilePrompt(principal: Principal) {
+      if (principal.role !== "STUDENT") throw new DomainError("FORBIDDEN", "Only students can update this profile.", 403);
+      const progress = await this.getProfileProgress(principal);
+      if (!progress.nextField) return progress;
+      const days = Math.min(7, Math.pow(2, progress.skipCount));
+      await db.studentProfileDraft.upsert({ where: { userId: principal.id }, update: { skippedUntil: new Date(Date.now() + days * 86400000), lastPromptedField: progress.nextField, skipCount: { increment: 1 } }, create: { userId: principal.id, skippedUntil: new Date(Date.now() + days * 86400000), lastPromptedField: progress.nextField, skipCount: 1 } });
+      return this.getProfileProgress(principal);
     },
     async updateProfile(principal: Principal, raw: unknown) {
       const academic = principal.role === "STUDENT" ? studentProfileSchema.parse(raw) : null;

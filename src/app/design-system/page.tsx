@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { DesignPreview } from "./preview";
 
-export const metadata = { title: "Design system | NSCT", robots: { index: false, follow: false } };
+export const metadata = { title: "Design system | OpenMind", robots: { index: false, follow: false } };
 
 async function PreviewPage() {
   await connection();

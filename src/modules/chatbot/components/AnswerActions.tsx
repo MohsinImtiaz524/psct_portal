@@ -42,12 +42,11 @@ export function AnswerActions({ answer, onPreparePrompt }: { answer: string; onP
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
   const [status, setStatus] = useState("");
   const copyTimerRef = useRef<number | null>(null);
+  const speechSupported = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
   useEffect(() => {
-    setSpeechSupported("speechSynthesis" in window && "SpeechSynthesisUtterance" in window);
     return () => {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);

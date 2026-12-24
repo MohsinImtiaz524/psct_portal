@@ -47,9 +47,9 @@ export function reminderSupportIssue(support: {
   notifications: boolean; push: boolean; serviceWorker: boolean;
 }) {
   if (!support.configured) return "Daily reminders are not configured for this deployment yet.";
-  if (!support.secure) return "Open the HTTPS version of NSCT Prep to enable notifications.";
-  if (support.ios && !support.standalone) return "On iPhone or iPad, use Share → Add to Home Screen, then open NSCT Prep from its icon to enable reminders.";
-  if (!support.notifications || !support.push || !support.serviceWorker) return "This browser cannot enable push reminders. Open NSCT Prep in a browser that supports notifications.";
+  if (!support.secure) return "Open the HTTPS version of OpenMind to enable notifications.";
+  if (support.ios && !support.standalone) return "On iPhone or iPad, use Share → Add to Home Screen, then open OpenMind from its icon to enable reminders.";
+  if (!support.notifications || !support.push || !support.serviceWorker) return "This browser cannot enable push reminders. Open OpenMind in a browser that supports notifications.";
   return "";
 }
 

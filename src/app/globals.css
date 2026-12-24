@@ -349,7 +349,7 @@ body:has([data-chat-route="true"]) {
     radial-gradient(ellipse at 84% 72%, color-mix(in srgb, var(--brand-lavender) 24%, transparent), transparent 44%),
     radial-gradient(ellipse at 52% 92%, color-mix(in srgb, var(--brand-mint) 18%, transparent), transparent 40%);
 }
-.auth-brand-icon { animation: auth-icon-float 3.2s ease-in-out infinite; }
+.auth-brand-icon { animation: none; transform: none; }
 .font-display-italic {
   font-family: var(--font-display), Georgia, serif;
   font-style: italic;
@@ -360,6 +360,12 @@ body:has([data-chat-route="true"]) {
   0%, 100% { transform: translateY(0) rotate(0deg); }
   50% { transform: translateY(-3px) rotate(-4deg); }
 }
+@keyframes password-reveal {
+  0% { opacity: 0.45; transform: translateY(1px); }
+  55% { opacity: 0.82; transform: translateY(0); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.animate-password-reveal { animation: password-reveal 220ms ease-out; }
 @media (max-height: 740px) {
   .auth-page > header { padding-top: 0.5rem; padding-bottom: 0.5rem; }
   .auth-card.auth-flow { padding: 1rem; }

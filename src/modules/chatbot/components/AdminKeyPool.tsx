@@ -22,6 +22,8 @@ export function AdminKeyPool() {
   }
 
   useEffect(() => {
+    // This async request synchronizes server data after mount; the state updates happen after the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh()
       .catch(error => setNotice(error instanceof Error ? error.message : "Could not load keys."))
       .finally(() => setLoading(false));

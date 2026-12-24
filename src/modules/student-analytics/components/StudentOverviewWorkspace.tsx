@@ -9,6 +9,7 @@ import { LoadingState } from "@/components/feedback/loading-state";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { RequestEmailForm } from "@/modules/auth/components/auth-forms";
+import { ProgressiveProfilePrompt } from "@/modules/auth/components/progressive-profile-prompt";
 import type { StudentAnalyticsDTO, StudentHistoryItemDTO, StudentHistoryPageDTO, StudentStreakDTO } from "../contracts";
 
 function duration(seconds: number) {
@@ -88,6 +89,7 @@ export function StudentOverviewWorkspace({ userId, name, email, emailVerified, e
   const subjects = analytics?.bySubject ?? [];
 
   return <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-7">
+    <ProgressiveProfilePrompt />
     {!emailVerified && <section aria-labelledby="verify-email-title" className="flex min-w-0 flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:gap-6 sm:p-4">
       <div className="min-w-0 flex-1"><h2 id="verify-email-title" className="text-sm font-semibold sm:text-base">Verify your email when you’re ready</h2><p className="mt-1 text-xs text-muted-foreground sm:hidden">Check your inbox and click the verification link.</p><p className="mt-1 hidden text-sm text-muted-foreground sm:block">You can use your account now. Verification helps confirm we have the right address for account messages.</p><p className="mt-1 break-all text-xs font-medium sm:text-sm">{email}</p></div>
       <div className="w-full min-w-0 sm:w-80 sm:shrink-0">{emailAvailable ? <RequestEmailForm purpose="resend-verification" enabled initialEmail={email} /> : <p className="text-sm text-muted-foreground">Verification emails are temporarily unavailable. You can request one again later.</p>}</div>

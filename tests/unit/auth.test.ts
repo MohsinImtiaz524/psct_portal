@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from "../../src/modules/auth/server/pass
 describe("auth contracts", () => {
   it("normalizes email and rejects role injection", () => {
     expect(emailSchema.parse(" Test@Example.com ")).toBe("test@example.com");
-    const data={name:"Test Student",email:"test@example.invalid",password:"A long test password 123",confirmPassword:"A long test password 123"};
+    const data={email:"test@example.invalid",password:"A long test password 123",confirmPassword:"A long test password 123"};
     expect(signupSchema.safeParse(data).success).toBe(true);
     expect(signupSchema.safeParse({...data,programmeId:"12345678-1234-4234-8234-123456789abc"}).success).toBe(false);
     expect(signupSchema.safeParse({...data,role:"ADMIN"}).success).toBe(false);
@@ -29,7 +29,7 @@ describe("auth contracts", () => {
   it("redacts invalid configuration and rejects insecure remote SMTP", () => {
     expect(()=>readAuthConfig({AUTH_SECRET:"do-not-print-this-short-secret"})).toThrow(/^Invalid auth configuration: AUTH_SECRET$/);
     expect(()=>readAuthConfig({AUTH_SECRET:"a".repeat(48),SMTP_HOST:"smtp.gmail.com",SMTP_SECURE:"false"})).toThrow("SMTP_SECURE");
-    expect(readAuthConfig({AUTH_SECRET:"a".repeat(48)}).registrationEnabled).toBe(false);
+    expect(readAuthConfig({AUTH_SECRET:"a".repeat(48),PUBLIC_REGISTRATION_ENABLED:"false"}).registrationEnabled).toBe(false);
   });
   it("does not trust caller IP headers outside the configured Vercel platform", () => {
     if(process.env.VERCEL!=="1") expect(clientAddress(new Headers({"x-forwarded-for":"1.2.3.4"}))).toBe("untrusted-local-network");

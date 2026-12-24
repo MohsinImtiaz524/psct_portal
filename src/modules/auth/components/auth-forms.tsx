@@ -13,11 +13,11 @@ import { AsyncButton } from "@/components/feedback/async-button";
 import { useState } from "react";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { LogOut } from "lucide-react";
-import { LoadingState } from "@/components/feedback/loading-state";
 import { toast } from "sonner";
+import { ProgressiveProfilePrompt } from "./progressive-profile-prompt";
 
 type Programme = { id: string; name: string; code: string };
-export type ProfileView = { id: string; name: string | null; email: string; emailVerified: boolean; role: "STUDENT" | "ADMIN"; profile: { universityId: string; universityName: string; programmeId: string; semester: number } | null; programmes: Programme[] };
+export type ProfileView = { id: string; name: string | null; email: string; emailVerified: boolean; role: "STUDENT" | "ADMIN"; profile: { universityId: string | null; universityName: string | null; programmeId: string | null; semester: number | null } | null; programmes: Programme[] };
 const passwordFields = [{ name: "password" as const, label: "New password", type: "password" as const, autoComplete: "new-password", description: "At least 12 characters, up to 72 UTF-8 bytes." }, { name: "confirmPassword" as const, label: "Confirm password", type: "password" as const, autoComplete: "new-password" }];
 
 export function LoginForm() {
@@ -34,8 +34,8 @@ export function LoginForm() {
 }
 export function SignupForm({ enabled }: { enabled: boolean }) {
   const router = useRouter(); const query = useQueryClient();
-  return <AccountForm schema={signupSchema} disabled={!enabled} hideOnSuccess defaults={{ name: "", email: "", password: "", confirmPassword: "" }} submitLabel="Create student account" pendingLabel="Creating account..."
-    fields={[{ name: "name", label: "Full name", autoComplete: "name" }, { name: "email", label: "Email address", type: "email", autoComplete: "email" }, ...passwordFields]}
+  return <AccountForm schema={signupSchema} disabled={!enabled} hideOnSuccess defaults={{ email: "", password: "", confirmPassword: "" }} submitLabel="Create student account" pendingLabel="Creating account..."
+    fields={[{ name: "email", label: "Email address", type: "email", autoComplete: "email" }, ...passwordFields]}
     onSubmit={async (values) => {
       await apiRequest("/api/v1/auth/signup", values);
       const result = await signIn("credentials", { email: values.email, password: values.password, redirect: false, redirectTo: "/dashboard" });
@@ -77,13 +77,14 @@ export function TokenForm({ purpose, emailAvailable = true }: { purpose: "verify
 }
 export function ProfileForm({ data }: { data: ProfileView }) {
   const query = useQueryClient();
-  const universities = useQuery({ queryKey: ["universities", "profile"], queryFn: () => apiRequest<{ id: string; name: string }[]>("/api/v1/universities") });
+  const incomplete = data.role === "STUDENT" && (!data.name || !data.profile?.universityId || !data.profile.programmeId || !data.profile.semester);
+  const universities = useQuery({ queryKey: ["universities", "profile"], queryFn: () => apiRequest<{ id: string; name: string }[]>("/api/v1/universities"), enabled: data.role === "STUDENT" && !incomplete });
   if (data.role === "ADMIN") return <AccountForm schema={adminProfileSchema} defaults={{name:data.name || ""}} fields={[{name:"name",label:"Full name",autoComplete:"name"}]} submitLabel="Save profile" pendingLabel="Saving..." onSubmit={(values)=>apiRequest("/api/v1/me", values,"PATCH")} />;
-  if (universities.isPending) return <LoadingState label="Loading university choices" />;
-  if (universities.isError) return <div className="space-y-4"><Notice tone="error" title="University choices could not load">Your profile is unchanged. Reload this page to try again.</Notice></div>;
-  return <AccountForm schema={studentProfileSchema} defaults={{name:data.name || "", universityId:data.profile?.universityId || "",programmeId:data.profile?.programmeId || "",semester:data.profile?.semester || 1}}
-    fields={[{name:"name",label:"Full name",autoComplete:"name"},{name:"universityId",label:"University",options:universities.data},{name:"programmeId",label:"Programme",options:data.programmes},{name:"semester",label:"Semester",type:"number"}]}
-    submitLabel="Save profile" pendingLabel="Saving..." onSubmit={async(values)=>{const result=await apiRequest<{message:string}>("/api/v1/me",values,"PATCH");await query.cancelQueries({queryKey:["student-dashboard",data.id]});await query.invalidateQueries({queryKey:["student-dashboard",data.id]});return result;}} />;
+  if (incomplete) return <ProgressiveProfilePrompt initialProfile={data} />;
+  const universityOptions = universities.data ?? (data.profile?.universityId && data.profile.universityName ? [{ id: data.profile.universityId, name: data.profile.universityName }] : []);
+  return <div className="space-y-4">{universities.isError && <Notice tone="error" title="University choices could not load">Your saved university remains available. Reload later to search other universities.</Notice>}<AccountForm schema={studentProfileSchema} defaults={{name:data.name || "", universityId:data.profile?.universityId || "",programmeId:data.profile?.programmeId || "",semester:data.profile?.semester || 1}}
+    fields={[{name:"name",label:"Full name",autoComplete:"name"},{name:"universityId",label:"University",options:universityOptions},{name:"programmeId",label:"Programme",options:data.programmes},{name:"semester",label:"Semester",type:"number"}]}
+    submitLabel="Save profile" pendingLabel="Saving..." onSubmit={async(values)=>{const result=await apiRequest<{message:string}>("/api/v1/me",values,"PATCH");await query.cancelQueries({queryKey:["student-dashboard",data.id]});await query.invalidateQueries({queryKey:["student-dashboard",data.id]});return result;}} /></div>;
 }
 export function PasswordForm() {
   const router=useRouter();const query=useQueryClient();
