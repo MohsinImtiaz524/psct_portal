@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -14,7 +14,7 @@ import { useState } from "react";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
-import { ProgressiveProfilePrompt } from "./progressive-profile-prompt";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Programme = { id: string; name: string; code: string };
 export type ProfileView = { id: string; name: string | null; email: string; emailVerified: boolean; role: "STUDENT" | "ADMIN"; profile: { universityId: string | null; universityName: string | null; programmeId: string | null; semester: number | null } | null; programmes: Programme[] };
@@ -75,16 +75,55 @@ export function TokenForm({ purpose, emailAvailable = true }: { purpose: "verify
       } catch (error) { setFailure(error instanceof ApiError ? error.message : "Could not connect. Please try again."); } finally { setPending(false); }
     }}>Verify email address</AsyncButton></div>;
 }
-export function ProfileForm({ data }: { data: ProfileView }) {
+export function ProfileEditorDialog({ data }: { data: ProfileView }) {
+  const router = useRouter();
+  const content = useRef<HTMLDivElement>(null);
+
+  return <Dialog open onOpenChange={(nextOpen) => {
+    if (!nextOpen && !content.current?.querySelector('form [aria-busy="true"]')) router.replace("/profile");
+  }}>
+    <DialogContent ref={content} className="sm:max-w-xl">
+      <DialogHeader className="pr-8">
+        <DialogTitle>Edit profile</DialogTitle>
+        <DialogDescription>Update your account and academic details.</DialogDescription>
+      </DialogHeader>
+      <ProfileForm data={data} />
+    </DialogContent>
+  </Dialog>;
+}
+
+function ProfileForm({ data }: { data: ProfileView }) {
+  const router = useRouter();
   const query = useQueryClient();
-  const incomplete = data.role === "STUDENT" && (!data.name || !data.profile?.universityId || !data.profile.programmeId || !data.profile.semester);
-  const universities = useQuery({ queryKey: ["universities", "profile"], queryFn: () => apiRequest<{ id: string; name: string }[]>("/api/v1/universities"), enabled: data.role === "STUDENT" && !incomplete });
-  if (data.role === "ADMIN") return <AccountForm schema={adminProfileSchema} defaults={{name:data.name || ""}} fields={[{name:"name",label:"Full name",autoComplete:"name"}]} submitLabel="Save profile" pendingLabel="Saving..." onSubmit={(values)=>apiRequest("/api/v1/me", values,"PATCH")} />;
-  if (incomplete) return <ProgressiveProfilePrompt initialProfile={data} />;
+  const universities = useQuery({ queryKey: ["universities", "profile"], queryFn: () => apiRequest<{ id: string; name: string }[]>("/api/v1/universities"), enabled: data.role === "STUDENT" });
+
+  async function saveProfile(values: { name: string }) {
+    const result = await apiRequest<{ message: string }>("/api/v1/me", values, "PATCH");
+    await Promise.all([
+      query.invalidateQueries({ queryKey: ["me-profile"] }),
+      query.invalidateQueries({ queryKey: ["profile-progress"] }),
+      query.invalidateQueries({ queryKey: ["student-dashboard", data.id] }),
+    ]);
+    router.refresh();
+    return result;
+  }
+
+  if (data.role === "ADMIN") return <AccountForm schema={adminProfileSchema} defaults={{ name: data.name ?? "" }} fields={[{ name: "name", label: "Full name", autoComplete: "name" }]} submitLabel="Save profile" pendingLabel="Saving..." onSubmit={saveProfile} />;
   const universityOptions = universities.data ?? (data.profile?.universityId && data.profile.universityName ? [{ id: data.profile.universityId, name: data.profile.universityName }] : []);
-  return <div className="space-y-4">{universities.isError && <Notice tone="error" title="University choices could not load">Your saved university remains available. Reload later to search other universities.</Notice>}<AccountForm schema={studentProfileSchema} defaults={{name:data.name || "", universityId:data.profile?.universityId || "",programmeId:data.profile?.programmeId || "",semester:data.profile?.semester || 1}}
-    fields={[{name:"name",label:"Full name",autoComplete:"name"},{name:"universityId",label:"University",options:universityOptions},{name:"programmeId",label:"Programme",options:data.programmes},{name:"semester",label:"Semester",type:"number"}]}
-    submitLabel="Save profile" pendingLabel="Saving..." onSubmit={async(values)=>{const result=await apiRequest<{message:string}>("/api/v1/me",values,"PATCH");await query.cancelQueries({queryKey:["student-dashboard",data.id]});await query.invalidateQueries({queryKey:["student-dashboard",data.id]});return result;}} /></div>;
+  return <div className="space-y-4">
+    {universities.isPending && <p role="status" className="text-sm text-muted-foreground">Loading university choices…</p>}
+    {universities.isError && <Notice tone="error" title="University choices could not load"
+      action={<AsyncButton type="button" size="sm" variant="outline" pending={universities.isFetching} pendingLabel="Retrying…" onClick={() => void universities.refetch()}>Retry</AsyncButton>} />}
+    <AccountForm schema={studentProfileSchema}
+      defaults={{ name: data.name ?? "", universityId: data.profile?.universityId ?? "", programmeId: data.profile?.programmeId ?? "", semester: data.profile?.semester ?? undefined }}
+      fields={[
+        { name: "name", label: "Full name", autoComplete: "name" },
+        { name: "universityId", label: "University", options: universityOptions },
+        { name: "programmeId", label: "Programme", options: data.programmes },
+        { name: "semester", label: "Semester", type: "number" },
+      ]}
+      submitLabel="Save profile" pendingLabel="Saving..." onSubmit={saveProfile} />
+  </div>;
 }
 export function PasswordForm() {
   const router=useRouter();const query=useQueryClient();

@@ -329,6 +329,29 @@ describe("question bank", () => {
   expect((await db.subject.findUniqueOrThrow({ where: { id: bankSubject } })).practiceEnabled).toBe(false);
   expect(await db.auditLog.count({ where: { entityId: id } })).toBe(6);
  }, 120000);
+ it("bulk publishes matching versions once, skips changed questions and preserves practice settings", async () => {
+  const practice = await create(" bulk practice");
+  const mock = await create(" bulk mock", "MOCK_ONLY");
+  const stale = await create(" bulk stale");
+  const unrelated = await create(" outside selection");
+  const preview = await service.previewPublishAll(admin, { subjectId: bankSubject, search: " bulk" });
+  expect(preview.items.map(row => row.id).sort()).toEqual([practice.id, mock.id, stale.id].sort());
+  const staleVersion = preview.items.find(row => row.id === stale.id)!.versionId;
+  await service.update(admin, stale.id, { action: "edit", expectedVersionId: staleVersion, content: { ...content, stem: "Edited after bulk preview" } });
+  const input = { reviewed: true, questions: preview.items };
+  await expect(service.publishBatch({ ...admin, role: "STUDENT" }, input)).rejects.toThrow("Administrator");
+  expect(await service.publishBatch(admin, input)).toEqual({ published: 2, alreadyPublished: 0, skipped: 1 });
+  expect(await service.publishBatch(admin, input)).toEqual({ published: 0, alreadyPublished: 2, skipped: 1 });
+  const [practiceDetail, mockDetail, staleDetail, unrelatedDetail] = await Promise.all(
+    [practice, mock, stale, unrelated].map(row => service.detail(admin, row.id)),
+  );
+  expect(practiceDetail).toMatchObject({ status: "PUBLISHED", practiceSequence: expect.any(Number), latest: { reviewStatus: "APPROVED" } });
+  expect(mockDetail).toMatchObject({ status: "PUBLISHED", practiceSequence: null, latest: { reviewStatus: "APPROVED" } });
+  expect(staleDetail.status).toBe("DRAFT");
+  expect(unrelatedDetail.status).toBe("DRAFT");
+  expect((await db.subject.findUniqueOrThrow({ where: { id: bankSubject } })).practiceEnabled).toBe(false);
+  expect(await db.auditLog.count({ where: { entityId: practice.id, action: "questions.publish" } })).toBe(1);
+ }, 120000);
  it("keeps mock-only questions out of practice sequencing and blocks archived parents", async () => {
   const { id } = await create(" mock-only", "MOCK_ONLY"); const version = (await service.detail(admin, id)).latest.id;
   await service.update(admin, id, { action: "approve", expectedVersionId: version }); await service.update(admin, id, { action: "publish", expectedVersionId: version });

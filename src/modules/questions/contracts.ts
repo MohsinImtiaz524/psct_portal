@@ -25,6 +25,19 @@ export const questionListSchema = z.object({
   difficulty: z.enum(["ALL", "EASY", "MEDIUM", "HARD"]).default("ALL"), visibility: z.enum(["ALL", "PRACTICE", "MOCK_ONLY"]).default("ALL"),
   page: z.coerce.number().int().min(1).max(10000).default(1), limit: z.coerce.number().int().min(1).max(50).default(20),
 }).strict();
+export const questionPublishBatchSize = 400;
+export const questionPublishPreviewSchema = questionListSchema.omit({ page: true, limit: true }).extend({
+  after: z.uuid().optional(),
+});
+const questionPublishTargetSchema = z.object({ id: z.uuid(), versionId: z.uuid() }).strict();
+export const questionPublishBatchSchema = z.object({
+  reviewed: z.literal(true),
+  questions: z.array(questionPublishTargetSchema).min(1).max(questionPublishBatchSize)
+    .refine(items => new Set(items.map(item => item.id)).size === items.length, "Each question can only be selected once."),
+}).strict();
+export type QuestionPublishTarget = z.output<typeof questionPublishTargetSchema>;
+export type QuestionPublishPreview = { items: QuestionPublishTarget[]; next: string | null };
+export type QuestionPublishResult = { published: number; alreadyPublished: number; skipped: number };
 export type QuestionContent = z.output<typeof questionContentSchema>;
 export type QuestionSummary = { id: string; subjectId: string; topicId: string | null; subjectName: string; topicName: string | null; stem: string; difficulty: string; status: string; visibility: string; reviewStatus: string; versionNo: number; versionId: string };
 export type QuestionVersion = QuestionContent & { id: string; versionNo: number; reviewStatus: "DRAFT" | "APPROVED" | "REJECTED"; createdAt: string };

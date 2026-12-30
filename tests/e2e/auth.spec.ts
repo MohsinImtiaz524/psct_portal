@@ -17,7 +17,7 @@ async function linkFor(request: APIRequestContext, email: string, purpose: "veri
 }
 async function login(page:Page,email:string,secret=password) {
   await page.goto("/login");await page.getByLabel("Email address",{exact:false}).fill(email);
-  await page.getByLabel("Password",{exact:false}).fill(secret);await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await page.getByLabel(/^Password\b/).fill(secret);await page.getByRole("button",{name:"Sign in",exact:true}).click();
 }
 async function createVerified(request:APIRequestContext) {
   const email=randomUUID()+"@example.invalid";
@@ -27,6 +27,40 @@ async function createVerified(request:APIRequestContext) {
   expect((await request.post("/api/v1/auth/verify-email",{headers:{Origin:origin},data:{token}})).status()).toBe(200);
   return email;
 }
+
+test("edit profile opens the full dialog after a student postpones the reminder", async ({ page }) => {
+  const email = randomUUID() + "@example.invalid";
+  const signup = await page.request.post("/api/v1/auth/signup", {
+    headers: { Origin: origin },
+    data: { email, password, confirmPassword: password },
+  });
+  expect(signup.ok()).toBe(true);
+  await login(page, email);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });
+
+  const postpone = await page.request.post("/api/v1/me/profile-progress", { headers: { Origin: origin } });
+  expect(postpone.ok()).toBe(true);
+  expect((await postpone.json()).data.promptVisible).toBe(false);
+
+  await page.goto("/profile");
+  await page.getByRole("link", { name: "Edit profile" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit profile" });
+  await expect(dialog).toBeVisible({ timeout: 30000 });
+  await dialog.getByRole("textbox", { name: /Full name/ }).fill("Updated Browser Student");
+  const university = dialog.getByRole("combobox", { name: "Search and choose a university" });
+  await university.fill("Synthetic University");
+  await dialog.getByRole("option", { name: "Synthetic University" }).click();
+  await dialog.getByRole("combobox", { name: /Programme/ }).click();
+  await page.getByRole("option", { name: "Synthetic test programme" }).click();
+  await dialog.getByRole("spinbutton", { name: /Semester/ }).fill("2");
+  await dialog.getByRole("button", { name: "Save profile" }).click();
+  await expect(dialog.getByText("Profile updated.")).toBeVisible({ timeout: 30000 });
+
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/profile$/, { timeout: 30000 });
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Updated Browser Student" })).toBeVisible();
+});
 
 test("student self-signup, SMTP link, explicit verification, login, own profile and logout",async({page})=>{
   const email=randomUUID()+"@example.invalid";
@@ -40,10 +74,16 @@ test("student self-signup, SMTP link, explicit verification, login, own profile 
   await page.getByRole("button",{name:"Verify email address",exact:true}).click();await expect(page.getByText("Email verified. You can now sign in.")).toBeVisible({timeout:30000});
   await expect(page).not.toHaveURL(/#token=/);
   await login(page,email);await expect(page).toHaveURL(/\/dashboard$/,{timeout:30000});
-  await page.getByRole("link",{name:"Edit profile"}).click();await page.getByLabel("Full name",{exact:false}).fill("Updated Browser Student");
-  await page.getByLabel("University",{exact:false}).fill("Synthetic University");
-  await page.getByRole("combobox",{name:/Programme/}).click();await page.getByRole("option",{name:"Synthetic test programme"}).click();
-  await page.getByRole("button",{name:"Save profile"}).click();await expect(page.getByText("Profile updated.",{exact:true})).toBeVisible({timeout:30000});
+  await page.getByRole("link",{name:"Edit profile"}).click();
+  const profileEditor = page.getByRole("dialog", { name: "Edit profile" });
+  await profileEditor.getByLabel("Full name",{exact:false}).fill("Updated Browser Student");
+  await profileEditor.getByRole("combobox", { name: "Search and choose a university" }).fill("Synthetic University");
+  await profileEditor.getByRole("option", { name: "Synthetic University" }).click();
+  await profileEditor.getByRole("combobox",{name:/Programme/}).click();await page.getByRole("option",{name:"Synthetic test programme"}).click();
+  await profileEditor.getByRole("spinbutton", { name: /Semester/ }).fill("1");
+  await profileEditor.getByRole("button",{name:"Save profile"}).click();await expect(profileEditor.getByText("Profile updated.",{exact:true})).toBeVisible({timeout:30000});
+  await profileEditor.getByRole("button", { name: "Close" }).click();
+  await expect(profileEditor).toHaveCount(0);
   const me=await page.request.get("/api/v1/me");const json=await me.json();expect(json.data.role).toBe("STUDENT");expect(json.data.name).toBe("Updated Browser Student");expect(JSON.stringify(json)).not.toMatch(/passwordHash|tokenHash|access_token/);
   // Navigate below the persistent account layout; its parent Suspense cannot cover these transitions.
   await page.getByRole("link",{name:"NSCT Prep Portal",exact:true}).click();

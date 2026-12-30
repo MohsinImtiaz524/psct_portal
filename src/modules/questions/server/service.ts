@@ -5,7 +5,7 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { Principal } from "@/modules/auth/contracts";
 import { tableIdentifier } from "@/modules/auth/server/rate-limit";
 import { DomainError } from "@/lib/server/errors";
-import { questionActionSchema, questionCreateSchema, questionListSchema, type QuestionContent, type QuestionSummary } from "../contracts";
+import { questionActionSchema, questionCreateSchema, questionListSchema, questionPublishBatchSchema, questionPublishPreviewSchema, type QuestionContent, type QuestionPublishPreview, type QuestionPublishResult, type QuestionPublishTarget, type QuestionSummary } from "../contracts";
 import { contentHash } from "./content";
 const missing = () => new DomainError("NOT_FOUND", "This question is unavailable.", 404);
 const conflict = () => new DomainError("CONFLICT", "This question changed. Refresh and review before trying again.", 409);
@@ -13,6 +13,23 @@ const versionSelect = { id: true, versionNo: true, stem: true, optionA: true, op
 const wire = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
 export function createQuestionService(db: PrismaClient, schema = "public") {
+  const q = tableIdentifier(schema, "questions"), v = tableIdentifier(schema, "question_versions"), s = tableIdentifier(schema, "subjects"), t = tableIdentifier(schema, "topics"), m = tableIdentifier(schema, "programme_subjects");
+
+  function questionSelection(input: z.output<typeof questionPublishPreviewSchema>, extra: Prisma.Sql[] = []) {
+    const filters = [Prisma.sql`TRUE`, ...extra];
+    if (input.subjectId) filters.push(Prisma.sql`q.subject_id=${input.subjectId}::uuid`);
+    if (input.topicId) filters.push(Prisma.sql`q.topic_id=${input.topicId}::uuid`);
+    if (input.programmeId) filters.push(Prisma.sql`EXISTS(SELECT 1 FROM ${m} m WHERE m.subject_id=q.subject_id AND m.programme_id=${input.programmeId}::uuid)`);
+    if (input.status !== "ALL") filters.push(Prisma.sql`q.status::text=${input.status}`);
+    if (input.visibility !== "ALL") filters.push(Prisma.sql`q.visibility::text=${input.visibility}`);
+    if (input.review !== "ALL") filters.push(Prisma.sql`v.review_status::text=${input.review}`);
+    if (input.difficulty !== "ALL") filters.push(Prisma.sql`v.difficulty::text=${input.difficulty}`);
+    // Escape LIKE metacharacters so search remains literal.
+    const pattern = (value: string) => "%" + value.replace(/[\\%_]/g, "\\$&") + "%";
+    if (input.search) filters.push(Prisma.sql`v.stem ILIKE ${pattern(input.search)}`);
+    if (input.source) filters.push(Prisma.sql`v.source_label ILIKE ${pattern(input.source)}`);
+    return Prisma.sql`FROM ${q} q JOIN LATERAL (SELECT id, version_no, stem, difficulty, review_status, source_label FROM ${v} WHERE question_id=q.id ORDER BY version_no DESC LIMIT 1) v ON TRUE JOIN ${s} s ON s.id=q.subject_id LEFT JOIN ${t} t ON t.id=q.topic_id WHERE ${Prisma.join(filters, " AND ")}`;
+  }
   async function authorize(principal: Principal, tx: Prisma.TransactionClient = db, lock = false) {
     if (principal.role !== "ADMIN") throw new DomainError("FORBIDDEN", "Administrator access is required.", 403);
     if (lock) await tx.$queryRaw`SELECT id FROM ${tableIdentifier(schema, "users")} WHERE id=${principal.id}::uuid FOR UPDATE`;
@@ -48,25 +65,91 @@ export function createQuestionService(db: PrismaClient, schema = "public") {
     },
     async list(principal: Principal, raw: unknown) {
       await authorize(principal); const input = questionListSchema.parse(raw);
-      const q = tableIdentifier(schema, "questions"), v = tableIdentifier(schema, "question_versions"), s = tableIdentifier(schema, "subjects"), t = tableIdentifier(schema, "topics"), m = tableIdentifier(schema, "programme_subjects");
-      const filters = [Prisma.sql`TRUE`];
-      if (input.subjectId) filters.push(Prisma.sql`q.subject_id=${input.subjectId}::uuid`);
-      if (input.topicId) filters.push(Prisma.sql`q.topic_id=${input.topicId}::uuid`);
-      if (input.programmeId) filters.push(Prisma.sql`EXISTS(SELECT 1 FROM ${m} m WHERE m.subject_id=q.subject_id AND m.programme_id=${input.programmeId}::uuid)`);
-      if (input.status !== "ALL") filters.push(Prisma.sql`q.status::text=${input.status}`);
-      if (input.visibility !== "ALL") filters.push(Prisma.sql`q.visibility::text=${input.visibility}`);
-      if (input.review !== "ALL") filters.push(Prisma.sql`v.review_status::text=${input.review}`);
-      if (input.difficulty !== "ALL") filters.push(Prisma.sql`v.difficulty::text=${input.difficulty}`);
-      // Escape LIKE metacharacters: search is literal, not a user-defined wildcard query.
-      const pattern = (value: string) => "%" + value.replace(/[\\%_]/g, "\\$&") + "%";
-      if (input.search) filters.push(Prisma.sql`v.stem ILIKE ${pattern(input.search)}`);
-      if (input.source) filters.push(Prisma.sql`v.source_label ILIKE ${pattern(input.source)}`);
-      const from = Prisma.sql`FROM ${q} q JOIN LATERAL (SELECT id, version_no, stem, difficulty, review_status, source_label FROM ${v} WHERE question_id=q.id ORDER BY version_no DESC LIMIT 1) v ON TRUE JOIN ${s} s ON s.id=q.subject_id LEFT JOIN ${t} t ON t.id=q.topic_id WHERE ${Prisma.join(filters, " AND ")}`;
+      const from = questionSelection(input);
       const [items, count] = await Promise.all([
         db.$queryRaw<QuestionSummary[]>`SELECT q.id,q.subject_id AS "subjectId",q.topic_id AS "topicId",s.name AS "subjectName",t.name AS "topicName",left(v.stem,240) AS stem,v.difficulty,q.status,q.visibility,v.review_status AS "reviewStatus",v.version_no AS "versionNo",v.id AS "versionId" ${from} ORDER BY q.created_at DESC,q.id DESC LIMIT ${input.limit} OFFSET ${(input.page - 1) * input.limit}`,
         db.$queryRaw<{ total: bigint }[]>`SELECT count(*) AS total ${from}`,
       ]);
       return { items, total: Number(count[0].total), page: input.page, limit: input.limit };
+    },
+    async previewPublishAll(principal: Principal, raw: unknown): Promise<QuestionPublishPreview> {
+      await authorize(principal);
+      const input = questionPublishPreviewSchema.parse(raw);
+      const from = questionSelection(input, [
+        Prisma.sql`q.status <> 'ARCHIVED' AND s.lifecycle = 'ACTIVE' AND t.lifecycle = 'ACTIVE'`,
+        Prisma.sql`v.review_status IN ('DRAFT', 'APPROVED') AND q.current_published_version_id IS DISTINCT FROM v.id`,
+        ...(input.after ? [Prisma.sql`q.id > ${input.after}::uuid`] : []),
+      ]);
+      const pageSize = 1000;
+      const rows = await db.$queryRaw<QuestionPublishTarget[]>`SELECT q.id, v.id AS "versionId" ${from} ORDER BY q.id LIMIT ${pageSize + 1}`;
+      const items = rows.slice(0, pageSize);
+      return { items, next: rows.length > pageSize ? items[pageSize - 1].id : null };
+    },
+    async publishBatch(principal: Principal, raw: unknown): Promise<QuestionPublishResult> {
+      const input = questionPublishBatchSchema.parse(raw);
+      const targets = new Map(input.questions.map(item => [item.id, item.versionId]));
+      const ids = [...targets.keys()];
+      return write(principal, async tx => {
+        // Match single-question writes: actor first, then subjects before reading latest revisions.
+        const subjects = await tx.$queryRaw<{ id: string; nextSequence: number }[]>`
+          SELECT s.id, s.next_sequence AS "nextSequence" FROM ${s} s
+          WHERE s.id IN (SELECT q.subject_id FROM ${q} q WHERE q.id IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))}))
+          ORDER BY s.id FOR UPDATE`;
+        const rows = await tx.question.findMany({
+          where: { id: { in: ids } },
+          orderBy: { id: "asc" },
+          select: {
+            id: true, subjectId: true, status: true, currentPublishedVersionId: true, visibility: true, practiceSequence: true,
+            subject: { select: { lifecycle: true } }, topic: { select: { lifecycle: true } },
+            questionVersion_question: { orderBy: { versionNo: "desc" }, take: 1, select: { id: true, reviewStatus: true } },
+          },
+        });
+        let alreadyPublished = 0;
+        const ready = rows.flatMap(({ questionVersion_question: [version], ...row }) => {
+          if (!version || version.id !== targets.get(row.id) || row.status === "ARCHIVED" ||
+              row.subject.lifecycle !== "ACTIVE" || row.topic?.lifecycle !== "ACTIVE" || version.reviewStatus === "REJECTED") return [];
+          if (row.currentPublishedVersionId === version.id) { alreadyPublished++; return []; }
+          return [{ ...row, version }];
+        });
+        const result = { published: ready.length, alreadyPublished, skipped: ids.length - ready.length - alreadyPublished };
+        if (!ready.length) return result;
+
+        const needsSequence = ready.filter(row => row.visibility === "PRACTICE" && row.practiceSequence === null);
+        const counters = new Map<string, number>();
+        if (needsSequence.length) {
+          const subjectIds = [...new Set(needsSequence.map(row => row.subjectId))];
+          const previous = await tx.question.groupBy({
+            by: ["subjectId"], where: { subjectId: { in: subjectIds } }, _max: { practiceSequence: true },
+          });
+          const maximums = new Map(previous.map(row => [row.subjectId, row._max.practiceSequence ?? 0]));
+          for (const subject of subjects.filter(row => maximums.has(row.id))) {
+            counters.set(subject.id, Math.max(subject.nextSequence, (maximums.get(subject.id) ?? 0) + 1));
+          }
+        }
+        const sequences = new Map<string, number>();
+        for (const row of needsSequence) {
+          const sequence = counters.get(row.subjectId);
+          if (sequence === undefined) throw conflict();
+          sequences.set(row.id, sequence);
+          counters.set(row.subjectId, sequence + 1);
+        }
+        const drafts = ready.filter(row => row.version.reviewStatus === "DRAFT");
+        if (drafts.length) await tx.questionVersion.updateMany({ where: { id: { in: drafts.map(row => row.version.id) } }, data: { reviewStatus: "APPROVED" } });
+        const values = ready.map(row => Prisma.sql`(${row.id}::uuid, ${row.version.id}::uuid, ${sequences.get(row.id) ?? row.practiceSequence}::int)`);
+        await tx.$executeRaw`UPDATE ${q} q SET status='PUBLISHED', current_published_version_id=changes.version_id, practice_sequence=changes.sequence, updated_at=now()
+          FROM (VALUES ${Prisma.join(values)}) AS changes(id, version_id, sequence) WHERE q.id=changes.id`;
+        if (counters.size) {
+          const values = [...counters].map(([id, sequence]) => Prisma.sql`(${id}::uuid, ${sequence}::int)`);
+          await tx.$executeRaw`UPDATE ${s} s SET next_sequence=changes.sequence, updated_at=now()
+            FROM (VALUES ${Prisma.join(values)}) AS changes(id, sequence) WHERE s.id=changes.id`;
+        }
+        const requestId = randomUUID();
+        await tx.auditLog.createMany({ data: ready.map(row => ({
+          actorId: principal.id, action: "questions.publish", entityType: "questions", entityId: row.id, outcome: "success",
+          requestId, metadata: { versionId: row.version.id, bulk: true, approvedDuringPublication: row.version.reviewStatus === "DRAFT" },
+        })) });
+        return result;
+      });
     },
     async detail(principal: Principal, id: string) {
       await authorize(principal);
