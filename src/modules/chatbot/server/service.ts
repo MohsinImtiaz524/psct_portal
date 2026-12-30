@@ -5,6 +5,7 @@ import type { Principal } from "@/modules/auth/contracts";
 import { DomainError } from "@/lib/server/errors";
 import { assertEncryptionConfigured, decryptProviderKey, encryptProviderKey } from "./crypto";
 import { groqClient, groqModel, verifyGroqKey } from "./groq";
+import { tutorPrompt } from "./tutor-prompt";
 import { chatSchema, providerKeySchema } from "../contracts";
 import { tableIdentifier } from "@/modules/auth/server/rate-limit";
 import OpenAI from "openai";
@@ -142,7 +143,7 @@ export function createChatbotService(db: PrismaClient, schema = "public") {
       console.info("AI chat provider request started", { requestId, model: groqModel, databaseMs: reservationMs, decryptMs });
       let providerOpenMs = 0;
       try {
-        stream = await groqClient(secret).chat.completions.create({ model: groqModel, messages: [{ role: "system", content: "You are an exceptionally concise, clear study tutor. For a problem, teach the method, not just the answer: state the key rule, show numbered steps with one calculation per line, explain why a tempting wrong answer is wrong when relevant, and finish with a clearly labeled answer. Use valid Markdown and LaTeX delimiters (\\(...\\) inline and \\[...\\] on separate lines); never escape Markdown markers or output raw HTML entities. Use a table only when it makes comparisons or several values clearer. Keep explanations short but complete. Do not reveal private chain-of-thought." }, ...reservation.messages.map(message => ({ role: message.role as "user" | "assistant", content: message.content }))], reasoning_effort: "low", stream: true, stream_options: { include_usage: true } });
+        stream = await groqClient(secret).chat.completions.create({ model: groqModel, messages: [{ role: "system", content: tutorPrompt }, ...reservation.messages.map(message => ({ role: message.role as "user" | "assistant", content: message.content }))], reasoning_effort: "low", stream: true, stream_options: { include_usage: true } });
         providerOpenMs = Math.round((performance.now() - providerRequestStartedAt) * 10) / 10;
         console.info("AI chat provider stream opened", { requestId, model: groqModel, providerOpenMs });
       }

@@ -10,6 +10,32 @@
 @keyframes arena-badge-bob { 0%, 100% { transform: translateY(0) rotate(-1deg) scale(1); } 50% { transform: translateY(-3px) rotate(1deg) scale(1.035); } }
 @keyframes arena-badge-flicker { 0%, 100% { transform: translateY(1px) scale(.96, 1.05) rotate(-2deg); } 45% { transform: translateY(-2px) scale(1.04, .97) rotate(2deg); } 70% { transform: translateY(0) scale(.98, 1.03) rotate(-1deg); } }
 @media (prefers-reduced-motion: reduce) { .arena-badge-art-unlocked, .arena-badge-flame { animation: none; } }
+
+.arena-board {
+  --arena-panel: color-mix(in oklab, var(--card) 76%, var(--background));
+  --arena-line: color-mix(in oklab, var(--border) 86%, var(--brand-peach));
+  --arena-highlight: color-mix(in oklab, var(--brand-lime) 62%, var(--card));
+  --arena-highlight-line: color-mix(in oklab, var(--brand-green) 35%, var(--brand-lime));
+  --arena-icon: color-mix(in oklab, var(--brand-lime) 45%, var(--muted));
+  --arena-track: color-mix(in oklab, var(--border) 65%, var(--muted));
+  --arena-button: color-mix(in oklab, var(--primary) 82%, var(--success));
+}
+.dark .arena-board {
+  --arena-panel: var(--card);
+  --arena-line: var(--border);
+  --arena-highlight: color-mix(in oklab, var(--card) 80%, var(--brand-green));
+  --arena-highlight-line: color-mix(in oklab, var(--border) 72%, var(--brand-green));
+  --arena-icon: var(--secondary);
+  --arena-track: var(--muted);
+  --arena-button: var(--primary);
+}
+.arena-panel { background-color: var(--arena-panel); border-color: var(--arena-line); }
+.arena-hero { background-color: var(--arena-highlight); border-color: var(--arena-highlight-line); }
+.arena-icon { background-color: var(--arena-icon); color: var(--success); }
+.arena-progress { background-color: var(--arena-track); }
+.arena-board .arena-cta { background-color: var(--arena-button); }
+.arena-board .arena-cta:hover { background-color: color-mix(in oklab, var(--arena-button) 88%, var(--brand-green)); }
+
 .chat-conversation::-webkit-scrollbar { display: none; }
 .chat-input-scrollbar {
   scrollbar-width: thin;

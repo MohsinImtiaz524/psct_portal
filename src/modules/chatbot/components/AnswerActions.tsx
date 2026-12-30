@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Check, Copy, Ellipsis, Share2, ThumbsDown, ThumbsUp, Volume2, VolumeX } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { tutorDiagramsAsText } from "../tutor-diagram";
 
 type Feedback = "up" | "down" | null;
 
@@ -55,7 +56,7 @@ export function AnswerActions({ answer, onPreparePrompt }: { answer: string; onP
 
   async function copyAnswer() {
     try {
-      await copyText(answer);
+      await copyText(tutorDiagramsAsText(answer));
       setCopied(true);
       setStatus("Answer copied.");
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -77,7 +78,7 @@ export function AnswerActions({ answer, onPreparePrompt }: { answer: string; onP
       return;
     }
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(plainText(answer));
+    const utterance = new SpeechSynthesisUtterance(plainText(tutorDiagramsAsText(answer)));
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => { setSpeaking(false); setStatus("Read aloud could not finish."); };
     window.speechSynthesis.speak(utterance);
@@ -87,11 +88,12 @@ export function AnswerActions({ answer, onPreparePrompt }: { answer: string; onP
 
   async function shareAnswer() {
     try {
+      const text = tutorDiagramsAsText(answer);
       if (navigator.share) {
-        await navigator.share({ title: "Study tutor answer", text: answer });
+        await navigator.share({ title: "Study tutor answer", text });
         setStatus("Answer shared.");
       } else {
-        await copyText(answer);
+        await copyText(text);
         setStatus("Sharing is unavailable here; the answer was copied instead.");
       }
     } catch (error) {
@@ -101,7 +103,7 @@ export function AnswerActions({ answer, onPreparePrompt }: { answer: string; onP
   }
 
   function preparePrompt(instruction: string) {
-    onPreparePrompt(`${instruction}\n\n${answer}`.slice(0, 4000));
+    onPreparePrompt(`${instruction}\n\n${tutorDiagramsAsText(answer)}`.slice(0, 4000));
     setStatus("Follow-up is ready in the message box.");
   }
 
@@ -119,7 +121,7 @@ export function AnswerActions({ answer, onPreparePrompt }: { answer: string; onP
       <DropdownMenuContent align="start" className="min-w-52">
         <DropdownMenuItem onClick={() => preparePrompt("Explain this answer in simpler words:")}>Explain more simply</DropdownMenuItem>
         <DropdownMenuItem onClick={() => preparePrompt("Give me one new example that applies this answer:")}>Give me an example</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void copyText(answer).then(() => setStatus("Answer copied as Markdown.")).catch(() => setStatus("Could not copy the answer."))}>Copy as Markdown</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void copyText(tutorDiagramsAsText(answer)).then(() => setStatus("Answer copied as Markdown.")).catch(() => setStatus("Could not copy the answer."))}>Copy as Markdown</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
     <span role="status" aria-live="polite" className="sr-only">{status}</span>

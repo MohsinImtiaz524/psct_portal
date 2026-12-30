@@ -1,16 +1,19 @@
 "use client";
 
+import { useMemo } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { parseTutorDiagram, transformTutorProse, tutorDiagramLanguage } from "../tutor-diagram";
+import { TutorDiagramView } from "./TutorDiagramView";
 
 function normalizeTutorMarkdown(content: string) {
-  return content
+  return transformTutorProse(content, prose => prose
     .replace(/\\\[([\s\S]*?)\\\]/g, (_match, math: string) => `\n$$\n${math}\n$$\n`)
     .replace(/\\\(([\s\S]*?)\\\)/g, (_match, math: string) => `$${math}$`)
-    .replace(/\\(\*\*|__)/g, "$1");
+    .replace(/\\(\*\*|__)/g, "$1"));
 }
 
 const components: Components = {
@@ -28,14 +31,30 @@ const components: Components = {
   thead: ({ children }) => <thead className="bg-muted/70 text-left">{children}</thead>,
   th: ({ children }) => <th className="border-b px-3 py-2 font-semibold">{children}</th>,
   td: ({ children }) => <td className="border-b px-3 py-2 align-top last:border-b-0">{children}</td>,
-  pre: ({ children }) => <pre className="my-3 max-w-full overflow-x-auto rounded-lg bg-muted p-3 text-sm">{children}</pre>,
   code: ({ children, className }) => <code className={className ? `${className} font-mono text-[0.9em]` : "rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]"}>{children}</code>,
   a: ({ children, href }) => <a href={href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">{children}</a>,
 };
 
-export function TutorAnswer({ content }: { content: string }) {
+export function TutorAnswer({ content, streaming = false }: { content: string; streaming?: boolean }) {
+  const renderers = useMemo<Components>(() => ({
+    ...components,
+    pre: ({ children, node }) => {
+      const code = node?.children[0];
+      const classes = code?.type === "element" ? code.properties.className : undefined;
+      if (code?.type === "element" && Array.isArray(classes) && classes.includes(`language-${tutorDiagramLanguage}`)) {
+        const source = code.children.map(child => child.type === "text" ? child.value : "").join("");
+        const diagram = parseTutorDiagram(source);
+        if (diagram) return <TutorDiagramView diagram={diagram} />;
+        return <p role="status" className="my-3 text-sm text-muted-foreground">
+          {streaming ? "Preparing the diagram…" : "The diagram couldn’t be displayed."}
+        </p>;
+      }
+      return <pre className="my-3 max-w-full overflow-x-auto rounded-lg bg-muted p-3 text-sm">{children}</pre>;
+    },
+  }), [streaming]);
+
   return <div className="min-w-0 max-w-full break-words text-base leading-7">
-    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { throwOnError: false }]]} components={components}>
+    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { throwOnError: false }]]} components={renderers}>
       {normalizeTutorMarkdown(content)}
     </ReactMarkdown>
   </div>;

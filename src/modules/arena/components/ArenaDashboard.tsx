@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, Flame, Play, Shield, Sparkles, Users } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { ChartNoAxesColumn, CheckCircle2, Flame, Play, Settings, Shield, Target, Users } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState } from "@/components/feedback/states";
 import { ARENA_CONFIG } from "../config";
@@ -15,6 +15,8 @@ import { ArenaSettings } from "./ArenaSettings";
 import { ArenaBadgeArt } from "./ArenaBadgeArt";
 import { ArenaLoadError, retryArenaOverview } from "../client";
 import { Notice } from "@/components/feedback/notice";
+import { Input } from "@/components/ui/input";
+import { ApiError, apiRequest } from "@/lib/api-client";
 import type { PendingPractice } from "@/modules/student-dashboard/contracts";
 
 interface ArenaOverviewResponse {
@@ -158,233 +160,170 @@ export function ArenaDashboard() {
     },
   ];
 
-  const allQuestsDone = quests.every((q) => q.done);
+  const completedQuests = quests.filter(quest => quest.done).length;
   const resumePractice = pendingPractice.data?.[0];
+  const practiceHref = !state.welcomeCompletedAt ? "/arena/welcome" : resumePractice ? `/practice/${resumePractice.attemptId}` : "/subjects";
+  const practiceLabel = !state.welcomeCompletedAt ? "Begin welcome" : resumePractice ? "Resume learning" : "Continue learning";
+  const weights = ARENA_CONFIG.readiness.weights;
   const parts = [
-    { label: "Coverage", weight: "25%", ...readiness.coverage },
-    { label: "Accuracy", weight: "30%", ...readiness.accuracy },
-    { label: "Mocks", weight: "30%", ...readiness.mocks },
-    { label: "Retention", weight: "15%", ...readiness.retention },
+    { label: "Coverage", weight: weights.coverage, ...readiness.coverage },
+    { label: "Accuracy", weight: weights.accuracy, ...readiness.accuracy },
+    { label: "Mocks", weight: weights.mocks, ...readiness.mocks },
+    { label: "Retention", weight: weights.retention, ...readiness.retention },
   ];
+  const streakGoal = ARENA_CONFIG.streaks.shieldIntervalDays;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5">
-      <header><h1 className="text-3xl font-bold tracking-tight">Learning Arena</h1><p className="mt-1 text-sm text-muted-foreground">Your practice, progress and study companion in one place.</p></header>
-      <StudyCircle />
-
-      {newBadges.map((badge) => (
-        <Notice key={badge.code} tone="success" title={`Badge unlocked: ${badge.name} 🎉`}>
-          {badge.description} Keep going—your progress is building momentum.
-        </Notice>
-      ))}
-      {recentXpTotal > 0 && (
-        <Notice tone="success" title={`You earned ${recentXpTotal} XP today!`}>
-          {recentXp.length === 1 ? "Your latest learning action earned XP." : `${recentXp.length} learning rewards have been added to your Arena total.`} Keep practicing to fill today&apos;s quests.
-        </Notice>
-      )}
-      {/* 1. Readiness Score */}
-      <section
-        aria-labelledby="arena-readiness-title"
-        className="rounded-2xl border border-foreground/20 bg-brand-lime/50 p-5 shadow-feature sm:p-7 dark:border-border dark:bg-card"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-brand-green">
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              Study Readiness Guide
-            </p>
-            <h1 id="arena-readiness-title" className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-              {readiness.total}
-              <span className="text-lg font-medium text-muted-foreground">/100</span>
-            </h1>
-            <p className="mt-0.5 text-sm font-semibold text-foreground/80">{readiness.band}</p>
-          </div>
-          <div className="rounded-xl border border-foreground/15 bg-card px-3 py-2 text-right shadow-subtle dark:border-border">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Total XP</p>
-            <p className="text-lg font-bold tabular-nums">{state.totalXp.toLocaleString()}</p>
-          </div>
+    <div className="arena-board @container/arena mx-auto w-full max-w-[1400px] space-y-5 sm:space-y-6">
+      <header className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Learning Arena</h1>
+          <p className="mt-1 text-sm text-muted-foreground sm:text-base">Your practice, progress, and study companion in one place.</p>
         </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {parts.map((part) => (
-            <div key={part.label} className="rounded-xl border border-foreground/10 bg-card/85 p-3 dark:border-border dark:bg-muted/50">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{part.label}</span>
-                <span>{part.weight}</span>
-              </div>
-              <p className="mt-1 text-lg font-bold tabular-nums">{part.score}</p>
-              {!part.hasData && part.unlockHint && (
-                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{part.unlockHint}</p>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-3 sm:grid-cols-2">
-        {[{ label: "Strongest topic", item: topics?.strongest, empty: "Practice a few questions to discover your strongest topic." }, { label: "Best next focus", item: topics?.weakest, empty: "Practice a few questions to find your next focus." }].map(({ label, item, empty }) => (
-          <div key={label} className="rounded-2xl border border-border bg-card p-5 shadow-subtle">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-            {item ? <><h2 className="mt-2 text-lg font-bold">{item.name}</h2><p className="text-sm text-muted-foreground">{item.subject} · {item.accuracy}% across {item.total} questions</p></> : <p className="mt-2 text-sm text-muted-foreground">{empty}</p>}
-          </div>
-        ))}
-      </section>
-
-      {/* 2. Start today's run */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-foreground/20 bg-card p-5 shadow-subtle sm:flex-row sm:items-center sm:justify-between dark:border-border">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight">
-            {state.welcomeCompletedAt ? "Today's 10-minute Run" : "Start your 5-minute welcome"}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {state.welcomeCompletedAt
-              ? "Build your streak and earn bonus XP across your three daily quests."
-              : "Pick an optional exam date, meet your Spark, and unlock First Flame."}
-          </p>
-        </div>
-        <Link
-          href={!state.welcomeCompletedAt ? "/arena/welcome" : resumePractice ? `/practice/${resumePractice.attemptId}` : "/subjects"}
-          className={buttonVariants({ variant: "default", size: "lg", className: "w-full rounded-xl sm:w-auto" })}
-        >
-          <Play className="size-4 fill-current" aria-hidden="true" />
-          {!state.welcomeCompletedAt ? "Begin welcome" : resumePractice ? "Resume today's run" : "Start today's run"}
+        <Link href="#arena-settings" aria-label="Arena settings" className={buttonVariants({ variant: "outline", size: "icon", className: "arena-panel rounded-xl shadow-none" })}>
+          <Settings className="size-5" aria-hidden="true" />
         </Link>
-      </section>
-      {state.welcomeCompletedAt && resumePractice && (
-        <p className="-mt-2 text-sm text-muted-foreground">
-          {resumePractice.subjectName}{resumePractice.topicName ? ` · ${resumePractice.topicName}` : ""} — {resumePractice.answeredCount}/{resumePractice.assignedCount} answered.
-        </p>
-      )}
+      </header>
 
-      {/* 3. Streak */}
-      <section
-        aria-labelledby="arena-streak-title"
-        className="rounded-2xl border border-border bg-card p-5 shadow-subtle"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-11 items-center justify-center rounded-xl border border-foreground/10 bg-brand-mint/60 dark:border-border dark:bg-secondary">
-              <Flame className="size-5 text-brand-green" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="arena-streak-title" className="text-lg font-bold tabular-nums">
-                {state.currentStreak}-day streak
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Best: {state.bestStreak} days · {ARENA_CONFIG.streaks.minQuestionsPerDay} questions counts a day
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-medium">
-            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-1">
-              <Shield className="size-3.5 text-brand-green" aria-hidden="true" />
-              {state.shields}/{ARENA_CONFIG.streaks.maxShields} Shields
-            </span>
-            {state.restDayOfWeek && (
-              <span className="rounded-full border border-border bg-muted px-2.5 py-1">
-                Rest: {WEEKDAY_LABELS[state.restDayOfWeek]}
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
+      {newBadges.map(badge => (
+        <Notice key={badge.code} tone="success" title={`Badge unlocked: ${badge.name}`}>{badge.description}</Notice>
+      ))}
 
-      {/* 4. Quests */}
-      <section
-        aria-labelledby="arena-quests-title"
-        className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-subtle"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="arena-quests-title" className="text-lg font-bold tracking-tight">Daily Run Quests</h2>
-          <span className="rounded-full border border-border bg-brand-lavender/40 px-2.5 py-0.5 text-xs font-semibold">
-            +{ARENA_CONFIG.dailyRun.allThreeBonusXp} XP for all 3
-          </span>
-        </div>
-        <div className="space-y-2.5">
-          {quests.map((q) => (
-            <div
-              key={q.label}
-              className={cn(
-                "flex items-center justify-between gap-3 rounded-xl border p-3.5",
-                q.done
-                  ? "border-success/30 bg-success-surface"
-                  : "border-border bg-background/60",
-              )}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-sm font-semibold">
-                  {q.done && <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />}
-                  <span className="truncate">{q.label}</span>
+      <div className="grid gap-5 @min-[59rem]/arena:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @min-[59rem]/arena:gap-6">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+          <section aria-labelledby="arena-readiness-title" className="arena-hero @container/readiness space-y-4 rounded-2xl border p-4 sm:space-y-5 sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="arena-readiness-title" className="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
+                  <ChartNoAxesColumn className="size-5 shrink-0" aria-hidden="true" />Daily Readiness Score
+                </h2>
+                <p className="mt-2 text-5xl font-bold leading-none tracking-tight tabular-nums sm:text-6xl">
+                  {readiness.total}<span className="text-2xl font-semibold sm:text-3xl">/100</span>
                 </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-brand-green transition-[width]"
-                    style={{ width: `${Math.round((q.current / q.target) * 100)}%` }}
-                  />
+                <p className="mt-1 text-sm font-semibold sm:text-base">{readiness.band}</p>
+              </div>
+              <div className="arena-panel shrink-0 rounded-xl border px-3 py-2 text-center sm:px-4">
+                <p className="text-xs font-semibold text-muted-foreground">Total XP</p>
+                <p className="text-xl font-bold tabular-nums sm:text-2xl">{state.totalXp.toLocaleString()}</p>
+                {recentXpTotal > 0 && <p className="text-xs font-medium text-success">+{recentXpTotal.toLocaleString()} today</p>}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 @min-[29rem]/readiness:grid-cols-4">
+              {parts.map(part => (
+                <div key={part.label} className="arena-panel min-w-0 rounded-xl border p-2.5 sm:p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs font-semibold">
+                    <span>{part.label}</span><span className="text-muted-foreground">{Math.round(part.weight * 100)}%</span>
+                  </div>
+                  <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{part.score}</p>
+                  {!part.hasData && part.unlockHint && <p className="mt-1 text-xs leading-snug text-muted-foreground">{part.unlockHint}</p>}
+                </div>
+              ))}
+            </div>
+            <Link href={practiceHref} className={buttonVariants({ size: "lg", className: "arena-cta w-full rounded-xl text-base font-semibold shadow-none" })}>
+              <Play className="size-4 fill-current" aria-hidden="true" />{practiceLabel}
+            </Link>
+            {state.welcomeCompletedAt && resumePractice && (
+              <p className="text-xs">
+                {resumePractice.subjectName}{resumePractice.topicName ? ` · ${resumePractice.topicName}` : ""} · {resumePractice.answeredCount}/{resumePractice.assignedCount} answered
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="arena-quests-title" className="arena-panel flex flex-1 flex-col gap-3 rounded-2xl border p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="arena-quests-title" className="text-lg font-bold tracking-tight sm:text-xl">Daily Run Quests</h2>
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">{completedQuests}/{quests.length} completed</span>
+            </div>
+            <div className="grid flex-1 gap-2.5">
+              {quests.map(quest => (
+                <div key={quest.label} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-(--arena-line) px-3 py-2.5 sm:px-3.5", quest.done && "border-success/30 bg-success-surface")}>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-sm font-semibold leading-snug">
+                      {quest.done && <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />}{quest.label}
+                    </p>
+                    <div role="progressbar" aria-label={quest.label} aria-valuemin={0} aria-valuemax={quest.target} aria-valuenow={quest.current} className="arena-progress mt-2 h-2 overflow-hidden rounded-full">
+                      <div className="h-full rounded-full bg-brand-green transition-[width] motion-reduce:transition-none" style={{ width: `${quest.current / quest.target * 100}%` }} />
+                    </div>
+                  </div>
+                  <div className="text-right text-xs tabular-nums">
+                    <p className="font-bold">+{quest.xp} XP</p>
+                    <p className="mt-0.5 text-muted-foreground">{quest.current}/{quest.target}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className={cn("text-xs font-medium", completedQuests === quests.length ? "text-success" : "text-muted-foreground")}>
+              {completedQuests === quests.length ? "All quests complete · " : "Complete all quests for "}+{ARENA_CONFIG.dailyRun.allThreeBonusXp} bonus XP
+            </p>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-3">
+          <StudyCircle />
+
+          <section aria-label="Spark companion" className="arena-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3">
+            <SparkCompanion name={state.sparkName} color={state.sparkColor} resting={!daily.streakCounted} size={30} className="min-w-0 flex-1" />
+            <Link href="#arena-settings" className={buttonVariants({ variant: "outline", size: "sm", className: "h-9 rounded-lg shadow-none" })}>
+              <Settings className="size-3.5" aria-hidden="true" />Customize
+            </Link>
+          </section>
+
+          <section aria-labelledby="arena-streak-title" className="arena-panel rounded-2xl border px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="arena-icon flex size-10 shrink-0 items-center justify-center rounded-full">
+                <Flame className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 id="arena-streak-title" className="text-base font-bold tracking-tight">{state.currentStreak}-day streak</h2>
+                <p className="text-xs text-muted-foreground">Best: {state.bestStreak} {state.bestStreak === 1 ? "day" : "days"} · {ARENA_CONFIG.streaks.minQuestionsPerDay} questions to count a day</p>
+              </div>
+              <span className="arena-progress shrink-0 rounded-lg border border-(--arena-line) px-2 py-1 text-xs font-semibold tabular-nums">{Math.min(state.currentStreak, streakGoal)}/{streakGoal} days</span>
+            </div>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[3.25rem] text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1"><Shield className="size-3.5" aria-hidden="true" />{state.shields}/{ARENA_CONFIG.streaks.maxShields} shields</span>
+              {state.restDayOfWeek ? <span>Rest day: {WEEKDAY_LABELS[state.restDayOfWeek]}</span> : null}
+            </p>
+          </section>
+
+          <ArenaSettings state={state} onSaved={async () => { await query.refetch(); }} />
+
+          <section aria-label="Topic insights" className="grid flex-1 gap-2.5 sm:grid-cols-2">
+            {[
+              { label: "Strongest topic", item: topics?.strongest, empty: "Practice to discover your strongest topic." },
+              { label: "Next focus", item: topics?.weakest, empty: "Practice to find your next focus." },
+            ].map(({ label, item, empty }) => (
+              <div key={label} className="arena-panel flex min-w-0 items-start gap-2.5 rounded-2xl border p-3">
+                <span className="arena-icon flex size-8 shrink-0 items-center justify-center rounded-full"><Target className="size-4" aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h2 className="text-xs font-semibold">{label}</h2>
+                  {item ? (
+                    <>
+                      <p className="mt-1 wrap-anywhere text-sm font-bold leading-snug">{item.name}</p>
+                      <p className="mt-1 wrap-anywhere text-xs leading-snug text-muted-foreground">{item.subject} · {item.accuracy}% across {item.total} questions</p>
+                    </>
+                  ) : <p className="mt-1 text-xs text-muted-foreground">{empty}</p>}
                 </div>
               </div>
-              <div className="shrink-0 text-right">
-                <p className="text-xs font-bold tabular-nums">+{q.xp} XP</p>
-                <p className="text-[11px] text-muted-foreground tabular-nums">
-                  {q.current}/{q.target}
-                </p>
-              </div>
-            </div>
-          ))}
+            ))}
+          </section>
         </div>
-        {allQuestsDone && (
-          <p className="text-sm font-semibold text-success">
-            All three quests complete! +{ARENA_CONFIG.dailyRun.allThreeBonusXp} bonus XP earned.
-          </p>
-        )}
-      </section>
+      </div>
 
-      {/* 5. Spark */}
-      <section className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-subtle">
-        <SparkCompanion
-          name={state.sparkName}
-          color={state.sparkColor}
-          resting={!daily.streakCounted}
-        />
-        <Link
-          href="#arena-settings"
-          className={buttonVariants({ variant: "outline", size: "sm", className: "shrink-0 rounded-lg" })}
-        >
-          Customize
-          <ArrowRight className="ml-1 size-3.5" aria-hidden="true" />
-        </Link>
-      </section>
-
-      <ArenaSettings state={state} onSaved={async () => { await query.refetch(); }} />
-      {/* 6. Badges */}
-      <section
-        aria-labelledby="arena-badges-title"
-        className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-subtle"
-      >
-        <div className="flex items-center justify-between">
-          <h2 id="arena-badges-title" className="text-lg font-bold tracking-tight">Badges</h2>
-          <span className="text-xs font-medium text-muted-foreground tabular-nums">
-            {badges.filter((b) => b.earned).length}/{badges.length} unlocked
-          </span>
+      <section aria-labelledby="arena-badges-title" className="arena-panel space-y-3 rounded-2xl border p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="arena-badges-title" className="text-lg font-bold tracking-tight sm:text-xl">Badges</h2>
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">{badges.filter(badge => badge.earned).length}/{badges.length} earned</span>
         </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {badges.map((badge) => {
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 @min-[65rem]/arena:grid-cols-8">
+          {badges.map(badge => {
             const hiddenSecret = badge.secret && !badge.earned;
             return (
-              <div
-                key={badge.code}
-                className={cn(
-                  "rounded-xl border p-3 text-center",
-                  badge.earned
-                    ? "border-foreground/20 bg-brand-lime/35 dark:border-primary/40 dark:bg-secondary"
-                    : "border-border bg-muted/40 opacity-75",
-                )}
-              >
-                <ArenaBadgeArt code={badge.code} unlocked={badge.earned && !hiddenSecret} size={64} />
-                <p className="mt-2 text-xs font-bold">{hiddenSecret ? "Secret Badge" : badge.name}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                  {hiddenSecret ? "Keep improving to reveal." : badge.description}
-                </p>
+              <div key={badge.code} className={cn("min-w-0 rounded-xl border p-2.5 text-center", badge.earned ? "arena-hero" : "border-(--arena-line)")}>
+                <div className="flex h-12 items-center justify-center">
+                  <ArenaBadgeArt code={badge.code} unlocked={badge.earned} size={badge.earned ? 48 : 36} />
+                </div>
+                <p className="mt-2 text-xs font-bold leading-snug">{hiddenSecret ? "Secret Badge" : badge.name}</p>
+                <p className="mt-1 text-xs leading-snug text-muted-foreground">{hiddenSecret ? "Keep improving to reveal." : badge.description}</p>
               </div>
             );
           })}
@@ -396,17 +335,82 @@ export function ArenaDashboard() {
 
 function StudyCircle() {
   const queryClient = useQueryClient();
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const friends = useQuery({ queryKey: ["arena-friends"], queryFn: () => fetch("/api/v1/arena/friends", { credentials: "same-origin", cache: "no-store" }).then(async (response) => { if (!response.ok) throw new Error("Friends unavailable"); return response.json() as Promise<{ data: { friends: Array<{ connectionId: string; name: string; totalXp: number; currentStreak: number }>; incoming: Array<{ connectionId: string; name: string }> } }>; }) });
-  const directory = useQuery({ queryKey: ["arena-friend-directory", email], enabled: email.trim().length >= 2 && !email.includes("@"), queryFn: () => fetch(`/api/v1/arena/friends?q=${encodeURIComponent(email.trim())}`, { credentials: "same-origin", cache: "no-store" }).then((response) => response.json() as Promise<{ data?: { people?: Array<{ id: string; name: string }> } }> ) });
-  async function mutate(body: Record<string, string>) { setMessage(null); const response = await fetch("/api/v1/arena/friends", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }); const result = await response.json() as { data?: { message?: string }; error?: { message?: string } }; if (!response.ok) { setMessage(result.error?.message || "Could not update your Study Circle."); return; } setMessage(result.data?.message || "Updated."); setEmail(""); await queryClient.invalidateQueries({ queryKey: ["arena-friends"] }); }
-  return <section className="rounded-2xl border border-border bg-card p-5 shadow-subtle" aria-labelledby="study-circle-title">
-    <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5" aria-hidden="true" /></span><div><h2 id="study-circle-title" className="font-bold">Study Circle</h2><p className="mt-1 text-sm text-muted-foreground">See where your friends are in their learning journey.</p></div></div>
-    <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); if (email.trim()) void mutate({ action: "request", email: email.trim() }); }}><input className="min-h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" value={email} onChange={(event) => setEmail(event.target.value)} type="text" placeholder="Search a name or enter email" aria-label="Search a friend" /><button className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={!email.trim()}>Add friend</button></form>
-    {directory.data?.data?.people?.length ? <div className="mt-2 space-y-1 rounded-lg border border-border bg-background p-2">{directory.data.data.people.map((person) => <div key={person.id} className="flex items-center gap-2 rounded-md px-2 py-2 text-left text-sm"><span className="flex size-7 items-center justify-center rounded-full bg-primary/15 font-semibold text-primary">{person.name.charAt(0).toUpperCase()}</span><span className="min-w-0 flex-1 truncate">{person.name}</span><button type="button" className="rounded-md bg-secondary px-2.5 py-1 font-semibold" onClick={() => void mutate({ action: "request", targetId: person.id })}>Add</button></div>)}</div> : null}
-    {friends.data?.data.incoming?.length ? <div className="mt-4 space-y-2"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Friend requests</p>{friends.data.data.incoming.map((request) => <div key={request.connectionId} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm"><span>{request.name} wants to study together</span><button className="rounded-md bg-secondary px-3 py-1.5 font-semibold" onClick={() => void mutate({ action: "accept", connectionId: request.connectionId })}>Accept</button></div>)}</div> : null}
-    {friends.data?.data.friends?.length ? <div className="mt-4 grid gap-2 sm:grid-cols-2">{friends.data.data.friends.map((friend) => <div key={friend.connectionId} className="rounded-lg border border-border p-3"><p className="font-semibold">{friend.name}</p><p className="mt-1 text-xs text-muted-foreground">{friend.totalXp.toLocaleString()} XP · {friend.currentStreak}-day streak</p></div>)}</div> : <p className="mt-4 text-sm text-muted-foreground">Add a friend to compare progress privately and keep each other motivated.</p>}
-    {message && <p className="mt-3 text-sm text-muted-foreground" role="status">{message}</p>}
+  const [search, setSearch] = useState("");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const term = search.trim();
+  const isEmail = term.includes("@");
+  const friends = useQuery({
+    queryKey: ["arena-friends"],
+    queryFn: async () => {
+      const response = await fetch("/api/v1/arena/friends", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error("Friends unavailable");
+      return response.json() as Promise<{ data: {
+        friends: Array<{ connectionId: string; name: string; totalXp: number; currentStreak: number }>;
+        incoming: Array<{ connectionId: string; name: string }>;
+      } }>;
+    },
+  });
+  const directory = useQuery({
+    queryKey: ["arena-friend-directory", term],
+    enabled: term.length >= 2 && !isEmail,
+    queryFn: () => apiRequest<{ people: Array<{ id: string; name: string }> }>(`/api/v1/arena/friends?q=${encodeURIComponent(term)}`),
+  });
+
+  async function mutate(body: Record<string, string>) {
+    setMessage("");
+    setSending(true);
+    try {
+      const result = await apiRequest<{ message: string }>("/api/v1/arena/friends", body);
+      setMessage(result.message);
+      setSearch("");
+      await queryClient.invalidateQueries({ queryKey: ["arena-friends"] });
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : "Could not update your Study Circle. Try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return <section className="arena-panel @container/circle rounded-2xl border px-4 py-3.5" aria-labelledby="study-circle-title">
+    <div className="flex items-start gap-3">
+      <span className="arena-icon flex size-10 shrink-0 items-center justify-center rounded-full"><Users className="size-5" aria-hidden="true" /></span>
+      <div className="min-w-0">
+        <h2 id="study-circle-title" className="text-lg font-bold tracking-tight">Study Circle</h2>
+        <p className="text-sm leading-snug text-muted-foreground">Add friends and help each other keep learning.</p>
+      </div>
+    </div>
+    <form className="mt-3 grid gap-2 @min-[19rem]/circle:grid-cols-[minmax(0,1fr)_auto]" onSubmit={event => {
+      event.preventDefault();
+      if (isEmail && !sending) void mutate({ action: "request", email: term });
+    }}>
+      <Input className="h-10 rounded-lg border-(--arena-line) bg-background" value={search} onChange={event => setSearch(event.target.value)}
+        autoComplete="off" placeholder="Search by name or email" aria-label="Search a friend" />
+      <Button type="submit" className="arena-cta h-10 rounded-lg shadow-none" disabled={!isEmail || sending}>Add friend</Button>
+    </form>
+    {directory.data?.people.length ? (
+      <ul className="mt-2 space-y-1 rounded-lg border border-(--arena-line) p-1.5">
+        {directory.data.people.map(person => <li key={person.id} className="flex items-center gap-2 px-1.5 text-sm">
+          <span className="min-w-0 flex-1 truncate">{person.name}</span>
+          <Button type="button" variant="outline" size="sm" disabled={sending} aria-label={`Add ${person.name}`} onClick={() => void mutate({ action: "request", targetId: person.id })}>Add</Button>
+        </li>)}
+      </ul>
+    ) : term.length >= 2 && !isEmail && directory.isSuccess ? <p className="mt-2 text-xs text-muted-foreground">No students found.</p> : null}
+    {friends.data?.data.incoming.length ? (
+      <div className="mt-3 space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground">Friend requests</p>
+        {friends.data.data.incoming.map(request => <div key={request.connectionId} className="flex items-center justify-between gap-2 rounded-lg border border-(--arena-line) px-2.5 py-1.5 text-sm">
+          <span>{request.name}</span>
+          <Button type="button" variant="outline" size="sm" disabled={sending} onClick={() => void mutate({ action: "accept", connectionId: request.connectionId })}>Accept</Button>
+        </div>)}
+      </div>
+    ) : null}
+    {friends.data?.data.friends.length ? <ul className="mt-3 grid gap-2 @min-[19rem]/circle:grid-cols-2">
+      {friends.data.data.friends.map(friend => <li key={friend.connectionId} className="min-w-0 rounded-lg border border-(--arena-line) p-2.5">
+        <p className="wrap-anywhere text-sm font-semibold">{friend.name}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{friend.totalXp.toLocaleString()} XP · {friend.currentStreak}-day streak</p>
+      </li>)}
+    </ul> : null}
+    {message && <p className="mt-2 text-sm text-muted-foreground" role="status">{message}</p>}
   </section>;
 }
