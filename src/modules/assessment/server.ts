@@ -1,12 +1,14 @@
 import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
-import type { AttemptStatus, IncidentOutcome, Outcome, Prisma } from "@/generated/prisma/client";
+import { Prisma, type AttemptStatus, type IncidentOutcome, type Outcome } from "@/generated/prisma/client";
 import { getDb } from "@/lib/server/db";
 import { DomainError } from "@/lib/server/errors";
+import { tableIdentifier } from "@/modules/auth/server/rate-limit";
 import { awardEligibleBadges, recordArenaProgressAndXp } from "@/modules/arena/server";
 import { evaluateAnswerXp, type XpAwardCandidate } from "@/modules/arena/xp";
 import { karachiDateKey } from "@/modules/arena/time";
+import { isArenaEnabled } from "@/modules/arena/flag";
 import type {
   AssessmentAttemptDTO,
   FinalizeAttemptInput,
@@ -29,6 +31,41 @@ function hashToken(value: string): string {
 
 function hashRequest(payload: unknown): string {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+}
+
+async function lockAttempt(tx: Prisma.TransactionClient, studentId: string, attemptId: string) {
+  const attempts = tableIdentifier(process.env.DATABASE_SCHEMA || "public", "attempts");
+  const [attempt] = await tx.$queryRaw<{ status: AttemptStatus }[]>`
+    SELECT status FROM ${attempts} WHERE id=${attemptId}::uuid AND student_id=${studentId}::uuid
+    FOR NO KEY UPDATE
+  `;
+  if (!attempt) throw new DomainError("NOT_FOUND", "Attempt not found", 404);
+  if (attempt.status === "ABANDONED") {
+    throw new DomainError("ATTEMPT_DISCARDED", "This practice attempt was discarded without a score.", 409);
+  }
+}
+
+async function writeAnswers(
+  tx: Prisma.TransactionClient,
+  attemptId: string,
+  items: SaveAnswersInput["items"],
+  now: Date,
+) {
+  const schema = process.env.DATABASE_SCHEMA || "public";
+  const attemptItems = tableIdentifier(schema, "attempt_items");
+  const option = Prisma.raw(`"${schema}"."Option"`);
+  const latest = new Map(items.map(item => [item.attemptItemId, item]));
+  const changes = [...latest.values()].map(item =>
+    Prisma.sql`(${item.attemptItemId}::uuid, ${item.selectedOption}::${option}, ${item.flagged ?? null}::boolean)`,
+  );
+  return tx.$executeRaw`
+    UPDATE ${attemptItems} AS item
+    SET selected_option = incoming.answer,
+        answer_updated_at = ${now},
+        flagged = COALESCE(incoming.flagged, item.flagged)
+    FROM (VALUES ${Prisma.join(changes)}) AS incoming(id, answer, flagged)
+    WHERE item.id = incoming.id AND item.attempt_id = ${attemptId}::uuid
+  `;
 }
 
 async function assertValidLease(
@@ -74,6 +111,7 @@ export async function claimOrReclaimLease(
   const sessionBindingHash = hashToken(sessionBinding);
 
   return getDb().$transaction(async (tx) => {
+    await lockAttempt(tx, studentId, attemptId);
     const attempt = await tx.attempt.findFirst({
       where: { id: attemptId, studentId },
       select: { id: true, status: true, expiresAt: true },
@@ -227,6 +265,7 @@ export async function saveAnswers(
   const now = new Date();
 
   return getDb().$transaction(async (tx) => {
+    await lockAttempt(tx, studentId, attemptId);
     await assertValidLease(tx, studentId, attemptId, input.leaseToken, sessionBinding);
 
     const attempt = await tx.attempt.findFirst({
@@ -251,19 +290,7 @@ export async function saveAnswers(
       );
     }
 
-    const updates = await Promise.all(
-      input.items.map((item) =>
-        tx.attemptItem.updateMany({
-          where: { id: item.attemptItemId, attemptId },
-          data: {
-            selectedOption: item.selectedOption,
-            answerUpdatedAt: now,
-            ...(item.flagged !== undefined ? { flagged: item.flagged } : {}),
-          },
-        }),
-      ),
-    );
-    const savedCount = updates.reduce((sum, res) => sum + res.count, 0);
+    const savedCount = await writeAnswers(tx, attemptId, input.items, now);
 
     const updatedAttempt = await tx.attempt.update({
       where: { id: attemptId },
@@ -301,6 +328,10 @@ export async function finalizeAttempt(
   let arenaFeedback: FinalizeAttemptResultDTO["arena"];
 
   return getDb().$transaction(async (tx) => {
+    // Use the same lock order as starting an exercise. Finalization may award XP.
+    const users = tableIdentifier(process.env.DATABASE_SCHEMA || "public", "users");
+    await tx.$queryRaw`SELECT id FROM ${users} WHERE id=${studentId}::uuid FOR NO KEY UPDATE`;
+    await lockAttempt(tx, studentId, attemptId);
     const existingIdem = await tx.idempotencyRecord.findUnique({
       where: {
         actorId_operation_scopeId_idempotencyKey: {
@@ -314,24 +345,6 @@ export async function finalizeAttempt(
 
     if (existingIdem && existingIdem.requestHash !== reqHash) {
       throw new DomainError("IDEMPOTENCY_CONFLICT", "Idempotency key reused with different payload", 409);
-    }
-
-    if (targetStatus === "SUBMITTED") {
-      await assertValidLease(tx, studentId, attemptId, input.leaseToken, sessionBinding);
-      if (input.items && input.items.length > 0) {
-        await Promise.all(
-          input.items.map((item) =>
-            tx.attemptItem.updateMany({
-              where: { id: item.attemptItemId, attemptId },
-              data: {
-                selectedOption: item.selectedOption,
-                answerUpdatedAt: now,
-                ...(item.flagged !== undefined ? { flagged: item.flagged } : {}),
-              },
-            }),
-          ),
-        );
-      }
     }
 
     const attempt = await tx.attempt.findFirst({
@@ -373,8 +386,11 @@ export async function finalizeAttempt(
       throw new DomainError("NOT_FOUND", "Attempt not found", 404);
     }
 
-    if (attempt.status !== "ACTIVE" && attempt.attemptResult_attempt.length > 0) {
-      const existingResult = attempt.attemptResult_attempt[0];
+    const existingResult = attempt.status !== "ACTIVE" ? attempt.attemptResult_attempt[0] : undefined;
+    if (targetStatus === "SUBMITTED" && !(existingIdem && existingResult)) {
+      await assertValidLease(tx, studentId, attemptId, input.leaseToken, sessionBinding);
+    }
+    if (existingResult) {
       return {
         attemptId: attempt.id,
         status: attempt.status,
@@ -386,6 +402,12 @@ export async function finalizeAttempt(
         durationSeconds: existingResult.durationSeconds,
         streakDayEarned: false,
       };
+    }
+
+    const submitted = new Map<string, NonNullable<FinalizeAttemptInput["items"]>[number]>();
+    if (targetStatus === "SUBMITTED" && input.items?.length) {
+      await writeAnswers(tx, attemptId, input.items, now);
+      for (const item of input.items) submitted.set(item.attemptItemId, item);
     }
 
     let correctCount = 0;
@@ -400,7 +422,9 @@ export async function finalizeAttempt(
     }> = [];
 
     for (const item of attempt.attemptItem_attempt) {
-      if (item.selectedOption === null) {
+      const answer = submitted.get(item.id);
+      const selectedOption = answer ? answer.selectedOption : item.selectedOption;
+      if (selectedOption === null) {
         skippedCount += 1;
         itemResults.push({
           attemptItemId: item.id,
@@ -408,12 +432,12 @@ export async function finalizeAttempt(
           selectedOptionSnapshot: null,
           awardedMarks: 0,
         });
-      } else if (item.selectedOption === item.questionVersion.correctOption) {
+      } else if (selectedOption === item.questionVersion.correctOption) {
         correctCount += 1;
         itemResults.push({
           attemptItemId: item.id,
           outcome: "CORRECT",
-          selectedOptionSnapshot: item.selectedOption,
+          selectedOptionSnapshot: selectedOption,
           awardedMarks: 1,
         });
       } else {
@@ -421,7 +445,7 @@ export async function finalizeAttempt(
         itemResults.push({
           attemptItemId: item.id,
           outcome: "INCORRECT",
-          selectedOptionSnapshot: item.selectedOption,
+          selectedOptionSnapshot: selectedOption,
           awardedMarks: 0,
         });
       }
@@ -458,26 +482,16 @@ export async function finalizeAttempt(
     let streakDayEarned = false;
     const answeredQuestionCount = correctCount + incorrectCount;
     if (attempt.kind === "PRACTICE" && answeredQuestionCount >= 5) {
-      const insertedDay = await tx.$queryRaw<{ activityDate: string }[]>`
-        INSERT INTO student_practice_days (
-          student_id, activity_date, qualifying_attempt_count, answered_question_count
-        ) VALUES (
-          ${studentId}::uuid,
-          (${now}::timestamptz AT TIME ZONE 'Asia/Karachi')::date,
-          1,
-          ${answeredQuestionCount}
-        )
-        ON CONFLICT (student_id, activity_date) DO NOTHING
-        RETURNING to_char(activity_date, 'YYYY-MM-DD') AS "activityDate"
+      const days = tableIdentifier(process.env.DATABASE_SCHEMA || "public", "student_practice_days");
+      const [day] = await tx.$queryRaw<{ first: boolean }[]>`
+        INSERT INTO ${days} AS saved (student_id, activity_date, qualifying_attempt_count, answered_question_count)
+        VALUES (${studentId}::uuid, (${now}::timestamptz AT TIME ZONE 'Asia/Karachi')::date, 1, ${answeredQuestionCount})
+        ON CONFLICT (student_id, activity_date) DO UPDATE SET
+          qualifying_attempt_count = saved.qualifying_attempt_count + 1,
+          answered_question_count = saved.answered_question_count + EXCLUDED.answered_question_count
+        RETURNING qualifying_attempt_count = 1 AS first
       `;
-      streakDayEarned = insertedDay.length === 1;
-      if (!streakDayEarned) await tx.$executeRaw`
-        UPDATE student_practice_days SET
-          qualifying_attempt_count = student_practice_days.qualifying_attempt_count + 1,
-          answered_question_count = student_practice_days.answered_question_count + ${answeredQuestionCount}
-        WHERE student_id = ${studentId}::uuid
-          AND activity_date = (${now}::timestamptz AT TIME ZONE 'Asia/Karachi')::date
-      `;
+      streakDayEarned = day.first;
     }
 
     await tx.attemptItemResult.createMany({
@@ -489,101 +503,109 @@ export async function finalizeAttempt(
     // the XP ledger's unique idempotency keys also protect concurrent retries.
     if (attempt.kind === "PRACTICE") {
       const questionIds = attempt.attemptItem_attempt.map((item) => item.questionId);
-      const previous = await tx.studentQuestionProgress.findMany({
+      const arenaEnabled = isArenaEnabled();
+      const previous = arenaEnabled ? await tx.studentQuestionProgress.findMany({
         where: { studentId, questionId: { in: questionIds } },
-        select: { questionId: true, lastOutcome: true, timesAnswered: true, timesCorrect: true, lastFinalizedAt: true },
-      });
-      const previousByQuestion = new Map(previous.map((row) => [row.questionId, row]));
-      const activityDate = karachiDateKey(now);
-      const arenaAwards: XpAwardCandidate[] = [];
-      let newAnsweredCount = 0;
-      let mistakesFixedCount = 0;
-      let sameTopicId: string | null = null;
-      let sameTopic = true;
-
-      for (const [index, item] of attempt.attemptItem_attempt.entries()) {
+        select: { questionId: true, lastOutcome: true, lastFinalizedAt: true },
+      }) : [];
+      const schema = process.env.DATABASE_SCHEMA || "public";
+      const progress = tableIdentifier(schema, "student_question_progress");
+      const outcome = Prisma.raw(`"${schema}"."Outcome"`);
+      const rows = attempt.attemptItem_attempt.map((item, index) => {
         const result = itemResults[index];
-        const old = previousByQuestion.get(item.questionId);
-        const isFirstEverAttempt = !old;
-        if (isFirstEverAttempt) newAnsweredCount += result.outcome === "SKIPPED" ? 0 : 1;
-        if (sameTopicId === null) sameTopicId = item.topicIdAtStart;
-        else if (sameTopicId !== item.topicIdAtStart) sameTopic = false;
+        const answered = result.outcome !== "SKIPPED";
+        return Prisma.sql`(${studentId}::uuid, ${item.questionId}::uuid, ${item.subjectIdAtStart}::uuid,
+          ${targetStatus === "SUBMITTED" || answered}, ${attemptId}::uuid, ${result.outcome}::${outcome},
+          ${answered ? 1 : 0}, ${result.outcome === "CORRECT" ? 1 : 0}, ${now})`;
+      });
+      await tx.$executeRaw`
+        INSERT INTO ${progress} AS saved (student_id, question_id, subject_id, covered,
+          last_practice_attempt_id, last_outcome, times_answered, times_correct, last_finalized_at)
+        VALUES ${Prisma.join(rows)}
+        ON CONFLICT (student_id, question_id) DO UPDATE SET
+          covered = saved.covered OR EXCLUDED.covered,
+          last_practice_attempt_id = EXCLUDED.last_practice_attempt_id,
+          last_outcome = EXCLUDED.last_outcome,
+          times_answered = saved.times_answered + EXCLUDED.times_answered,
+          times_correct = saved.times_correct + EXCLUDED.times_correct,
+          last_finalized_at = EXCLUDED.last_finalized_at
+      `;
 
-        if (result.outcome === "CORRECT") {
-          const award = evaluateAnswerXp({
-            questionId: item.questionId,
-            attemptId,
-            activityDate,
-            isFirstEverAttempt,
-            isCorrect: true,
-            latestMissAt: old?.lastOutcome === "INCORRECT" || old?.lastOutcome === "SKIPPED" ? old.lastFinalizedAt : null,
-            alreadyAwardedMistakeFix: false,
-            answeredAt: now,
-          });
-          if (award) {
-            arenaAwards.push(award);
-            if (award.eventType === "MISTAKE_FIXED") mistakesFixedCount += 1;
+      if (arenaEnabled) {
+        const previousByQuestion = new Map(previous.map((row) => [row.questionId, row]));
+        const activityDate = karachiDateKey(now);
+        const arenaAwards: XpAwardCandidate[] = [];
+        let newAnsweredCount = 0;
+        let mistakesFixedCount = 0;
+        let sameTopicId: string | null = null;
+        let sameTopic = true;
+
+        for (const [index, item] of attempt.attemptItem_attempt.entries()) {
+          const result = itemResults[index];
+          const old = previousByQuestion.get(item.questionId);
+          const isFirstEverAttempt = !old;
+          if (isFirstEverAttempt) newAnsweredCount += result.outcome === "SKIPPED" ? 0 : 1;
+          if (sameTopicId === null) sameTopicId = item.topicIdAtStart;
+          else if (sameTopicId !== item.topicIdAtStart) sameTopic = false;
+
+          if (result.outcome === "CORRECT") {
+            const award = evaluateAnswerXp({
+              questionId: item.questionId,
+              attemptId,
+              activityDate,
+              isFirstEverAttempt,
+              isCorrect: true,
+              latestMissAt: old?.lastOutcome === "INCORRECT" || old?.lastOutcome === "SKIPPED" ? old.lastFinalizedAt : null,
+              alreadyAwardedMistakeFix: false,
+              answeredAt: now,
+            });
+            if (award) {
+              arenaAwards.push(award);
+              if (award.eventType === "MISTAKE_FIXED") mistakesFixedCount += 1;
+            }
           }
         }
 
-        await tx.studentQuestionProgress.upsert({
-          where: { studentId_questionId: { studentId, questionId: item.questionId } },
-          create: {
-            studentId,
-            questionId: item.questionId,
-            subjectId: item.subjectIdAtStart,
-            covered: targetStatus === "SUBMITTED" || result.outcome !== "SKIPPED",
-            lastPracticeAttemptId: attemptId,
-            lastOutcome: result.outcome,
-            timesAnswered: result.outcome === "SKIPPED" ? 0 : 1,
-            timesCorrect: result.outcome === "CORRECT" ? 1 : 0,
-            lastFinalizedAt: now,
-          },
-          update: {
-            covered: targetStatus === "SUBMITTED" || result.outcome !== "SKIPPED" ? true : undefined,
-            lastPracticeAttemptId: attemptId,
-            lastOutcome: result.outcome,
-            timesAnswered: { increment: result.outcome === "SKIPPED" ? 0 : 1 },
-            timesCorrect: { increment: result.outcome === "CORRECT" ? 1 : 0 },
-            lastFinalizedAt: now,
-          },
-        });
+        const arenaResult = await recordArenaProgressAndXp({
+          studentId,
+          now,
+          deltaAnswered: answeredQuestionCount,
+          deltaNewAnswered: newAnsweredCount,
+          deltaCorrect: correctCount,
+          deltaMistakesFixed: mistakesFixedCount,
+          completedTopicSet: sameTopic && Boolean(sameTopicId) && attempt.assignedCount >= 10 && answeredQuestionCount >= attempt.assignedCount,
+          hasNoNewQuestionsLeft: false,
+          oldMistakesAvailableCount: previous.filter((row) => row.lastOutcome === "INCORRECT" || row.lastOutcome === "SKIPPED").length,
+          answerAndSetAwards: arenaAwards,
+        }, tx);
+
+        const awards = tableIdentifier(schema, "arena_xp_awards");
+        const [badgeCounts] = await tx.$queryRaw<{ covered: number; fixed: number; mastered: number }[]>`
+          SELECT (SELECT count(*)::int FROM ${progress} WHERE student_id = ${studentId}::uuid AND covered) AS covered,
+            count(*) FILTER (WHERE event_type = 'MISTAKE_FIXED')::int AS fixed,
+            count(*) FILTER (WHERE event_type = 'TOPIC_MASTERED')::int AS mastered
+          FROM ${awards} WHERE student_id = ${studentId}::uuid
+        `;
+        const newlyEarnedBadges = await awardEligibleBadges(studentId, {
+          hasCompletedFirstSetOf10: badgeCounts.covered >= 10,
+          maxConsecutiveFirstCorrect: 0,
+          bestStreakDays: arenaResult?.state.bestStreak ?? 0,
+          masteredTopicCount: badgeCounts.mastered,
+          hasMasteredFullSubject: false,
+          chronologicalFullMockScores: [],
+          mistakesFixedTotal: badgeCounts.fixed,
+        }, tx);
+        arenaFeedback = {
+          xpEarned: arenaResult?.paidXp ?? 0,
+          badges: newlyEarnedBadges,
+          quests: [
+            ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_NEW") ? ["DAILY_QUEST_NEW"] : []),
+            ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_FIX") ? ["DAILY_QUEST_FIX"] : []),
+            ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_TOPIC") ? ["DAILY_QUEST_TOPIC"] : []),
+            ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_ALL") ? ["DAILY_QUEST_ALL"] : []),
+          ],
+        };
       }
-
-      const arenaResult = await recordArenaProgressAndXp({
-        studentId,
-        now,
-        deltaAnswered: answeredQuestionCount,
-        deltaNewAnswered: newAnsweredCount,
-        deltaCorrect: correctCount,
-        deltaMistakesFixed: mistakesFixedCount,
-        completedTopicSet: sameTopic && Boolean(sameTopicId) && attempt.assignedCount >= 10 && answeredQuestionCount >= attempt.assignedCount,
-        hasNoNewQuestionsLeft: false,
-        oldMistakesAvailableCount: previous.filter((row) => row.lastOutcome === "INCORRECT" || row.lastOutcome === "SKIPPED").length,
-        answerAndSetAwards: arenaAwards,
-      }, tx);
-
-      const qualifyingQuestionCount = await tx.studentQuestionProgress.count({ where: { studentId, covered: true } });
-      const mistakeFixCount = await tx.arenaXpAward.count({ where: { studentId, eventType: "MISTAKE_FIXED" } });
-      const newlyEarnedBadges = await awardEligibleBadges(studentId, {
-        hasCompletedFirstSetOf10: qualifyingQuestionCount >= 10,
-        maxConsecutiveFirstCorrect: 0,
-        bestStreakDays: arenaResult?.state.bestStreak ?? 0,
-        masteredTopicCount: await tx.arenaXpAward.count({ where: { studentId, eventType: "TOPIC_MASTERED" } }),
-        hasMasteredFullSubject: false,
-        chronologicalFullMockScores: [],
-        mistakesFixedTotal: mistakeFixCount,
-      }, tx);
-      arenaFeedback = {
-        xpEarned: arenaResult?.paidXp ?? 0,
-        badges: newlyEarnedBadges,
-        quests: [
-          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_NEW") ? ["DAILY_QUEST_NEW"] : []),
-          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_FIX") ? ["DAILY_QUEST_FIX"] : []),
-          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_TOPIC") ? ["DAILY_QUEST_TOPIC"] : []),
-          ...(arenaResult?.awardedEvents.some((event) => event.eventType === "DAILY_QUEST_ALL") ? ["DAILY_QUEST_ALL"] : []),
-        ],
-      };
     }
 
     if (!existingIdem) {
@@ -612,7 +634,7 @@ export async function finalizeAttempt(
       streakDayEarned,
       arena: arenaFeedback,
     };
-  }, { maxWait: 10000, timeout: 20000 });
+  }, { maxWait: 10000, timeout: 45000 });
 }
 
 export async function reportIntegrityIncident(
@@ -622,6 +644,7 @@ export async function reportIntegrityIncident(
   sessionBinding: string,
 ): Promise<IncidentReportResultDTO> {
   return getDb().$transaction(async (tx) => {
+    await lockAttempt(tx, studentId, attemptId);
     const lease = await assertValidLease(
       tx,
       studentId,
@@ -632,11 +655,15 @@ export async function reportIntegrityIncident(
 
     const attempt = await tx.attempt.findFirst({
       where: { id: attemptId, studentId },
-      select: { id: true, status: true, policySnapshot: true },
+      select: { id: true, kind: true, status: true, policySnapshot: true },
     });
 
     if (!attempt) {
       throw new DomainError("NOT_FOUND", "Attempt not found", 404);
+    }
+
+    if (attempt.kind === "PRACTICE") {
+      throw new DomainError("PRACTICE_MONITORING_DISABLED", "Practice exercises do not use integrity monitoring.", 409);
     }
 
     const existing = await tx.integrityEvent.findUnique({

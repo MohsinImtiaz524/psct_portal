@@ -3,7 +3,12 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { Principal } from "@/modules/auth/contracts";
 import { DomainError } from "@/lib/server/errors";
 import { catalogueQuery, type StudentSubject } from "../contracts";
-const published: Prisma.QuestionWhereInput = { status: "PUBLISHED", visibility: "PRACTICE", currentPublishedVersion: { is: { reviewStatus: "APPROVED" } }, OR: [{ topicId: null }, { topic: { is: { lifecycle: "ACTIVE" } } }] };
+const approvedPracticeQuestion: Prisma.QuestionWhereInput = { status: "PUBLISHED", visibility: "PRACTICE", currentPublishedVersion: { is: { reviewStatus: "APPROVED" } } };
+const published: Prisma.QuestionWhereInput = { ...approvedPracticeQuestion, OR: [{ topicId: null }, { topic: { is: { lifecycle: "ACTIVE" } } }] };
+const visibleTopic: Prisma.TopicWhereInput = {
+  lifecycle: "ACTIVE",
+  question_topic: { some: approvedPracticeQuestion },
+};
 const select = { id: true, code: true, name: true, description: true, practiceEnabled: true } as const;
 export function createStudentDashboard(db: PrismaClient) {
   async function profile(principal: Principal) {
@@ -17,7 +22,7 @@ export function createStudentDashboard(db: PrismaClient) {
     const ids = rows.map(s => s.id);
     const [questions, topics, mappings] = await Promise.all([
       db.question.groupBy({ by: ["subjectId"], where: { ...published, subjectId: { in: ids } }, _count: true }),
-      db.topic.groupBy({ by: ["subjectId"], where: { subjectId: { in: ids }, lifecycle: "ACTIVE" }, _count: true }),
+      db.topic.groupBy({ by: ["subjectId"], where: { ...visibleTopic, subjectId: { in: rows.filter(row => row.practiceEnabled).map(row => row.id) } }, _count: true }),
       programmeId ? db.programmeSubject.findMany({ where: { programmeId, subjectId: { in: ids } }, select: { subjectId: true, kind: true } }) : Promise.resolve([]),
     ]);
     const questionCounts = new Map(questions.map(r => [r.subjectId, r._count])), topicCounts = new Map(topics.map(r => [r.subjectId, r._count])), kinds = new Map(mappings.map(r => [r.subjectId, r.kind]));
@@ -33,7 +38,7 @@ export function createStudentDashboard(db: PrismaClient) {
         db.subject.findMany({ where, select, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (input.page - 1) * input.limit, take: input.limit }),
         db.subject.count({ where }),
         input.summary ? Promise.all([
-          db.topic.count({ where: { lifecycle: "ACTIVE", subject: { is: where } } }),
+          db.topic.count({ where: { ...visibleTopic, subject: { is: { ...where, practiceEnabled: true } } } }),
           db.question.count({ where: { ...published, subject: { is: where } } }),
         ]) : Promise.resolve(null),
       ]);
@@ -47,11 +52,23 @@ export function createStudentDashboard(db: PrismaClient) {
       const mapped = programmeId ? await db.programmeSubject.findUnique({ where: { programmeId_subjectId: { programmeId, subjectId: id } }, select: { kind: true } }) : null;
       // Unmapped subjects are discoverable only when they contain published practice content.
       if (!mapped && !await db.question.findFirst({ where: { ...published, subjectId: id }, select: { id: true } })) throw new DomainError("NOT_FOUND", "This subject has no published practice content available.", 404);
-      const where = { subjectId: id, lifecycle: "ACTIVE" as const, ...(input.search ? { OR: [{ name: { contains: input.search, mode: "insensitive" as const } }, { code: { contains: input.search, mode: "insensitive" as const } }] } : {}) };
-      const [topics, total, summary] = await Promise.all([db.topic.findMany({ where, select: { id: true, code: true, name: true }, orderBy: [{ name: "asc" }, { id: "asc" }], take: input.limit, skip: (input.page - 1) * input.limit }), db.topic.count({ where }), enrich([subject], programmeId)]);
-      const counts = topics.length ? await db.question.groupBy({ by: ["topicId"], where: { ...published, subjectId: id, topicId: { in: topics.map(t => t.id) } }, _count: true }) : [];
-      const byTopic = new Map(counts.map(r => [r.topicId, r._count]));
-      return { subject: summary[0], topics: topics.map(topic => ({ ...topic, publishedCount: byTopic.get(topic.id) || 0 })), total, page: input.page, limit: input.limit };
+      if (!subject.practiceEnabled) {
+        const [details] = await enrich([subject], programmeId);
+        return { subject: details, topics: [], total: 0, page: input.page, limit: input.limit };
+      }
+      const where: Prisma.TopicWhereInput = { ...visibleTopic, subjectId: id, ...(input.search ? { OR: [{ name: { contains: input.search, mode: "insensitive" } }, { code: { contains: input.search, mode: "insensitive" } }] } : {}) };
+      const [topics, total, summary] = await Promise.all([
+        db.topic.findMany({
+          where,
+          select: { id: true, code: true, name: true, _count: { select: { question_topic: { where: approvedPracticeQuestion } } } },
+          orderBy: [{ name: "asc" }, { id: "asc" }],
+          take: input.limit,
+          skip: (input.page - 1) * input.limit,
+        }),
+        db.topic.count({ where }),
+        enrich([subject], programmeId),
+      ]);
+      return { subject: summary[0], topics: topics.map(({ _count, ...topic }) => ({ ...topic, publishedCount: _count.question_topic })), total, page: input.page, limit: input.limit };
     },
     async pendingPractices(principal: Principal) {
       await profile(principal);

@@ -471,6 +471,7 @@ model Subject {
   attemptItem_subjectAtStart      AttemptItem[]             @relation("AttemptItem_subjectAtStart")
   studentQuestionProgress_subject StudentQuestionProgress[] @relation("StudentQuestionProgress_subject")
   importJob_targetSubject         ImportJob[]               @relation("ImportJob_targetSubject")
+  practiceExercises              PracticeExercise[]
 
   @@map("subjects")
 }
@@ -500,10 +501,25 @@ model Topic {
   question_topic           Question[]    @relation("Question_topic")
   attempt_topic            Attempt[]     @relation("Attempt_topic")
   attemptItem_topicAtStart AttemptItem[] @relation("AttemptItem_topicAtStart")
+  practiceExercises        PracticeExercise[]
 
   @@unique([subjectId, code])
   @@unique([id, subjectId])
   @@map("topics")
+}
+
+model PracticeExercise {
+  id          String   @id @default(uuid()) @db.Uuid
+  subjectId   String   @map("subject_id") @db.Uuid
+  topicId     String?  @map("topic_id") @db.Uuid
+  number      Int
+  questionIds String[] @map("question_ids") @db.Uuid
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  topic       Topic?   @relation(fields: [topicId, subjectId], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "practice_exercises_topic_subject_fk")
+  attempts    Attempt[]
+
+  @@unique([subjectId, topicId, number], map: "practice_exercises_topic_number_key")
+  @@map("practice_exercises")
 }
 
 model Question {
@@ -756,6 +772,7 @@ model Attempt {
   kind                                        AttemptKind
   status                                      AttemptStatus             @default(ACTIVE)
   practiceSubjectId                           String?                   @map("practice_subject_id") @db.Uuid
+  practiceExerciseId                          String?                   @map("practice_exercise_id") @db.Uuid
   topicId                                     String?                   @map("topic_id") @db.Uuid
   mode                                        PracticeMode?
   mockTestId                                  String?                   @map("mock_test_id") @db.Uuid
@@ -774,6 +791,7 @@ model Attempt {
   lastActivityAt                              DateTime                  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
   student                                     User                      @relation("Attempt_student", fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   practiceSubject                             Subject?                  @relation("Attempt_practiceSubject", fields: [practiceSubjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  practiceExercise                            PracticeExercise?         @relation(fields: [practiceExerciseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   topic                                       Topic?                    @relation("Attempt_topic", fields: [topicId, practiceSubjectId], references: [id, subjectId], onDelete: Restrict, onUpdate: Restrict, map: "attempts_topic_subject_fk")
   mockTest                                    MockTest?                 @relation("Attempt_mockTest", fields: [mockTestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   mockVersion                                 MockTestVersion?          @relation("Attempt_mockVersion", fields: [mockVersionId, mockTestId], references: [id, mockTestId], onDelete: Restrict, onUpdate: Restrict, map: "attempts_mock_version_parent_fk")
@@ -789,6 +807,7 @@ model Attempt {
   @@index([mockTestId, status, startedAt, id])
   @@index([mockVersionId])
   @@index([practiceSubjectId])
+  @@index([practiceExerciseId, studentId, finalizedAt(sort: Desc), id(sort: Desc)], map: "attempts_exercise_student_finalized_idx")
   @@index([topicId])
   @@index([programmeIdAtStart, finalizedAt, id])
   @@index([finalizedAt, id])

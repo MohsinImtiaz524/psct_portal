@@ -79,10 +79,10 @@ export async function getStudentHistory(
   const skip = (safePage - 1) * safeLimit;
 
   const db = getDb();
-  const where = {
+  const where: Prisma.AttemptWhereInput = {
     studentId,
-    kind: "PRACTICE" as const,
-    status: { not: "ACTIVE" as const },
+    kind: "PRACTICE",
+    status: { notIn: ["ACTIVE", "ABANDONED"] },
   };
 
   const [total, attempts] = await Promise.all([

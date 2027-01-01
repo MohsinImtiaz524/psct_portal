@@ -1,54 +1,168 @@
 import "server-only";
 
-import { randomInt } from "node:crypto";
+import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/server/db";
 import { DomainError } from "@/lib/server/errors";
-import type {
-  PracticeReviewDTO,
-  StartPracticeInput,
-  StartPracticeResultDTO,
+import { tableIdentifier } from "@/modules/auth/server/rate-limit";
+import {
+  EXERCISE_SIZE,
+  type ExerciseResult,
+  type ExerciseScope,
+  type PracticeExerciseList,
+  type PracticeReviewDTO,
+  type StartPracticeInput,
+  type StartPracticeResultDTO,
 } from "./contracts";
+import { nextExerciseSets } from "./exercise-sets";
 
-const PRACTICE_BATCH_SIZE = 10;
+const unavailable = () => new DomainError("SUBJECT_UNAVAILABLE", "Practice is unavailable for this selection.", 404);
+const staleExercise = () => new DomainError("EXERCISE_UNAVAILABLE", "This exercise changed or is no longer available. Refresh the exercise list.", 409);
+
+function exerciseKey(questionIds: string[]) {
+  return createHash("sha256").update(questionIds.join(",")).digest("hex");
+}
+
+async function readExercises(tx: Prisma.TransactionClient, studentId: string, scope: ExerciseScope) {
+  const { subjectId, topicId = null } = scope;
+  const [subject, topic, saved, availableQuestions] = await Promise.all([
+    tx.subject.findFirst({
+      where: { id: subjectId, lifecycle: "ACTIVE" },
+      select: { practiceEnabled: true },
+    }),
+    topicId ? tx.topic.findFirst({
+      where: { id: topicId, subjectId, lifecycle: "ACTIVE" },
+      select: { id: true },
+    }) : Promise.resolve(null),
+    tx.practiceExercise.findMany({
+      where: { subjectId, topicId },
+      orderBy: { number: "asc" },
+      select: {
+        id: true,
+        number: true,
+        questionIds: true,
+        attempts: {
+          where: { studentId, OR: [{ status: "ACTIVE" }, { attemptResult_attempt: { some: {} } }] },
+          orderBy: [{ finalizedAt: { sort: "desc", nulls: "first" } }, { id: "desc" }],
+          take: 2,
+          select: {
+            id: true,
+            status: true,
+            attemptResult_attempt: { select: { correctCount: true, incorrectCount: true, skippedCount: true } },
+          },
+        },
+      },
+    }),
+    tx.question.findMany({
+      where: {
+        subjectId,
+        ...(topicId ? { topicId } : {}),
+        status: "PUBLISHED",
+        visibility: "PRACTICE",
+        currentPublishedVersion: { is: { reviewStatus: "APPROVED" } },
+        OR: [{ topicId: null }, { topic: { is: { lifecycle: "ACTIVE" } } }],
+      },
+      orderBy: [{ practiceSequence: "asc" }, { id: "asc" }],
+      select: { id: true, topicId: true, currentPublishedVersionId: true },
+    }),
+  ]);
+
+  if (!subject || (topicId && !topic)) throw unavailable();
+
+  const questions = new Map(availableQuestions.map(question => [question.id, question]));
+  const drafts = subject.practiceEnabled ? nextExerciseSets(saved, [...questions.keys()]) : [];
+
+  return {
+    enabled: subject.practiceEnabled,
+    questions,
+    drafts,
+    exercises: [
+      ...saved.map(exercise => {
+        const scoredAttempt = exercise.attempts.find(attempt => attempt.attemptResult_attempt.length > 0);
+        const latestResult: ExerciseResult | null = scoredAttempt
+          ? { attemptId: scoredAttempt.id, ...scoredAttempt.attemptResult_attempt[0] }
+          : null;
+        return {
+          id: exercise.id,
+          number: exercise.number,
+          questionIds: exercise.questionIds,
+          available: subject.practiceEnabled && exercise.questionIds.every(id => questions.has(id)),
+          activeAttemptId: exercise.attempts.find(attempt => attempt.status === "ACTIVE")?.id ?? null,
+          latestResult,
+        };
+      }),
+      ...drafts.map(exercise => ({ ...exercise, id: null, available: true, activeAttemptId: null, latestResult: null })),
+    ],
+  };
+}
+
+export async function listPracticeExercises(studentId: string, scope: ExerciseScope): Promise<PracticeExerciseList> {
+  const { exercises } = await readExercises(getDb(), studentId, scope);
+  return {
+    exercises: exercises.map(({ number, questionIds, available, activeAttemptId, latestResult }) => ({
+      number,
+      key: exerciseKey(questionIds),
+      available,
+      activeAttemptId,
+      latestResult,
+    })),
+  };
+}
 
 export async function startOrResumePractice(
   studentId: string,
   input: StartPracticeInput,
 ): Promise<StartPracticeResultDTO> {
+  const schema = process.env.DATABASE_SCHEMA || "public";
   return getDb().$transaction(async (tx) => {
+    const users = tableIdentifier(schema, "users");
+    const subjects = tableIdentifier(schema, "subjects");
+    // Lock the student first, then the subject. Publishing and taxonomy changes
+    // lock the subject as well, so exercise allocation uses one consistent bank.
+    await tx.$queryRaw(Prisma.sql`SELECT id FROM ${users} WHERE id=${studentId}::uuid FOR NO KEY UPDATE`);
     const active = await tx.attempt.findFirst({
-      where: {
-        studentId,
-        status: "ACTIVE",
-        OR: [
-          { kind: "MOCK" },
-          { kind: "PRACTICE", practiceSubjectId: input.subjectId },
-        ],
-      },
-      select: {
-        id: true,
-        kind: true,
-        practiceSubjectId: true,
-        topicId: true,
-      },
+      where: { studentId, status: "ACTIVE" },
+      orderBy: [{ lastActivityAt: "desc" }, { id: "desc" }],
+      select: { id: true, kind: true, practiceSubjectId: true, topicId: true, startedAt: true, practiceExercise: { select: { number: true, questionIds: true } } },
     });
 
+    if (active?.kind === "MOCK") {
+      throw new DomainError("ACTIVE_ATTEMPT_EXISTS", "Finish your current mock assessment before starting an exercise.", 409);
+    }
     if (active) {
-      if (
-        active.kind === "PRACTICE" &&
-        active.practiceSubjectId === input.subjectId &&
-        (active.topicId ?? null) === (input.topicId ?? null)
-      ) {
-        return { attemptId: active.id, resumed: true };
-      }
-      throw new DomainError(
-        "ACTIVE_ATTEMPT_EXISTS",
-        active.kind === "PRACTICE"
-          ? "You already have an unfinished practice session for this subject. Resume it from your overview or submit it before starting another one here."
-          : "You already have an active assessment in progress. Finish it before starting practice.",
-        409,
-      );
+      const matchesScope = active.practiceSubjectId === input.subjectId && active.topicId === (input.topicId ?? null);
+      const matchesExercise = !input.exercise || (active.practiceExercise?.number === input.exercise.number && exerciseKey(active.practiceExercise.questionIds) === input.exercise.key);
+      if (matchesScope && matchesExercise) return { attemptId: active.id, resumed: true };
+    }
+
+    if (input.mistakeRevision) {
+      throw new DomainError("EXERCISE_REQUIRED", "Choose a numbered exercise to practise.", 409);
+    }
+
+    await tx.$queryRaw(Prisma.sql`SELECT id FROM ${subjects} WHERE id=${input.subjectId}::uuid FOR NO KEY UPDATE`);
+    const { enabled, exercises, questions, drafts } = await readExercises(tx, studentId, input);
+    if (!enabled) throw unavailable();
+
+    const exercise = input.exercise
+      ? exercises.find(item => item.number === input.exercise?.number)
+      : exercises.find(item => item.available && !item.latestResult) ?? exercises.find(item => item.available);
+    if (!exercise?.available || (input.exercise && exerciseKey(exercise.questionIds) !== input.exercise.key)) {
+      if (!input.exercise) throw new DomainError("NO_QUESTIONS_AVAILABLE", "There are not enough published questions to start a 10-question exercise.", 404);
+      throw staleExercise();
+    }
+
+    let exerciseId = exercise.id;
+    if (!exerciseId) {
+      const created = await tx.practiceExercise.createManyAndReturn({
+        data: drafts.map(draft => ({
+          ...draft,
+          subjectId: input.subjectId,
+          topicId: input.topicId ?? null,
+        })),
+        select: { id: true, number: true },
+      });
+      exerciseId = created.find(item => item.number === exercise.number)?.id ?? null;
+      if (!exerciseId) throw staleExercise();
     }
 
     const profile = await tx.studentProfile.findUnique({
@@ -56,112 +170,20 @@ export async function startOrResumePractice(
       select: { programmeId: true, university: { select: { name: true } }, semester: true },
     });
 
-    const subject = await tx.subject.findUnique({
-      where: { id: input.subjectId },
-      select: { id: true, lifecycle: true, practiceEnabled: true, nextSequence: true },
-    });
-
-    if (!subject || subject.lifecycle !== "ACTIVE" || !subject.practiceEnabled) {
-      throw new DomainError(
-        "SUBJECT_UNAVAILABLE",
-        "Practice is not enabled for this subject",
-        404,
-      );
-    }
-
-    let questionIds: string[] = [];
-
-    if (input.mistakeRevision) {
-      const mistakes = await tx.studentQuestionProgress.findMany({
-        where: {
-          studentId,
-          subjectId: input.subjectId,
-          lastOutcome: { in: ["INCORRECT", "SKIPPED"] },
-        },
-        orderBy: { lastFinalizedAt: "asc" },
-        take: PRACTICE_BATCH_SIZE,
-        select: { questionId: true },
+    // Only discard once the replacement can start. Both changes roll back if assignment fails.
+    if (active) {
+      const now = new Date(Math.max(Date.now(), active.startedAt.getTime()));
+      const discarded = await tx.attempt.updateMany({
+        where: { id: active.id, studentId, kind: "PRACTICE", status: "ACTIVE" },
+        data: { status: "ABANDONED", finalizedAt: now, lastActivityAt: now },
       });
-      questionIds = mistakes.map((m) => m.questionId);
-      if (questionIds.length === 0) {
-        throw new DomainError("NO_QUESTIONS_AVAILABLE", "No mistakes or skipped questions found to revise", 404);
-      }
-    }
-
-    const questionWhere = {
-      subjectId: input.subjectId,
-      ...(input.topicId ? { topicId: input.topicId } : {}),
-      ...(input.mistakeRevision ? { id: { in: questionIds } } : {}),
-      status: "PUBLISHED" as const,
-      visibility: "PRACTICE" as const,
-      currentPublishedVersionId: { not: null },
-      ...(input.mode === "SEQUENTIAL" && !input.mistakeRevision
-        ? {
-            studentQuestionProgress_question: {
-              none: { studentId, covered: true },
-            },
-          }
-        : {}),
-    };
-    const candidateOrder = [
-      { practiceSequence: "asc" as const },
-      { createdAt: "asc" as const },
-      { id: "asc" as const },
-    ];
-    let candidates: { id: string; topicId: string | null; currentPublishedVersionId: string | null }[];
-    if (input.mode === "RANDOM" && !input.mistakeRevision) {
-      // Rotate through the indexed append-only practice sequence. This avoids
-      // sorting the whole bank with ORDER BY random(); at most two small index
-      // range reads produce a batch, including when the random pivot is near
-      // the end of the subject's sequence.
-      const pivot = randomInt(Math.max(1, subject.nextSequence - 1)) + 1;
-      const readRange = (operator: ">=" | "<", limit: number) => tx.$queryRaw<typeof candidates>(Prisma.sql`
-        SELECT id, topic_id AS "topicId", current_published_version_id AS "currentPublishedVersionId"
-        FROM questions
-        WHERE subject_id = ${input.subjectId}::uuid
-          ${input.topicId ? Prisma.sql`AND topic_id = ${input.topicId}::uuid` : Prisma.empty}
-          AND practice_sequence ${Prisma.raw(operator)} ${pivot}
-          AND status = 'PUBLISHED' AND visibility = 'PRACTICE'
-          AND current_published_version_id IS NOT NULL
-        ORDER BY practice_sequence ASC, id ASC
-        LIMIT ${limit}
-      `);
-      candidates = await readRange(">=", PRACTICE_BATCH_SIZE);
-      if (candidates.length < PRACTICE_BATCH_SIZE) {
-        candidates.push(...await readRange("<", PRACTICE_BATCH_SIZE - candidates.length));
-      }
-    } else if (input.mode === "RANDOM") {
-      // Revision has at most one candidate per recent mistake, so sorting that
-      // bounded set is cheap and preserves a random revision order.
-      candidates = await tx.question.findMany({
-        where: questionWhere,
-        orderBy: { practiceSequence: "asc" },
-        select: { id: true, topicId: true, currentPublishedVersionId: true },
-      });
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = randomInt(i + 1);
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-      }
-    } else {
-      candidates = await tx.question.findMany({
-          where: questionWhere,
-          orderBy: candidateOrder,
-          take: PRACTICE_BATCH_SIZE,
-          select: { id: true, topicId: true, currentPublishedVersionId: true },
+      if (discarded.count > 0) {
+        await tx.assessmentLease.updateMany({
+          where: { attemptId: active.id, studentId, revokedAt: null },
+          data: { revokedAt: now },
         });
+      }
     }
-
-    if (candidates.length === 0) {
-      throw new DomainError(
-        "NO_QUESTIONS_AVAILABLE",
-        input.mistakeRevision
-          ? "No mistakes or skipped questions found to revise"
-          : "No unattempted practice questions available for this selection",
-        404,
-      );
-    }
-
-    const selected = input.mode === "RANDOM" ? candidates : candidates.slice(0, PRACTICE_BATCH_SIZE);
 
     const attempt = await tx.attempt.create({
       data: {
@@ -170,11 +192,12 @@ export async function startOrResumePractice(
         status: "ACTIVE",
         practiceSubjectId: input.subjectId,
         topicId: input.topicId ?? null,
-        mode: input.mode,
+        practiceExerciseId: exerciseId,
+        mode: "SEQUENTIAL",
         programmeIdAtStart: profile?.programmeId ?? null,
         universityAtStart: profile?.university.name ?? null,
         semesterAtStart: profile?.semester ?? null,
-        assignedCount: selected.length,
+        assignedCount: EXERCISE_SIZE,
         policyVersion: "1.0",
         policySnapshot: { maxIncidents: 3 },
       },
@@ -182,19 +205,25 @@ export async function startOrResumePractice(
     });
 
     await tx.attemptItem.createMany({
-      data: selected.map((q, index) => ({
-        attemptId: attempt.id,
-        position: index + 1,
-        questionVersionId: q.currentPublishedVersionId!,
-        questionId: q.id,
-        subjectIdAtStart: input.subjectId,
-        topicIdAtStart: q.topicId,
-      })),
+      data: exercise.questionIds.map((id, index) => {
+        const question = questions.get(id);
+        if (!question?.currentPublishedVersionId) throw staleExercise();
+        return {
+          attemptId: attempt.id,
+          position: index + 1,
+          questionVersionId: question.currentPublishedVersionId,
+          questionId: id,
+          subjectIdAtStart: input.subjectId,
+          topicIdAtStart: question.topicId,
+        };
+      }),
     });
 
     return { attemptId: attempt.id, resumed: false };
-  });
+  }, { timeout: 20000 });
 }
+
+
 
 export async function getPracticeReview(
   studentId: string,
@@ -205,6 +234,7 @@ export async function getPracticeReview(
     select: {
       id: true,
       practiceSubjectId: true,
+      practiceExercise: { select: { number: true } },
       mode: true,
       status: true,
       attemptResult_attempt: {
@@ -248,6 +278,9 @@ export async function getPracticeReview(
   if (!attempt) {
     throw new DomainError("NOT_FOUND", "Practice attempt not found", 404);
   }
+  if (attempt.status === "ABANDONED") {
+    throw new DomainError("ATTEMPT_DISCARDED", "This practice attempt was discarded without a score.", 409);
+  }
   if (attempt.status === "ACTIVE" || attempt.attemptResult_attempt.length === 0) {
     throw new DomainError(
       "ATTEMPT_NOT_FINALIZED",
@@ -261,6 +294,7 @@ export async function getPracticeReview(
   return {
     attemptId: attempt.id,
     subjectId: attempt.practiceSubjectId,
+    exerciseNumber: attempt.practiceExercise?.number ?? null,
     mode: attempt.mode,
     status: attempt.status,
     correctCount: result.correctCount,

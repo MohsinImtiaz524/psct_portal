@@ -1,23 +1,23 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { apiRequest } from "@/lib/api-client";
+import { ApiError, apiRequest } from "@/lib/api-client";
 import type { PendingPractice, StudentCatalogue, StudentSubjectDetail } from "../contracts";
 import { PageHeader } from "@/components/shared/page-header";
 import { SearchField } from "@/components/shared/search-field";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DataTable } from "@/components/shared/data-table";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { AsyncButton } from "@/components/feedback/async-button";
+import { EXERCISE_SIZE, type PracticeExerciseList, type StartPracticeResultDTO } from "@/modules/practice/contracts";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState, EmptyState } from "@/components/feedback/states";
 import { Notice } from "@/components/feedback/notice";
 import { BookOpen, Box, Brain, Calculator, CircleHelp, Cpu, Database, Globe2, Laptop, Network, Settings, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouteFeedbackState } from "@/hooks/route-feedback";
-import { AssessmentPrecheck } from "@/modules/assessment/components/AssessmentPrecheck";
+import { AsyncButton } from "@/components/feedback/async-button";
 import { DailyStudyReminder } from "./daily-study-reminder";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -74,55 +74,125 @@ export function StudentWorkspace({ userId }: { userId: string }) {
 
 export function StudentSubjectWorkspace({ userId, id }: { userId: string; id: string }) {
   const router = useRouter();
-  const [startingTarget, setStartingTarget] = useState<string | null>(null);
-  const [confirmStart, setConfirmStart] = useState(false);
+  const queryClient = useQueryClient();
+  const [exerciseOpen, setExerciseOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<{ id: string; name: string } | null>(null);
-  const [resumeAttemptId, setResumeAttemptId] = useState<string | null>(null);
+  const [startingExercise, setStartingExercise] = useState<number | null>(null);
   const [startError, setStartError] = useRouteFeedbackState<string | null>(null);
   const filters = useFilters();
   const query = useQuery({ queryKey: ["student-dashboard", userId, "subject", id, filters.query], queryFn: () => apiRequest<StudentSubjectDetail>(`/api/v1/student/subjects/${id}?${filters.query}`), placeholderData: keepPreviousData });
   const pendingPractices = useQuery({ queryKey: ["student-dashboard", userId, "pending-practices"], queryFn: () => apiRequest<PendingPractice[]>("/api/v1/student/practice/pending") });
+  const exerciseParams = new URLSearchParams({ subjectId: id });
+  if (selectedTopic) exerciseParams.set("topicId", selectedTopic.id);
+  const exerciseQuery = useQuery({
+    queryKey: ["practice-exercises", userId, id, selectedTopic?.id ?? null],
+    queryFn: () => apiRequest<PracticeExerciseList>(`/api/v1/student/practice/exercises?${exerciseParams}`),
+    enabled: exerciseOpen,
+  });
+
   if (query.isPending) return <LoadingState label="Loading subject topics" />;
-  if (query.isError || !query.data) return <ErrorState title="Subject unavailable" description="It may have been archived or its content is unavailable. Retry or return to your subjects." onRetry={() => void query.refetch()} action={<div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => void query.refetch()}>Retry</Button><Link className={buttonVariants({ variant: "outline" })} href="/subjects">Back to subjects</Link></div>} />;
+  if (query.isError || !query.data) {
+    return <ErrorState title="Subject unavailable" description="It may have been archived or its content is unavailable. Retry or return to your subjects." onRetry={() => void query.refetch()} action={<Link className={buttonVariants({ variant: "outline" })} href="/subjects">Back to subjects</Link>} />;
+  }
+
   const { subject, topics, total, page, limit } = query.data;
+  const exerciseScopeName = selectedTopic?.name ?? subject.name;
+  const unlistedPractice = pendingPractices.data?.find(practice => practice.subjectId === id
+    && practice.topicId === (selectedTopic?.id ?? null)
+    && !exerciseQuery.data?.exercises.some(exercise => exercise.activeAttemptId === practice.attemptId));
 
-  const pendingForSubject = pendingPractices.data?.find((practice) => practice.subjectId === id && practice.topicId === null);
-  const pendingForTopic = (topicId: string) => pendingPractices.data?.find((practice) => practice.subjectId === id && practice.topicId === topicId);
-
-  async function handleStartPractice() {
+  function openExercises(topic: { id: string; name: string } | null) {
+    setSelectedTopic(topic);
     setStartError(null);
-    const target = selectedTopic?.id ?? "subject";
-    setStartingTarget(target);
+    setExerciseOpen(true);
+  }
+
+  async function startExercise(exercise: { number: number; key: string }) {
+    if (startingExercise !== null) return;
+    setStartingExercise(exercise.number);
+    setStartError(null);
     try {
-      const res = await apiRequest<{ attemptId: string; resumed: boolean }>("/api/v1/student/practice/start", {
+      const result = await apiRequest<StartPracticeResultDTO>("/api/v1/student/practice/start", {
         subjectId: id,
         ...(selectedTopic ? { topicId: selectedTopic.id } : {}),
-        mode: "RANDOM",
+        exercise,
       });
-      try { sessionStorage.setItem(`nsct-practice-confirmed:${res.attemptId}`, "yes"); } catch { /* The next screen can still show its safety precheck. */ }
-      setConfirmStart(false);
-      router.push(`/practice/${res.attemptId}`);
-    } catch (err) {
-      setStartError(err instanceof Error ? err.message : "Could not start practice.");
+      void queryClient.invalidateQueries({ queryKey: ["practice-exercises", userId] });
+      void queryClient.invalidateQueries({ queryKey: ["student-dashboard", userId, "pending-practices"] });
+      void queryClient.invalidateQueries({ queryKey: ["arena-pending-practice"] });
+      setExerciseOpen(false);
+      router.push(`/practice/${result.attemptId}`);
+    } catch (error) {
+      setStartError(error instanceof Error ? error.message : "Could not start the exercise.");
+      if (error instanceof ApiError && error.code === "EXERCISE_UNAVAILABLE") void exerciseQuery.refetch();
     } finally {
-      setStartingTarget(null);
+      setStartingExercise(null);
     }
   }
 
-  return <div className="space-y-6"><Link href="/subjects" className="text-sm underline">Back to subjects</Link><PageHeader title={subject.name} description={`${subject.code} · ${subject.publishedCount} published practice questions`} actions={subject.practiceEnabled && subject.publishedCount > 0 ? <AsyncButton pending={startingTarget === "subject"} disabled={Boolean(startingTarget) && startingTarget !== "subject"} pendingLabel="Starting practice..." onClick={() => { setSelectedTopic(null); setResumeAttemptId(pendingForSubject?.attemptId ?? null); setConfirmStart(true); }}>{pendingForSubject ? "Resume Subject Practice" : "Practice All Topics"}</AsyncButton> : undefined} /><div className="flex flex-wrap gap-2">{subject.classification && <StatusBadge tone="info">{subject.classification === "CORE" ? "Shared core" : "Domain"}</StatusBadge>}<StatusBadge tone={subject.practiceEnabled ? "success" : "warning"}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</StatusBadge></div>
-    <Dialog open={confirmStart} onOpenChange={setConfirmStart}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="sr-only">
-          <DialogTitle>{resumeAttemptId ? "Resume Practice Session" : selectedTopic ? `Practice: ${selectedTopic.name}` : "Practice Session"}</DialogTitle>
-          <DialogDescription>{resumeAttemptId ? "Continue your saved practice." : "Start a 10-question practice session."}</DialogDescription>
-        </DialogHeader>
-        <AssessmentPrecheck title={resumeAttemptId ? "Resume Practice Session" : selectedTopic ? `Practice: ${selectedTopic.name}` : "Practice Session"} practiceMode dialogMode isResume={Boolean(resumeAttemptId)} description={resumeAttemptId ? "Your saved answers are waiting. Continue this session from where you left off." : `This will start a 10-question session${selectedTopic ? ` from ${selectedTopic.name}` : " across all topics"}. Your answers are saved and scored on the server.`} onCancel={() => setConfirmStart(false)} onStart={handleStartPractice} />
-      </DialogContent>
-    </Dialog>
-    {startError && <Notice tone="error" title="Could not start practice">{startError}</Notice>}
-    {!subject.practiceEnabled && <Notice title="Practice is disabled">You can browse the topic list. New sessions are unavailable for this subject.</Notice>}
-    {subject.publishedCount === 0 && <Notice title="Questions are not published yet">Topics are listed below. Practice content will become available after publication.</Notice>}
-    <SearchField label="Search topics" value={filters.search} onValueChange={value => filters.change("search", value)} />
-    <section aria-label="Subject topics" aria-busy={query.isFetching} className="space-y-4"><h2 className="text-section font-semibold">Topics</h2>{query.isFetching && <p role="status" className="text-sm text-muted-foreground">Updating topics...</p>}<DataTable label="Topics" rows={topics} total={total} page={page} limit={limit} onPage={value => filters.change("page", String(value))} columns={[{ key: "name", title: "Topic", render: topic => <div><p className="font-medium">{topic.name}</p><p className="text-xs text-muted-foreground">{topic.code}</p></div> }, { key: "count", title: "Published questions", render: topic => topic.publishedCount }, { key: "practice", title: "Practice", render: topic => topic.publishedCount > 0 && subject.practiceEnabled ? <AsyncButton pending={startingTarget === topic.id} disabled={Boolean(startingTarget) && startingTarget !== topic.id} pendingLabel="Starting..." onClick={() => { const pending = pendingForTopic(topic.id); setSelectedTopic({ id: topic.id, name: topic.name }); setResumeAttemptId(pending?.attemptId ?? null); setConfirmStart(true); }}>{pendingForTopic(topic.id) ? "Resume" : "Play"}</AsyncButton> : <span className="text-sm text-muted-foreground">Unavailable</span> }]} /></section>
-  </div>;
+  return (
+    <div className="space-y-6">
+      <Link href="/subjects" className="text-sm underline">Back to subjects</Link>
+      <PageHeader
+        title={subject.name}
+        description={`${subject.code} · ${subject.publishedCount} published practice questions`}
+        actions={<Button onClick={() => openExercises(null)}>Subject exercises</Button>}
+      />
+      <div className="flex flex-wrap gap-2">
+        {subject.classification && <StatusBadge tone="info">{subject.classification === "CORE" ? "Shared core" : "Domain"}</StatusBadge>}
+        <StatusBadge tone={subject.practiceEnabled ? "success" : "warning"}>{subject.practiceEnabled ? "Practice enabled" : "Practice disabled"}</StatusBadge>
+      </div>
+      <Dialog open={exerciseOpen} onOpenChange={setExerciseOpen}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Practice exercises</DialogTitle>
+            <DialogDescription>{exerciseScopeName}</DialogDescription>
+          </DialogHeader>
+          {startError && <Notice tone="warning" title="Could not start exercise">{startError}</Notice>}
+          {!!pendingPractices.data?.length && <p className="text-sm text-muted-foreground">Starting a different exercise discards your unfinished practice.</p>}
+          {unlistedPractice && !exerciseQuery.isPending && <Link className={buttonVariants({ variant: "outline" })} href={`/practice/${unlistedPractice.attemptId}`}>Resume unfinished practice</Link>}
+          {exerciseQuery.isPending ? <LoadingState label="Loading exercises" /> : exerciseQuery.isError ? (
+            <ErrorState title="Exercises could not load" description="Try loading this exercise list again." onRetry={() => void exerciseQuery.refetch()} />
+          ) : exerciseQuery.data.exercises.length === 0 ? (
+            <EmptyState title="No exercises available" description={subject.practiceEnabled ? `An exercise becomes available when there are ${EXERCISE_SIZE} published questions for this selection.` : "Practice is disabled for this subject."} />
+          ) : (
+            <ul className="space-y-2">
+              {exerciseQuery.data.exercises.map(exercise => (
+                <li key={exercise.number} className="flex flex-wrap items-center justify-between gap-3 rounded-control border p-3">
+                  <div>
+                    <p className="font-medium">Exercise {exercise.number}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {exercise.latestResult ? `Last score ${exercise.latestResult.correctCount}/${EXERCISE_SIZE} · ${exercise.latestResult.incorrectCount + exercise.latestResult.skippedCount} marks missed` : `${EXERCISE_SIZE} questions`}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {exercise.latestResult && <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/practice/${exercise.latestResult.attemptId}`}>Review</Link>}
+                    {exercise.activeAttemptId ? (
+                      <Link className={buttonVariants({ size: "sm" })} href={`/practice/${exercise.activeAttemptId}`}>Resume</Link>
+                    ) : exercise.available ? (
+                      <AsyncButton size="sm" pending={startingExercise === exercise.number} disabled={startingExercise !== null} pendingLabel="Starting..." onClick={() => void startExercise({ number: exercise.number, key: exercise.key })}>{exercise.latestResult ? "Retry" : "Start"}</AsyncButton>
+                    ) : <span className="text-sm text-muted-foreground">Unavailable</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+      {!subject.practiceEnabled && <Notice title="Practice is disabled">You can review completed practice from your <Link href="/history" className="underline">history</Link>.</Notice>}
+      {subject.practiceEnabled && <section aria-label="Subject topics" aria-busy={query.isFetching} className="space-y-4">
+        <h2 className="text-section font-semibold">Topics</h2>
+        <SearchField label="Search topics" value={filters.search} onValueChange={value => filters.change("search", value)} />
+        {query.isFetching && <p role="status" className="text-sm text-muted-foreground">Updating topics...</p>}
+        {total === 0 ? <EmptyState
+          title={filters.search ? "No topics match your search" : "No topics with published questions"}
+          description={filters.search ? "Try another topic name or code." : "Topics will appear here when practice questions are published."}
+        /> : <DataTable label="Topics" rows={topics} total={total} page={page} limit={limit} onPage={value => filters.change("page", String(value))} columns={[
+          { key: "name", title: "Topic", render: topic => <div><p className="font-medium">{topic.name}</p><p className="text-xs text-muted-foreground">{topic.code}</p></div> },
+          { key: "count", title: "Available questions", render: topic => topic.publishedCount },
+          { key: "practice", title: "Practice", render: topic => <Button size="sm" variant="outline" onClick={() => openExercises(topic)}>Exercises</Button> },
+        ]} />}
+      </section>}
+    </div>
+  );
 }

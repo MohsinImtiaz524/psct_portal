@@ -1,20 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Flag, ChevronLeft, ChevronRight, CheckCircle2, XCircle, MinusCircle, Flame } from "lucide-react";
-import type { Option, SignalType } from "@/generated/prisma/client";
-import { apiRequest } from "@/lib/api-client";
+import type { Option } from "@/generated/prisma/client";
+import { ApiError, apiRequest } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { AsyncButton } from "@/components/feedback/async-button";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { ErrorState } from "@/components/feedback/states";
 import { Notice } from "@/components/feedback/notice";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { AssessmentPrecheck } from "@/modules/assessment/components/AssessmentPrecheck";
-import { BrowserGuard } from "@/modules/assessment/components/BrowserGuard";
 import type { AssessmentAttemptDTO, FinalizeAttemptResultDTO, LeaseStateDTO } from "@/modules/assessment/contracts";
 import type { PracticeReviewDTO } from "@/modules/practice/contracts";
 import type { StudentStreakDTO } from "@/modules/student-analytics/contracts";
@@ -24,10 +22,16 @@ import { toast } from "sonner";
 import { ARENA_BADGES, type ArenaBadgeCode } from "@/modules/arena/badges";
 import { ArenaBadgeArt } from "@/modules/arena/components/ArenaBadgeArt";
 
+function claimPracticeLease(attemptId: string) {
+  return apiRequest<LeaseStateDTO>(`/api/v1/student/attempts/${attemptId}/lease`, {
+    ownerInstanceId: `practice-${crypto.randomUUID()}`,
+  });
+}
+
 export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [phase, setPhase] = useState<"loading" | "precheck" | "active" | "review" | "error">("loading");
+  const [phase, setPhase] = useState<"loading" | "active" | "review" | "discarded" | "error">("loading");
   const [attempt, setAttempt] = useState<AssessmentAttemptDTO | null>(null);
   const [lease, setLease] = useState<LeaseStateDTO | null>(null);
   const [review, setReview] = useState<PracticeReviewDTO | null>(null);
@@ -40,12 +44,16 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useRouteFeedbackState<string | null>(null);
   const [error, setError] = useRouteFeedbackState<string | null>(null);
+  const questionPanelRef = useRef<HTMLDivElement>(null);
+  const answerPanelRef = useRef<HTMLDivElement>(null);
 
-  const exitFullscreen = useCallback(async () => {
-    if (document.fullscreenElement && document.exitFullscreen) {
-      await document.exitFullscreen().catch(() => undefined);
-    }
-  }, []);
+  useEffect(() => {
+    questionPanelRef.current?.scrollTo(0, 0);
+    answerPanelRef.current?.scrollTo(0, 0);
+  }, [currentIndex]);
+
+
+  const showDiscarded = useCallback(() => setPhase("discarded"), []);
 
   const loadReview = useCallback(async () => {
     const data = await apiRequest<PracticeReviewDTO>(
@@ -53,21 +61,20 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     );
     setReview(data);
     setPhase("review");
-    await exitFullscreen();
-  }, [attemptId, exitFullscreen]);
+  }, [attemptId]);
 
   const handleStart = useCallback(async () => {
     setError(null);
-    const ownerInstanceId = `practice-${crypto.randomUUID()}`;
-    const leaseData = await apiRequest<LeaseStateDTO>(
-      `/api/v1/student/attempts/${attemptId}/lease`,
-      { ownerInstanceId },
-    );
+    const leaseData = await claimPracticeLease(attemptId);
 
     const attemptData = await apiRequest<AssessmentAttemptDTO>(
       `/api/v1/student/attempts/${attemptId}`,
     );
 
+    if (attemptData.status === "ABANDONED") {
+      showDiscarded();
+      return;
+    }
     if (attemptData.status !== "ACTIVE") {
       await loadReview();
       return;
@@ -85,33 +92,29 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     setAnswers(initialAnswers);
     setFlagged(initialFlagged);
     setPhase("active");
-  }, [attemptId, loadReview, setError]);
+  }, [attemptId, loadReview, setError, showDiscarded]);
 
   const checkExistingAttempt = useCallback(async () => {
     try {
       const existing = await apiRequest<AssessmentAttemptDTO>(`/api/v1/student/attempts/${attemptId}`);
+      if (existing.status === "ABANDONED") {
+        showDiscarded();
+        return;
+      }
       if (existing.status === "ACTIVE") {
-        let alreadyConfirmed = false;
-        try {
-          const key = `nsct-practice-confirmed:${attemptId}`;
-          alreadyConfirmed = sessionStorage.getItem(key) === "yes";
-          if (alreadyConfirmed) sessionStorage.removeItem(key);
-        } catch {
-          // Keep the precheck if confirmation state is unavailable.
-        }
-        if (alreadyConfirmed) {
-          await handleStart();
-          return;
-        }
-        setPhase("precheck");
+        await handleStart();
         return;
       }
       await loadReview();
     } catch (err) {
+      if (err instanceof ApiError && err.code === "ATTEMPT_DISCARDED") {
+        showDiscarded();
+        return;
+      }
       setError(err instanceof Error ? err.message : "Could not load this saved submission.");
       setPhase("error");
     }
-  }, [attemptId, handleStart, loadReview, setError]);
+  }, [attemptId, handleStart, loadReview, setError, showDiscarded]);
 
   const loadExistingAttempt = useCallback(async () => {
     setPhase("loading");
@@ -123,35 +126,6 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     const timer = window.setTimeout(() => { void checkExistingAttempt(); }, 0);
     return () => window.clearTimeout(timer);
   }, [checkExistingAttempt]);
-
-  const handleIncident = useCallback(
-    async (signalType: SignalType) => {
-      if (!lease || phase !== "active") return;
-      try {
-        const res = await fetch(`/api/v1/student/attempts/${attemptId}/incidents`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            leaseToken: lease.leaseToken,
-            incidentId: crypto.randomUUID(),
-            signalType,
-            clientObservedAt: new Date().toISOString(),
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.terminated) {
-            await loadReview();
-          } else {
-            setNotice(`Integrity notice: ${signalType.replaceAll("_", " ").toLowerCase()} recorded.`);
-          }
-        }
-      } catch {
-        // Ignore transient network errors for background incident telemetry
-      }
-    },
-    [attemptId, lease, loadReview, phase, setNotice],
-  );
 
   async function saveCurrentProgress(): Promise<boolean> {
     if (!attempt || !lease) return false;
@@ -176,6 +150,10 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
       setNotice("Progress saved.");
       return true;
     } catch (err) {
+      if (err instanceof ApiError && err.code === "ATTEMPT_DISCARDED") {
+        showDiscarded();
+        return false;
+      }
       setError(err instanceof Error ? err.message : "Failed to save answers.");
       return false;
     } finally {
@@ -193,14 +171,20 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         selectedOption: answers[item.id] ?? null,
         flagged: flagged[item.id] ?? false,
       }));
-      const result = await apiRequest<FinalizeAttemptResultDTO>(
+      const submit = (leaseToken: string) => apiRequest<FinalizeAttemptResultDTO>(
         `/api/v1/student/attempts/${attemptId}/finalize`,
         {
-          leaseToken: lease.leaseToken,
+          leaseToken,
           idempotencyKey: `finalize-${attemptId}`,
           items,
         },
       );
+      const result = await submit(lease.leaseToken).catch(async (error: unknown) => {
+        if (!(error instanceof ApiError) || error.code !== "LEASE_EXPIRED") throw error;
+        const renewedLease = await claimPracticeLease(attemptId);
+        setLease(renewedLease);
+        return submit(renewedLease.leaseToken);
+      });
       if (result.arena) {
         if (result.arena.xpEarned > 0) {
           toast.success(`+${result.arena.xpEarned} XP earned!`, {
@@ -234,6 +218,8 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         queryClient.invalidateQueries({ queryKey: ["student-analytics"] }),
         queryClient.invalidateQueries({ queryKey: ["arena-overview"] }),
         queryClient.invalidateQueries({ queryKey: ["arena-pending-practice"] }),
+        queryClient.invalidateQueries({ queryKey: ["practice-exercises"] }),
+        queryClient.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === "student-dashboard" && queryKey[2] === "pending-practices" }),
       ]);
       if (result.streakDayEarned) {
         try {
@@ -245,6 +231,10 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
       }
       await loadReview();
     } catch (err) {
+      if (err instanceof ApiError && err.code === "ATTEMPT_DISCARDED") {
+        showDiscarded();
+        return;
+      }
       setError(err instanceof Error ? err.message : "Failed to submit practice set.");
     } finally {
       setSubmitting(false);
@@ -252,27 +242,23 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   }
 
   if (phase === "loading") return <LoadingState label="Loading saved submission" />;
+  if (phase === "discarded") {
+    return (
+      <Notice title="Practice discarded">
+        <p>This unfinished attempt ended without a score.</p>
+        <Link href="/subjects" className="underline">Browse exercises</Link>
+      </Notice>
+    );
+  }
 
   if (phase === "error") {
     return <ErrorState title="Submission unavailable" description={error || "Could not load this saved submission. No new attempt was started."} onRetry={() => void loadExistingAttempt()} />;
   }
 
-  if (phase === "precheck") {
-    return (
-      <div className="py-6">
-        <AssessmentPrecheck
-          title="Practice Session"
-          description="Complete this 10-question practice set. Your answers are saved and scored on the server."
-          onStart={handleStart}
-        />
-      </div>
-    );
-  }
-
   if (phase === "review") {
     if (!review) return <LoadingState label="Loading practice review" />;
     return (
-      <div className="space-y-6">
+      <div className="mx-auto w-full max-w-5xl space-y-6 sm:px-4 lg:px-8">
         <BadgeCelebrationDialog
           badgeCode={badgeCelebrations[0]}
           onClose={() => setBadgeCelebrations((current) => current.slice(1))}
@@ -283,10 +269,11 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         />
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-foreground/20 bg-brand-lime/45 p-6 shadow-feature dark:border-border dark:bg-card">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Practice Results</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{review.exerciseNumber ? `Exercise ${review.exerciseNumber} Results` : "Practice Results"}</h1>
             <p className="mt-1 text-sm text-foreground/80 dark:text-muted-foreground">
               Score: <span className="font-semibold tabular-nums text-foreground">{review.correctCount} / {review.assignedCount}</span> · Correct: {review.correctCount} · Incorrect: {review.incorrectCount} · Skipped: {review.skippedCount}
             </p>
+            {review.exerciseNumber && <p className="mt-1 text-sm text-foreground/80 dark:text-muted-foreground">{review.correctCount} marks gained and {review.incorrectCount + review.skippedCount} marks missed</p>}
           </div>
           <Button
             variant="default"
@@ -371,128 +358,105 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const isFlagged = flagged[currentItem.id] ?? false;
 
   return (
-    <div className="space-y-5">
-      <BrowserGuard active={phase === "active"} onIncident={handleIncident} />
+    <div className="flex flex-col gap-3 lg:h-[var(--practice-workspace-height)]">
+      {(notice || error) && (
+        <div className="shrink-0 space-y-1">
+          {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </div>
+      )}
 
-      {notice ? <Notice tone="info" title="Session notice">{notice}</Notice> : null}
-      {error ? <Notice tone="error" title="Error">{error}</Notice> : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-subtle">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="grid min-w-0 gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[auto_minmax(0,1.1fr)_minmax(0,1fr)]">
+        <nav aria-label="Question numbers" className="flex max-w-full flex-wrap items-start gap-1 rounded-surface border bg-card p-2 lg:min-h-0 lg:flex-nowrap lg:flex-col lg:overflow-y-auto">
           {attempt.items.map((item, idx) => {
-            const answered = Boolean(answers[item.id]);
             const isCurrent = idx === currentIndex;
+            const answered = Boolean(answers[item.id]);
             return (
-              <button
+              <Button
                 key={item.id}
                 type="button"
+                size="icon-sm"
+                variant={isCurrent ? "default" : answered ? "secondary" : "outline"}
+                aria-current={isCurrent ? "step" : undefined}
+                aria-label={`Question ${item.position}, ${answered ? "answered" : "unanswered"}${flagged[item.id] ? ", flagged" : ""}`}
+                className="shrink-0 tabular-nums"
                 onClick={() => setCurrentIndex(idx)}
-                className={`h-8 w-8 rounded-lg border text-xs font-semibold transition ${
-                  isCurrent
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : answered
-                      ? "border-foreground/15 bg-secondary text-secondary-foreground dark:border-primary/30"
-                      : "border-border bg-muted text-muted-foreground hover:bg-muted/70"
-                }`}
               >
-                {idx + 1}
-              </button>
+                {item.position}
+              </Button>
             );
           })}
-        </div>
-        <div className="flex items-center gap-2">
-          <AsyncButton type="button" variant="outline" pending={saving} pendingLabel="Saving answers..." onClick={saveCurrentProgress}>
-            Save
-          </AsyncButton>
-        </div>
-      </div>
+        </nav>
 
-      <div className="space-y-5 rounded-2xl border border-foreground/20 bg-card p-5 shadow-feature sm:p-7 dark:border-border">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Question {currentItem.position} of {attempt.assignedCount}
-            </h2>
+        <section aria-labelledby="practice-question" className="flex min-w-0 flex-col overflow-hidden rounded-surface border bg-card shadow-subtle">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
+            <h2 id="practice-question" className="text-sm font-semibold">Question {currentItem.position} of {attempt.assignedCount}</h2>
             <Button
               type="button"
               variant={isFlagged ? "secondary" : "outline"}
               size="sm"
-              onClick={() => setFlagged((prev) => ({ ...prev, [currentItem.id]: !isFlagged }))}
+              aria-pressed={isFlagged}
+              onClick={() => setFlagged(prev => ({ ...prev, [currentItem.id]: !isFlagged }))}
             >
-              <Flag className="mr-1.5 h-3.5 w-3.5" />
+              <Flag className="size-3.5" aria-hidden="true" />
               {isFlagged ? "Flagged" : "Flag"}
             </Button>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-            <div className="h-full rounded-full bg-brand-green transition-[width] duration-300" style={{ width: `${((currentIndex + 1) / attempt.assignedCount) * 100}%` }} />
-          </div>
-        </div>
-
-        <div className="space-y-3"><p className="whitespace-pre-wrap text-lg font-medium leading-relaxed tracking-tight">{currentItem.stem}</p>{currentItem.codeText && <pre tabIndex={0} aria-label={`Code example${currentItem.codeLanguage ? ` (${currentItem.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control border border-border bg-muted p-4 text-sm"><code>{currentItem.codeText}</code></pre>}</div>
-
-        <div className="space-y-2.5">
-          {(["A", "B", "C", "D"] as const).map((opt) => {
-            const text = currentItem[`option${opt}`];
-            const active = selected === opt;
-            return (
-              <button
-                key={opt}
-                type="button"
-                onClick={() => {
-                  setAnswers((prev) => ({ ...prev, [currentItem.id]: opt }));
-                  if (currentIndex < attempt.items.length - 1) {
-                    setCurrentIndex((i) => Math.min(attempt.items.length - 1, i + 1));
-                  }
-                }}
-                className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left text-sm transition sm:text-base ${
-                  active
-                    ? "border-foreground/30 bg-secondary font-medium text-secondary-foreground dark:border-primary/40"
-                    : "border-border bg-background/60 hover:border-brand-lavender hover:bg-brand-lavender/20"
-                }`}
-              >
-                <span className={`grid size-7 shrink-0 place-items-center rounded-md border text-xs font-bold ${active ? "border-foreground/25 bg-card text-foreground dark:bg-primary dark:text-primary-foreground" : "border-border bg-muted text-foreground"}`}>{opt}</span>
-                <span>{text}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={currentIndex === 0}
-            onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-            className="w-full sm:w-auto"
-          >
-            <ChevronLeft className="mr-1 h-4 w-4" />
-            Previous
-          </Button>
-          {currentIndex === attempt.items.length - 1 ? (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <AsyncButton
-                type="button"
-                variant="outline"
-                pending={saving}
-                pendingLabel="Saving answers..."
-                onClick={saveCurrentProgress}
-                className="w-full sm:w-auto"
-              >
-                Save
-              </AsyncButton>
-              <AsyncButton type="button" pending={submitting} pendingLabel="Submitting practice..." onClick={handleSubmit} className="w-full sm:w-auto">
-                Save &amp; Submit
-              </AsyncButton>
+          <div ref={questionPanelRef} tabIndex={0} aria-label="Question text and code" className="min-h-0 p-4 focus-visible:outline-ring focus-visible:outline-offset-[-2px] lg:flex lg:flex-1 lg:flex-col lg:overflow-y-auto">
+            <div className="space-y-4 lg:my-auto lg:shrink-0">
+              <p className="whitespace-pre-wrap wrap-anywhere text-base font-medium leading-relaxed">{currentItem.stem}</p>
+              {currentItem.codeText && (
+                <pre tabIndex={0} aria-label={`Code example${currentItem.codeLanguage ? ` (${currentItem.codeLanguage})` : ""}`} className="max-w-full overflow-x-auto rounded-control border bg-muted p-3 text-sm leading-relaxed">
+                  <code>{currentItem.codeText}</code>
+                </pre>
+              )}
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="practice-choices" className="flex min-w-0 flex-col overflow-hidden rounded-surface border bg-card shadow-subtle">
+          <h2 id="practice-choices" className="shrink-0 border-b px-4 py-3 text-sm font-semibold">Answer choices</h2>
+          <div ref={answerPanelRef} className="min-h-0 p-3 lg:flex lg:flex-1 lg:flex-col lg:overflow-y-auto">
+            <div className="space-y-2 lg:my-auto lg:shrink-0">
+              {(["A", "B", "C", "D"] as const).map(opt => {
+                const active = selected === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setAnswers(prev => ({ ...prev, [currentItem.id]: opt }));
+                      if (currentIndex < attempt.items.length - 1) setCurrentIndex(currentIndex + 1);
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-control border px-3 py-2.5 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active
+                      ? "border-primary/40 bg-secondary font-medium text-secondary-foreground"
+                      : "border-border bg-background hover:border-primary/30 hover:bg-muted"
+                    }`}
+                  >
+                    <span className={`grid size-7 shrink-0 place-items-center rounded-md border text-xs font-bold ${active ? "border-primary bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>{opt}</span>
+                    <span className="min-w-0 whitespace-pre-wrap wrap-anywhere">{currentItem[`option${opt}`]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <Button type="button" variant="outline" disabled={currentIndex === 0} onClick={() => setCurrentIndex(currentIndex - 1)}>
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          Previous
+        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <AsyncButton type="button" variant="outline" pending={saving} pendingLabel="Saving…" disabled={submitting} onClick={saveCurrentProgress}>Save</AsyncButton>
+          {currentIndex === attempt.items.length - 1 ? (
+            <AsyncButton type="button" pending={submitting} pendingLabel="Submitting…" disabled={saving} onClick={handleSubmit}>Save &amp; Submit</AsyncButton>
           ) : (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setCurrentIndex((i) => Math.min(attempt.items.length - 1, i + 1))}
-              className="w-full sm:w-auto"
-            >
+            <Button type="button" variant="outline" onClick={() => setCurrentIndex(currentIndex + 1)}>
               Next
-              <ChevronRight className="ml-1 h-4 w-4" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Button>
           )}
         </div>
