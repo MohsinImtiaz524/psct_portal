@@ -1,15 +1,16 @@
 import sharp from "sharp";
 import { writeFile } from "node:fs/promises";
 
-const source = "public/pwa-icon.svg";
+const source = "public/brand/openmind-favicon.svg";
+const background = "#212B22";
 const frames = [];
 
 async function renderIcon(size) {
   const margin = Math.round(size * 0.12);
   return sharp(source)
     .resize(size - margin * 2, size - margin * 2, { fit: "contain" })
-    .extend({ top: margin, bottom: margin, left: margin, right: margin, background: "#f7f7ee" })
-    .flatten({ background: "#f7f7ee" })
+    .extend({ top: margin, bottom: margin, left: margin, right: margin, background })
+    .flatten({ background })
     .ensureAlpha()
     .png()
     .toBuffer();

@@ -26,7 +26,10 @@ export const metadata: Metadata = {
   description: "OpenMind learning, practice, and mock testing.",
   applicationName: "OpenMind",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "OpenMind" },
-  icons: { icon: [{ url: "/brand/openmind-favicon.svg", type: "image/svg+xml" }], apple: "/brand/openmind-favicon.svg" },
+  icons: {
+    icon: [{ url: "/brand/openmind-favicon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" }],
+  },
   ...(process.env.NEXT_PUBLIC_SITE_URL ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL), alternates: { canonical: "/" }, openGraph: { type: "website", siteName: "OpenMind", title: "OpenMind", description: "Learning, practice, progress, and study momentum in one place.", images: [{ url: "/brand/openmind-logo.svg", alt: "OpenMind" }] }, twitter: { card: "summary", title: "OpenMind", description: "Learning, practice, progress, and study momentum in one place.", images: ["/brand/openmind-logo.svg"] } } : {}),
 };
 

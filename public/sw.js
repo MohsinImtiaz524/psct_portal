@@ -1,6 +1,6 @@
 // Bump SW_VERSION whenever branding, icons, or PWA metadata change so
 // installed apps pick up the update in place without reinstalling.
-const SW_VERSION = "2";
+const SW_VERSION = "3";
 const DEFAULT_ICON = `/pwa-icon-192.png?v=${SW_VERSION}`;
 
 // The service worker enables browser installation and controlled updates.
